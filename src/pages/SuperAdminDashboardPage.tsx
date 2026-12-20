@@ -11,9 +11,12 @@ import {
   Loader2,
   LogOut,
   Mail,
+  Pencil,
+  Power,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -92,14 +95,39 @@ export function SuperAdminDashboardPage() {
     payments: Array<Record<string, unknown>>;
   }>({ plans: [], payments: [] });
   const [creatingPlan, setCreatingPlan] = useState(false);
+  const [togglingPlanId, setTogglingPlanId] = useState<string | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<{
+    id: string;
+    code: string;
+    nameNe: string;
+    nameEn: string;
+    descriptionNe: string;
+    descriptionEn: string;
+    monthlyPriceNpr: string;
+    annualPriceNpr: string;
+    discountPercent: string;
+    trialDays: string;
+    maxProducts: string;
+    maxStaff: string;
+    maxStorageMb: string;
+    sortOrder: string;
+    isActive: boolean;
+  } | null>(null);
   const [newPlan, setNewPlan] = useState({
     code: '',
     nameNe: '',
     nameEn: '',
+    descriptionNe: '',
+    descriptionEn: '',
     monthlyPriceNpr: '1500',
     annualPriceNpr: '15000',
+    discountPercent: '0',
+    trialDays: '14',
     maxProducts: '100',
     maxStaff: '5',
+    maxStorageMb: '500',
+    sortOrder: '10',
   });
 
   const [marketCtrl, setMarketCtrl] = useState<{
@@ -807,34 +835,392 @@ export function SuperAdminDashboardPage() {
         {/* PLANS & BILLING */}
         {tab === 'plans' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
-              <h2 className="font-semibold text-base">
-                {lang === 'ne' ? 'उपलब्ध सदस्यता योजनाहरू' : 'Configured Subscription Plans'}
-              </h2>
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold text-base text-[#0C2A1E]">
+                    {lang === 'ne' ? 'उपलब्ध सदस्यता योजनाहरू' : 'Configured Subscription Plans'}
+                  </h2>
+                  <p className="text-xs text-[#496257] mt-0.5">
+                    {lang === 'ne'
+                      ? 'प्रत्येक योजना सम्पादन गर्न, सक्रिय/निष्क्रिय बनाउन वा प्रयोगमा नभएको योजना हटाउन सकिन्छ।'
+                      : 'Edit pricing and limits, toggle availability, or delete unused plans.'}
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-[#284035] tabular-nums">
+                  {lang === 'ne'
+                    ? `जम्मा ${toNepaliDigits(plansData.plans.length)} योजना`
+                    : `${plansData.plans.length} plans`}
+                </span>
+              </div>
+
               {plansData.plans.length === 0 ? (
-                <p className="text-xs text-[#496257]">{lang === 'ne' ? 'कुनै योजना छैन।' : 'No plans configured.'}</p>
+                <p className="text-sm text-[#496257]">{lang === 'ne' ? 'कुनै योजना छैन।' : 'No plans configured.'}</p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  {plansData.plans.map((p) => (
-                    <div key={String(p.id)} className="border border-[#D2DFD7] rounded-lg p-3 space-y-1 bg-[#F4F7F5]">
-                      <div className="flex items-center justify-between">
-                        <strong className="text-sm text-[#0C2A1E]">
-                          {lang === 'ne' ? String(p.name_ne) : String(p.name_en)}
-                        </strong>
-                        <span className="font-mono text-xs text-[#496257]">{String(p.code)}</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs">
+                  {plansData.plans.map((p) => {
+                    const isActive = p.is_active !== false;
+                    const planId = String(p.id);
+                    const displayTitle = lang === 'ne' ? String(p.name_ne) : String(p.name_en);
+                    const displayDesc = lang === 'ne' ? String(p.description_ne || '') : String(p.description_en || '');
+                    return (
+                      <div
+                        key={planId}
+                        className={`border rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors ${
+                          isActive
+                            ? 'border-[#D2DFD7] bg-[#F4F7F5]'
+                            : 'border-[#D2DFD7] bg-[#E8EFEA]/60 opacity-80'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <strong className="text-sm font-bold text-[#0C2A1E] block truncate">
+                                {displayTitle}
+                              </strong>
+                              <span className="font-mono text-xs text-[#496257]">
+                                {String(p.code)} · #{String(p.sort_order ?? 0)}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-xs font-semibold shrink-0 ${
+                                isActive ? 'text-[#0F6B46]' : 'text-[#9A6008]'
+                              }`}
+                            >
+                              {isActive
+                                ? lang === 'ne'
+                                  ? 'सक्रिय'
+                                  : 'Active'
+                                : lang === 'ne'
+                                ? 'निष्क्रिय'
+                                : 'Inactive'}
+                            </span>
+                          </div>
+                          {displayDesc && (
+                            <p className="text-xs text-[#284035] line-clamp-2 leading-relaxed">{displayDesc}</p>
+                          )}
+                          <p className="text-sm font-semibold text-[#0C2A1E] tabular-nums pt-1">
+                            {formatNPR(Number(p.monthly_price_npr || 0), lang)} / {lang === 'ne' ? 'महिना' : 'mo'}
+                            <span className="text-[#496257] font-normal"> · </span>
+                            {formatNPR(Number(p.annual_price_npr || 0), lang)} / {lang === 'ne' ? 'वर्ष' : 'yr'}
+                          </p>
+                          <p className="text-xs text-[#284035] tabular-nums">
+                            {lang === 'ne'
+                              ? `उत्पादन: ${toNepaliDigits(Number(p.max_products || 0))} · कर्मचारी: ${toNepaliDigits(Number(p.max_staff || 0))} · स्टोरेज: ${toNepaliDigits(Number(p.max_storage_mb || 250))} MB`
+                              : `Products: ${String(p.max_products)} · Staff: ${String(p.max_staff)} · Storage: ${String(p.max_storage_mb ?? 250)} MB`}
+                          </p>
+                          <p className="text-xs text-[#496257] tabular-nums">
+                            {lang === 'ne'
+                              ? `परीक्षण: ${toNepaliDigits(Number(p.trial_days || 0))} दिन · छुट: ${toNepaliDigits(Number(p.discount_percent || 0))}%`
+                              : `Trial: ${String(p.trial_days ?? 0)} days · Discount: ${String(p.discount_percent ?? 0)}%`}
+                          </p>
+                        </div>
+
+                        <div className="pt-2.5 border-t border-[#D2DFD7] flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setEditingPlan({
+                                id: planId,
+                                code: String(p.code || ''),
+                                nameNe: String(p.name_ne || ''),
+                                nameEn: String(p.name_en || ''),
+                                descriptionNe: String(p.description_ne || ''),
+                                descriptionEn: String(p.description_en || ''),
+                                monthlyPriceNpr: String(p.monthly_price_npr ?? 0),
+                                annualPriceNpr: String(p.annual_price_npr ?? 0),
+                                discountPercent: String(p.discount_percent ?? 0),
+                                trialDays: String(p.trial_days ?? 0),
+                                maxProducts: String(p.max_products ?? 25),
+                                maxStaff: String(p.max_staff ?? 2),
+                                maxStorageMb: String(p.max_storage_mb ?? 250),
+                                sortOrder: String(p.sort_order ?? 0),
+                                isActive,
+                              })
+                            }
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>{lang === 'ne' ? 'सम्पादन' : 'Edit'}</span>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={togglingPlanId === planId}
+                            onClick={async () => {
+                              setTogglingPlanId(planId);
+                              try {
+                                const res = await apiFetch(`/api/admin/plans/${planId}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify({ isActive: !isActive }),
+                                });
+                                if (!res.ok) {
+                                  toast.error(res.error || (lang === 'ne' ? 'अवस्था परिवर्तन गर्न सकिएन' : 'Failed to update plan status'));
+                                  return;
+                                }
+                                toast.success(
+                                  !isActive
+                                    ? lang === 'ne'
+                                      ? 'योजना सक्रिय गरियो'
+                                      : 'Plan activated'
+                                    : lang === 'ne'
+                                    ? 'योजना निष्क्रिय गरियो'
+                                    : 'Plan deactivated'
+                                );
+                                loadTab('plans');
+                              } finally {
+                                setTogglingPlanId(null);
+                              }
+                            }}
+                          >
+                            {togglingPlanId === planId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Power className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {isActive
+                                ? lang === 'ne'
+                                  ? 'निष्क्रिय'
+                                  : 'Deactivate'
+                                : lang === 'ne'
+                                ? 'सक्रिय'
+                                : 'Activate'}
+                            </span>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="text-[#DC2626] hover:bg-red-50 hover:border-red-200 ml-auto"
+                            onClick={() =>
+                              setConfirmState({
+                                open: true,
+                                title: lang === 'ne' ? 'सदस्यता योजना हटाउनुहोस्' : 'Delete Subscription Plan',
+                                description:
+                                  lang === 'ne'
+                                    ? `"${displayTitle}" (${String(p.code)}) हटाउनुहुन्छ? यदि यो कुनै सदस्यतामा प्रयोग भएको छ भने हटाउनुको सट्टा निष्क्रिय बनाउनु पर्नेछ।`
+                                    : `Delete "${displayTitle}" (${String(p.code)})? Plans referenced by subscriptions cannot be deleted.`,
+                                confirmLabel: lang === 'ne' ? 'हटाउनुहोस्' : 'Delete',
+                                variant: 'destructive',
+                                onConfirm: async () => {
+                                  const res = await apiFetch(`/api/admin/plans/${planId}`, { method: 'DELETE' });
+                                  if (!res.ok) {
+                                    toast.error(res.error || (lang === 'ne' ? 'योजना हटाउन सकिएन' : 'Failed to delete plan'));
+                                    return;
+                                  }
+                                  toast.success(lang === 'ne' ? 'योजना हटाइयो' : 'Plan deleted');
+                                  loadTab('plans');
+                                },
+                              })
+                            }
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span className="sr-only">{lang === 'ne' ? 'हटाउनुहोस्' : 'Delete'}</span>
+                          </Button>
+                        </div>
                       </div>
-                      <p className="text-[#284035]">
-                        {formatNPR(Number(p.monthly_price_npr || 0), lang)} / {lang === 'ne' ? 'महिना' : 'mo'} ·{' '}
-                        {formatNPR(Number(p.annual_price_npr || 0), lang)} / {lang === 'ne' ? 'वर्ष' : 'yr'}
-                      </p>
-                      <p className="text-[#496257]">
-                        Max products: {String(p.max_products)} · Max staff: {String(p.max_staff)}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
+
+            {editingPlan && (
+              <div
+                className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+                onClick={() => !savingPlan && setEditingPlan(null)}
+                role="dialog"
+                aria-modal="true"
+              >
+                <form
+                  onClick={(e) => e.stopPropagation()}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setSavingPlan(true);
+                    try {
+                      const r = await apiFetch(`/api/admin/plans/${editingPlan.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                          nameNe: editingPlan.nameNe,
+                          nameEn: editingPlan.nameEn,
+                          descriptionNe: editingPlan.descriptionNe,
+                          descriptionEn: editingPlan.descriptionEn,
+                          monthlyPriceNpr: editingPlan.monthlyPriceNpr,
+                          annualPriceNpr: editingPlan.annualPriceNpr,
+                          discountPercent: editingPlan.discountPercent,
+                          trialDays: editingPlan.trialDays,
+                          maxProducts: editingPlan.maxProducts,
+                          maxStaff: editingPlan.maxStaff,
+                          maxStorageMb: editingPlan.maxStorageMb,
+                          sortOrder: editingPlan.sortOrder,
+                          isActive: editingPlan.isActive,
+                        }),
+                      });
+                      if (!r.ok) {
+                        toast.error(r.error || (lang === 'ne' ? 'योजना अद्यावधिक गर्न सकिएन' : 'Failed to update plan'));
+                        return;
+                      }
+                      toast.success(lang === 'ne' ? 'सदस्यता योजना अद्यावधिक भयो' : 'Subscription plan updated');
+                      setEditingPlan(null);
+                      loadTab('plans');
+                    } finally {
+                      setSavingPlan(false);
+                    }
+                  }}
+                  className="bg-white border border-[#D2DFD7] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
+                >
+                  <div className="flex items-start justify-between gap-3 border-b border-[#D2DFD7] pb-3">
+                    <div>
+                      <h3 className="font-semibold text-base text-[#0C2A1E]">
+                        {lang === 'ne' ? 'सदस्यता योजना सम्पादन गर्नुहोस्' : 'Edit Subscription Plan'}
+                      </h3>
+                      <p className="text-xs font-mono text-[#496257] mt-0.5">{editingPlan.code}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPlan(null)}
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#496257] hover:bg-[#E8EFEA] cursor-pointer"
+                      aria-label="Close"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
+                      <Input
+                        required
+                        value={editingPlan.nameNe}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, nameNe: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
+                      <Input
+                        required
+                        value={editingPlan.nameEn}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, nameEn: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
+                      <Input
+                        value={editingPlan.descriptionNe}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, descriptionNe: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
+                      <Input
+                        value={editingPlan.descriptionEn}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, descriptionEn: e.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={editingPlan.monthlyPriceNpr}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, monthlyPriceNpr: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={editingPlan.annualPriceNpr}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, annualPriceNpr: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={editingPlan.discountPercent}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, discountPercent: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={editingPlan.trialDays}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, trialDays: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        value={editingPlan.maxProducts}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, maxProducts: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        value={editingPlan.maxStaff}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, maxStaff: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
+                      <Input
+                        type="number"
+                        min={50}
+                        value={editingPlan.maxStorageMb}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, maxStorageMb: e.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
+                      <Input
+                        type="number"
+                        value={editingPlan.sortOrder}
+                        onChange={(e) => setEditingPlan({ ...editingPlan, sortOrder: e.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-sm text-[#0C2A1E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editingPlan.isActive}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, isActive: e.target.checked })}
+                      className="h-4 w-4 accent-[#0F6B46] cursor-pointer"
+                    />
+                    <span>{lang === 'ne' ? 'सक्रिय (सार्वजनिक योजना सूचीमा देखाउनुहोस्)' : 'Active (show publicly on pricing and registration)'}</span>
+                  </label>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#D2DFD7]">
+                    <Button type="button" variant="outline" onClick={() => setEditingPlan(null)} disabled={savingPlan}>
+                      {lang === 'ne' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                    </Button>
+                    <Button type="submit" disabled={savingPlan}>
+                      {savingPlan && <Loader2 className="w-4 h-4 animate-spin" />}
+                      <span>{lang === 'ne' ? 'परिवर्तन सुरक्षित गर्नुहोस्' : 'Save Changes'}</span>
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
 
             <form
               onSubmit={async (e) => {
@@ -848,75 +1234,159 @@ export function SuperAdminDashboardPage() {
                     code: '',
                     nameNe: '',
                     nameEn: '',
+                    descriptionNe: '',
+                    descriptionEn: '',
                     monthlyPriceNpr: '1500',
                     annualPriceNpr: '15000',
+                    discountPercent: '0',
+                    trialDays: '14',
                     maxProducts: '100',
                     maxStaff: '5',
+                    maxStorageMb: '500',
+                    sortOrder: '10',
                   });
                   loadTab('plans');
                 } finally {
                   setCreatingPlan(false);
                 }
               }}
-              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
+              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4"
             >
-              <h2 className="font-semibold text-base">
+              <h2 className="font-semibold text-base text-[#0C2A1E]">
                 {lang === 'ne' ? 'नयाँ सदस्यता योजना थप्नुहोस्' : 'Create Configurable Plan'}
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Input
-                  required
-                  placeholder="Code (e.g. district_union)"
-                  value={newPlan.code}
-                  onChange={(e) => setNewPlan({ ...newPlan, code: e.target.value })}
-                />
-                <Input
-                  required
-                  placeholder={lang === 'ne' ? 'नेपाली नाम' : 'Nepali Name'}
-                  value={newPlan.nameNe}
-                  onChange={(e) => setNewPlan({ ...newPlan, nameNe: e.target.value })}
-                />
-                <Input
-                  required
-                  placeholder="English Name"
-                  value={newPlan.nameEn}
-                  onChange={(e) => setNewPlan({ ...newPlan, nameEn: e.target.value })}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'योजना कोड *' : 'Plan Code *'}</span>
+                  <Input
+                    required
+                    placeholder="district_union"
+                    value={newPlan.code}
+                    onChange={(e) => setNewPlan({ ...newPlan, code: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
+                  <Input
+                    required
+                    placeholder={lang === 'ne' ? 'जिल्ला संघ योजना' : 'Nepali Name'}
+                    value={newPlan.nameNe}
+                    onChange={(e) => setNewPlan({ ...newPlan, nameNe: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
+                  <Input
+                    required
+                    placeholder="District Union"
+                    value={newPlan.nameEn}
+                    onChange={(e) => setNewPlan({ ...newPlan, nameEn: e.target.value })}
+                  />
+                </label>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Input
-                  type="number"
-                  placeholder="Monthly NPR"
-                  value={newPlan.monthlyPriceNpr}
-                  onChange={(e) => setNewPlan({ ...newPlan, monthlyPriceNpr: e.target.value })}
-                />
-                <Input
-                  type="number"
-                  placeholder="Annual NPR"
-                  value={newPlan.annualPriceNpr}
-                  onChange={(e) => setNewPlan({ ...newPlan, annualPriceNpr: e.target.value })}
-                />
-                <Input
-                  type="number"
-                  placeholder="Max Products"
-                  value={newPlan.maxProducts}
-                  onChange={(e) => setNewPlan({ ...newPlan, maxProducts: e.target.value })}
-                />
-                <Input
-                  type="number"
-                  placeholder="Max Staff"
-                  value={newPlan.maxStaff}
-                  onChange={(e) => setNewPlan({ ...newPlan, maxStaff: e.target.value })}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
+                  <Input
+                    placeholder={lang === 'ne' ? 'छोटो विवरण...' : 'Short description in Nepali...'}
+                    value={newPlan.descriptionNe}
+                    onChange={(e) => setNewPlan({ ...newPlan, descriptionNe: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
+                  <Input
+                    placeholder="Short description in English..."
+                    value={newPlan.descriptionEn}
+                    onChange={(e) => setNewPlan({ ...newPlan, descriptionEn: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={newPlan.monthlyPriceNpr}
+                    onChange={(e) => setNewPlan({ ...newPlan, monthlyPriceNpr: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={newPlan.annualPriceNpr}
+                    onChange={(e) => setNewPlan({ ...newPlan, annualPriceNpr: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={newPlan.discountPercent}
+                    onChange={(e) => setNewPlan({ ...newPlan, discountPercent: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={newPlan.trialDays}
+                    onChange={(e) => setNewPlan({ ...newPlan, trialDays: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={newPlan.maxProducts}
+                    onChange={(e) => setNewPlan({ ...newPlan, maxProducts: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={newPlan.maxStaff}
+                    onChange={(e) => setNewPlan({ ...newPlan, maxStaff: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
+                  <Input
+                    type="number"
+                    min={50}
+                    value={newPlan.maxStorageMb}
+                    onChange={(e) => setNewPlan({ ...newPlan, maxStorageMb: e.target.value })}
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
+                  <Input
+                    type="number"
+                    value={newPlan.sortOrder}
+                    onChange={(e) => setNewPlan({ ...newPlan, sortOrder: e.target.value })}
+                  />
+                </label>
               </div>
               <Button type="submit" disabled={creatingPlan}>
-                {creatingPlan
-                  ? lang === 'ne'
-                    ? 'सुरक्षित हुँदै...'
-                    : 'Creating...'
-                  : lang === 'ne'
-                  ? 'योजना सुरक्षित गर्नुहोस्'
-                  : 'Create Plan'}
+                {creatingPlan && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  {creatingPlan
+                    ? lang === 'ne'
+                      ? 'सुरक्षित हुँदै...'
+                      : 'Creating...'
+                    : lang === 'ne'
+                    ? 'योजना सुरक्षित गर्नुहोस्'
+                    : 'Create Plan'}
+                </span>
               </Button>
             </form>
 

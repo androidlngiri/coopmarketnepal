@@ -329,50 +329,215 @@ adminRouter.get('/plans', async (_req, res) => {
 
 adminRouter.post('/plans', async (req, res) => {
   const b = req.body || {};
-  if (!b.code || !b.nameNe || !b.nameEn) {
-    return res.status(400).json({ error: 'योजना कोड र नाम आवश्यक छ।' });
+  const code = String(b.code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  const nameNe = String(b.nameNe || '').trim();
+  const nameEn = String(b.nameEn || '').trim();
+  if (!code || !nameNe || !nameEn) {
+    return res.status(400).json({ error: 'योजना कोड र नेपाली/अंग्रेजी नाम आवश्यक छ।' });
   }
-  const monthlyPrice = Number(b.monthlyPriceNpr || 0);
-  const annualPrice = Number(b.annualPriceNpr || 0);
-  const trialDays = Number(b.trialDays || 0);
-  const maxProducts = Number(b.maxProducts || 25);
-  const maxStaff = Number(b.maxStaff || 3);
-  const maxStorageMb = Number(b.maxStorageMb || 500);
+  const monthlyPrice = Number(b.monthlyPriceNpr ?? 0);
+  const annualPrice = Number(b.annualPriceNpr ?? 0);
+  const discountPercent = Number(b.discountPercent ?? 0);
+  const trialDays = Number(b.trialDays ?? 0);
+  const maxProducts = Number(b.maxProducts ?? 25);
+  const maxStaff = Number(b.maxStaff ?? 3);
+  const maxStorageMb = Number(b.maxStorageMb ?? 500);
+  const sortOrder = Number(b.sortOrder ?? 10);
   if (
     !Number.isFinite(monthlyPrice) || monthlyPrice < 0 ||
     !Number.isFinite(annualPrice) || annualPrice < 0 ||
+    !Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100 ||
     !Number.isFinite(trialDays) || trialDays < 0 ||
     !Number.isFinite(maxProducts) || maxProducts < 1 ||
     !Number.isFinite(maxStaff) || maxStaff < 1 ||
-    !Number.isFinite(maxStorageMb) || maxStorageMb < 1
+    !Number.isFinite(maxStorageMb) || maxStorageMb < 50 ||
+    !Number.isFinite(sortOrder)
   ) {
-    return res.status(400).json({ error: 'योजनाको मूल्य र सीमाहरू मान्य सकारात्मक संख्या हुनुपर्छ।' });
+    return res.status(400).json({
+      error: 'योजनाको मूल्य (≥0), छुट (0–100%), उत्पादन/कर्मचारी (≥1) र स्टोरेज (≥50 MB) मान्य संख्या हुनुपर्छ।',
+    });
   }
   const sb = requireSupabaseAdmin();
   const { data, error } = await sb
     .from('subscription_plans')
     .insert({
-      code: String(b.code).trim().toLowerCase(),
-      name_ne: b.nameNe,
-      name_en: b.nameEn,
-      description_ne: b.descriptionNe || '',
-      description_en: b.descriptionEn || '',
+      code,
+      name_ne: nameNe,
+      name_en: nameEn,
+      description_ne: String(b.descriptionNe || '').trim(),
+      description_en: String(b.descriptionEn || '').trim(),
       monthly_price_npr: monthlyPrice,
       annual_price_npr: annualPrice,
+      discount_percent: discountPercent,
       trial_days: Math.floor(trialDays),
       max_products: Math.floor(maxProducts),
       max_staff: Math.floor(maxStaff),
       max_storage_mb: Math.floor(maxStorageMb),
       features_json: b.features || {},
-      sort_order: Number(b.sortOrder || 10),
+      is_active: b.isActive !== false,
+      sort_order: Math.floor(sortOrder),
     })
-    .select('id')
+    .select('*')
     .single();
 
   if (error) {
-    return res.status(400).json({ error: 'योजना कोड पहिले नै छ।' });
+    console.error('[admin/plans POST] error:', error.message);
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'यो योजना कोड पहिले नै प्रयोग भइसकेको छ।' });
+    }
+    return res.status(400).json({ error: error.message || 'योजना सुरक्षित गर्न सकिएन।' });
   }
-  res.status(201).json({ id: data.id });
+
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    actorRole: 'super_admin',
+    action: 'subscription_plan_created',
+    entityType: 'subscription_plan',
+    entityId: String(data.id),
+    metadata: { code, name_en: nameEn, monthly_price_npr: monthlyPrice },
+  });
+
+  res.status(201).json({ id: data.id, plan: data });
+});
+
+adminRouter.patch('/plans/:id', async (req, res) => {
+  const planId = String(req.params.id || '').trim();
+  if (!planId) return res.status(400).json({ error: 'योजना ID आवश्यक छ।' });
+
+  const sb = requireSupabaseAdmin();
+  const { data: existing } = await sb
+    .from('subscription_plans')
+    .select('*')
+    .eq('id', planId)
+    .maybeSingle();
+
+  if (!existing) {
+    return res.status(404).json({ error: 'सदस्यता योजना फेला परेन।' });
+  }
+
+  const b = req.body || {};
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+
+  if (b.nameNe !== undefined) {
+    const v = String(b.nameNe).trim();
+    if (!v) return res.status(400).json({ error: 'नेपाली नाम खाली हुन सक्दैन।' });
+    updates.name_ne = v;
+  }
+  if (b.nameEn !== undefined) {
+    const v = String(b.nameEn).trim();
+    if (!v) return res.status(400).json({ error: 'अंग्रेजी नाम खाली हुन सक्दैन।' });
+    updates.name_en = v;
+  }
+  if (b.descriptionNe !== undefined) updates.description_ne = String(b.descriptionNe).trim();
+  if (b.descriptionEn !== undefined) updates.description_en = String(b.descriptionEn).trim();
+  if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
+
+  if (b.monthlyPriceNpr !== undefined) {
+    const n = Number(b.monthlyPriceNpr);
+    if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'मासिक मूल्य ० वा सोभन्दा बढी हुनुपर्छ।' });
+    updates.monthly_price_npr = n;
+  }
+  if (b.annualPriceNpr !== undefined) {
+    const n = Number(b.annualPriceNpr);
+    if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'वार्षिक मूल्य ० वा सोभन्दा बढी हुनुपर्छ।' });
+    updates.annual_price_npr = n;
+  }
+  if (b.discountPercent !== undefined) {
+    const n = Number(b.discountPercent);
+    if (!Number.isFinite(n) || n < 0 || n > 100) return res.status(400).json({ error: 'छुट प्रतिशत ० देखि १०० भित्र हुनुपर्छ।' });
+    updates.discount_percent = n;
+  }
+  if (b.trialDays !== undefined) {
+    const n = Number(b.trialDays);
+    if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'परीक्षण दिन ० वा सोभन्दा बढी हुनुपर्छ।' });
+    updates.trial_days = Math.floor(n);
+  }
+  if (b.maxProducts !== undefined) {
+    const n = Number(b.maxProducts);
+    if (!Number.isFinite(n) || n < 1) return res.status(400).json({ error: 'अधिकतम उत्पादन कम्तीमा १ हुनुपर्छ।' });
+    updates.max_products = Math.floor(n);
+  }
+  if (b.maxStaff !== undefined) {
+    const n = Number(b.maxStaff);
+    if (!Number.isFinite(n) || n < 1) return res.status(400).json({ error: 'अधिकतम कर्मचारी कम्तीमा १ हुनुपर्छ।' });
+    updates.max_staff = Math.floor(n);
+  }
+  if (b.maxStorageMb !== undefined) {
+    const n = Number(b.maxStorageMb);
+    if (!Number.isFinite(n) || n < 50) return res.status(400).json({ error: 'स्टोरेज सीमा कम्तीमा 50 MB हुनुपर्छ।' });
+    updates.max_storage_mb = Math.floor(n);
+  }
+  if (b.sortOrder !== undefined) {
+    const n = Number(b.sortOrder);
+    if (!Number.isFinite(n)) return res.status(400).json({ error: 'क्रम संख्या मान्य हुनुपर्छ।' });
+    updates.sort_order = Math.floor(n);
+  }
+  if (b.features !== undefined && typeof b.features === 'object' && b.features !== null) {
+    updates.features_json = b.features;
+  }
+
+  const { data: updated, error } = await sb
+    .from('subscription_plans')
+    .update(updates)
+    .eq('id', planId)
+    .select('*')
+    .single();
+
+  if (error) {
+    console.error('[admin/plans PATCH] error:', error.message);
+    return res.status(400).json({ error: error.message || 'योजना अद्यावधिक गर्न सकिएन।' });
+  }
+
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    actorRole: 'super_admin',
+    action: 'subscription_plan_updated',
+    entityType: 'subscription_plan',
+    entityId: planId,
+    metadata: updates,
+  });
+
+  res.json({ ok: true, plan: updated });
+});
+
+adminRouter.delete('/plans/:id', async (req, res) => {
+  const planId = String(req.params.id || '').trim();
+  if (!planId) return res.status(400).json({ error: 'योजना ID आवश्यक छ।' });
+
+  const sb = requireSupabaseAdmin();
+  const [{ data: existing }, subCountRes, payCountRes] = await Promise.all([
+    sb.from('subscription_plans').select('id, code, name_en').eq('id', planId).maybeSingle(),
+    sb.from('subscriptions').select('id', { count: 'exact', head: true }).eq('plan_id', planId),
+    sb.from('subscription_payments').select('id', { count: 'exact', head: true }).eq('plan_id', planId),
+  ]);
+
+  if (!existing) {
+    return res.status(404).json({ error: 'सदस्यता योजना फेला परेन।' });
+  }
+
+  const inUseCount = (subCountRes.count || 0) + (payCountRes.count || 0);
+  if (inUseCount > 0) {
+    return res.status(409).json({
+      error: `यो योजना ${inUseCount} वटा सदस्यता वा भुक्तानी रेकर्डमा प्रयोग भएको छ। हटाउनुको सट्टा यसलाई "निष्क्रिय" (Inactive) बनाउनुहोस्।`,
+    });
+  }
+
+  const { error } = await sb.from('subscription_plans').delete().eq('id', planId);
+  if (error) {
+    console.error('[admin/plans DELETE] error:', error.message);
+    return res.status(400).json({ error: error.message || 'योजना हटाउन सकिएन।' });
+  }
+
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    actorRole: 'super_admin',
+    action: 'subscription_plan_deleted',
+    entityType: 'subscription_plan',
+    entityId: planId,
+    metadata: { code: existing.code, name_en: existing.name_en },
+  });
+
+  res.json({ ok: true });
 });
 
 adminRouter.post('/subscription-payments/:id/verify', async (req, res) => {
