@@ -180,7 +180,8 @@ notificationsRouter.get('/', async (req, res) => {
       unreadNotificationsCount,
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to fetch notifications' });
+    console.error('[GET /notifications] Error:', err);
+    res.status(500).json({ error: 'सूचनाहरू लोड गर्न असफल भयो।' });
   }
 });
 

@@ -4,6 +4,9 @@ import {
   ArrowUp,
   Bell,
   Boxes,
+  Briefcase,
+  Camera,
+  Check,
   CreditCard,
   Download,
   ExternalLink,
@@ -11,14 +14,17 @@ import {
   FileText,
   HelpCircle,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Package,
   Paintbrush,
   Pencil,
+  Share2,
   Sparkles,
   ShoppingCart,
   Tag,
   Trash2,
+  TrendingUp,
   Truck,
   Users,
 } from 'lucide-react';
@@ -33,6 +39,8 @@ import { Button } from '../components/ui/button';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { SafeImage } from '../components/SafeImage';
 import { ProductImageUploadField } from '../components/coop/ProductImageUploadField';
+import { CoopSalesTrendChart } from '../components/coop/CoopSalesTrendChart';
+import { CoopCopilotDrawer } from '../components/coop/CoopCopilotDrawer';
 import {
   AiProductAssistantPanel,
   type AiGeneratedPayload,
@@ -46,6 +54,9 @@ import {
 } from '../components/coop/ProductRichFieldsEditor';
 import type { ProductAiDetails } from '../components/ProductCard';
 import { NotificationBell } from '../components/NotificationBell';
+import { B2BWorkspaceTab } from '../components/b2b/B2BWorkspaceTab';
+import { DashboardLaunchChecklist } from '../components/coop/DashboardLaunchChecklist';
+import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationAndDocsPanel';
 import { toast } from 'sonner';
 
 type CoopTab =
@@ -54,6 +65,7 @@ type CoopTab =
   | 'products'
   | 'inventory'
   | 'orders'
+  | 'b2b'
   | 'customers'
   | 'reports'
   | 'promotions'
@@ -69,6 +81,7 @@ const COOP_TAB_ALIASES: Record<string, CoopTab> = {
   products: 'products',
   inventory: 'inventory',
   orders: 'orders',
+  b2b: 'b2b',
   customers: 'customers',
   reports: 'reports',
   promotions: 'promotions',
@@ -97,6 +110,15 @@ export function CooperativeDashboardPage() {
   const [storeSlug, setStoreSlug] = useState('');
   const [confirmPublishStore, setConfirmPublishStore] = useState(false);
   const [savingStore, setSavingStore] = useState(false);
+  const [orgProfile, setOrgProfile] = useState({
+    whatsappNumber: '',
+    websiteUrl: '',
+    facebookUrl: '',
+    contactEmail: '',
+    productionCapacity: '',
+    productsSummary: '',
+  });
+  const [savingOrgProfile, setSavingOrgProfile] = useState(false);
 
   // Products, Categories & AI Assistant state
   const [products, setProducts] = useState<Array<Record<string, unknown>>>([]);
@@ -119,6 +141,11 @@ export function CooperativeDashboardPage() {
     unitLabelEn: 'kg',
     stockQuantity: '10',
     lowStockThreshold: '5',
+    listingType: 'product',
+    minOrderQty: '1',
+    supplyCapacity: '',
+    productionLocation: '',
+    b2bEnabled: true,
     globalCategoryId: '',
     coopCategoryId: '',
     originDistrict: '',
@@ -144,6 +171,11 @@ export function CooperativeDashboardPage() {
     discountPriceNpr: string;
     unitLabelNe: string;
     unitLabelEn: string;
+    listingType: string;
+    minOrderQty: string;
+    supplyCapacity: string;
+    productionLocation: string;
+    b2bEnabled: boolean;
     globalCategoryId: string;
     coopCategoryId: string;
     originDistrict: string;
@@ -162,6 +194,18 @@ export function CooperativeDashboardPage() {
     rich: ProductRichFormFields;
   } | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
+  const [visionScanning, setVisionScanning] = useState<'create' | 'edit' | null>(null);
+  const [quickEditMode, setQuickEditMode] = useState(false);
+  const [quickEdits, setQuickEdits] = useState<
+    Record<string, { priceNpr: string; discountPriceNpr: string; stockDelta: string }>
+  >({});
+  const [savingQuickEdits, setSavingQuickEdits] = useState(false);
+  const [aiInsights, setAiInsights] = useState<{
+    headline: string;
+    summary: string;
+    actionItems: string[];
+  } | null>(null);
+  const [aiInsightsLoading, setAiInsightsLoading] = useState(false);
   const [stockDrafts, setStockDrafts] = useState<Record<string, { delta: string; note: string }>>({});
   const [newCoopCat, setNewCoopCat] = useState({ nameNe: '', nameEn: '' });
 
@@ -177,6 +221,7 @@ export function CooperativeDashboardPage() {
   const [movements, setMovements] = useState<Array<Record<string, unknown>>>([]);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
+  const [exportingOrdersCsv, setExportingOrdersCsv] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [customers, setCustomers] = useState<Array<Record<string, unknown>>>([]);
   const [reports, setReports] = useState<{
@@ -214,7 +259,36 @@ export function CooperativeDashboardPage() {
 
   const loadOverview = async () => {
     const res = await apiFetch<Record<string, unknown>>('/api/coop-dashboard/overview');
-    if (res.ok) setOverview(res.data);
+    if (res.ok) {
+      setOverview(res.data);
+      const c = res.data.cooperative as Record<string, unknown> | undefined;
+      if (c) {
+        setOrgProfile({
+          whatsappNumber: String(c.whatsapp_number || ''),
+          websiteUrl: String(c.website_url || ''),
+          facebookUrl: String(c.facebook_url || ''),
+          contactEmail: String(c.contact_email || ''),
+          productionCapacity: String(c.production_capacity || ''),
+          productsSummary: String(c.products_summary || ''),
+        });
+      }
+    }
+  };
+
+  const handleSaveOrgProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingOrgProfile(true);
+    const res = await apiFetch('/api/coop-dashboard/organization-profile', {
+      method: 'PATCH',
+      body: JSON.stringify(orgProfile),
+    });
+    setSavingOrgProfile(false);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'प्रोफाइल सुरक्षित गर्न सकिएन।' : 'Failed to save profile.'));
+      return;
+    }
+    toast.success(lang === 'ne' ? 'संस्था तथा B2B प्रोफाइल सुरक्षित भयो!' : 'Organization & B2B profile updated!');
+    loadOverview();
   };
 
   const loadAiQuotaAndHistory = async () => {
@@ -236,6 +310,43 @@ export function CooperativeDashboardPage() {
     const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
     const r = await apiFetch<{ orders: Array<Record<string, unknown>> }>(`/api/coop-dashboard/orders${qs}`);
     if (r.ok) setOrders(r.data.orders);
+  };
+
+  const handleExportOrdersCsv = async () => {
+    setExportingOrdersCsv(true);
+    try {
+      const qs = orderStatusFilter ? `?status=${encodeURIComponent(orderStatusFilter)}` : '';
+      const res = await fetch(`/api/coop-dashboard/orders/export.csv${qs}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        let errMsg = lang === 'ne' ? 'अर्डर CSV डाउनलोड गर्न सकिएन।' : 'Failed to export order history CSV.';
+        try {
+          const payload = (await res.json()) as { error?: string };
+          if (payload.error) errMsg = payload.error;
+        } catch {
+          // ignore non-JSON error
+        }
+        toast.error(errMsg);
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const suffix = orderStatusFilter ? `-${orderStatusFilter}` : '';
+      link.href = url;
+      link.download = `cooperative-orders${suffix}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(lang === 'ne' ? 'अर्डर इतिहास CSV डाउनलोड भयो!' : 'Order history CSV downloaded!');
+    } catch {
+      toast.error(lang === 'ne' ? 'नेटवर्क समस्याका कारण CSV डाउनलोड हुन सकेन।' : 'Network error while exporting CSV.');
+    } finally {
+      setExportingOrdersCsv(false);
+    }
   };
 
   useEffect(() => {
@@ -337,24 +448,24 @@ export function CooperativeDashboardPage() {
   if (!user || !['cooperative_admin', 'cooperative_staff'].includes(user.role)) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-          {lang === 'ne' ? 'सहकारी विक्रेता ड्यासबोर्ड' : 'Cooperative Seller Dashboard'}
+        <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">
+          {lang === 'ne' ? 'संस्था / उत्पादक विक्रेता ड्यासबोर्ड' : 'Organization & Producer Seller Dashboard'}
         </h1>
-        <p className="text-sm text-[#57534E]">
+        <p className="text-sm text-[#284035]">
           {user
             ? lang === 'ne'
-              ? `तपाईं हाल ${user.email || user.phone} (${user.role}) बाट लगइन हुनुहुन्छ। केवल सहकारी खाताले मात्र यो ड्यासबोर्ड प्रयोग गर्न सक्छन्।`
-              : `Signed in as ${user.email || user.phone} (${user.role}). Only cooperative accounts may access this workspace.`
+              ? `तपाईं हाल ${user.email || user.phone} (${user.role}) बाट लगइन हुनुहुन्छ। केवल दर्ता भएका संस्था/समूह/उत्पादक खाताले मात्र यो ड्यासबोर्ड प्रयोग गर्न सक्छन्।`
+              : `Signed in as ${user.email || user.phone} (${user.role}). Only registered organization or producer accounts may access this workspace.`
             : lang === 'ne'
-            ? 'केवल स्वीकृत वा दर्ता भएका सहकारी खाताले मात्र यो ड्यासबोर्ड प्रयोग गर्न सक्छन्।'
-            : 'Only registered cooperative accounts may access this workspace.'}
+            ? 'केवल दर्ता भएका संस्था, सहकारी, किसान वा उत्पादक समूह खाताले मात्र यो ड्यासबोर्ड प्रयोग गर्न सक्छन्।'
+            : 'Only registered organization or producer accounts may access this workspace.'}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {!user ? (
             <>
               <Button onClick={() => navigate('/login')}>{lang === 'ne' ? 'लगइन' : 'Sign In'}</Button>
               <Button variant="outline" onClick={() => navigate('/register-cooperative')}>
-                {lang === 'ne' ? 'सहकारी दर्ता' : 'Register Cooperative'}
+                {lang === 'ne' ? 'संस्था / समूह दर्ता' : 'Register Organization'}
               </Button>
             </>
           ) : user.role === 'super_admin' ? (
@@ -369,7 +480,7 @@ export function CooperativeDashboardPage() {
           ) : (
             <>
               <Button onClick={() => navigate('/register-cooperative')}>
-                {lang === 'ne' ? 'सहकारी पसल दर्ता / अपग्रेड' : 'Upgrade to Cooperative'}
+                {lang === 'ne' ? 'संस्था / समूह दर्ता वा अपग्रेड' : 'Upgrade to Organization'}
               </Button>
               <Button variant="outline" onClick={() => navigate('/account')}>
                 {lang === 'ne' ? 'मेरो खाता' : 'My Account'}
@@ -389,12 +500,32 @@ export function CooperativeDashboardPage() {
   const sub = overview?.subscription as Record<string, unknown> | undefined;
   const metrics = overview?.metrics as Record<string, number> | undefined;
   const productStats = overview?.productStats as Record<string, number> | undefined;
+  const documentsCount = Number(overview?.documentsCount || 0);
   const lowStockItems = (overview?.lowStockItems as Array<Record<string, unknown>>) || [];
   const recentOrders = (overview?.recentOrders as Array<Record<string, unknown>>) || [];
   const dailySales = (overview?.dailySales as Array<{ day: string; revenue: number; order_count: number }>) || [];
   const salesMeta = overview?.salesMeta as
     | { last14DaysRevenue?: number; last14DaysOrders?: number; olderOrdersCount?: number }
     | undefined;
+
+  const handleChecklistNavigate = (targetTab: 'store_builder' | 'products', focusElementId?: string) => {
+    setTab(targetTab);
+    if (focusElementId) {
+      let attempts = 0;
+      const tryScroll = () => {
+        const el = document.getElementById(focusElementId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        attempts += 1;
+        if (attempts < 15) {
+          window.setTimeout(tryScroll, 120);
+        }
+      };
+      window.setTimeout(tryScroll, 120);
+    }
+  };
 
   const handleAiPrefillStore = async () => {
     setAiStoreLoading(true);
@@ -661,6 +792,252 @@ export function CooperativeDashboardPage() {
     });
   };
 
+  const handleProductVisionScan = async (target: 'create' | 'edit', fileOrDataUrl?: File | string) => {
+    let dataUrl = typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '';
+    if (fileOrDataUrl instanceof File) {
+      try {
+        dataUrl = await optimizeImageFileToDataUrl(fileOrDataUrl);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'फोटो तयार गर्न सकिएन।');
+        return;
+      }
+      if (target === 'create') {
+        setNewProd((prev) => ({ ...prev, imageBase64: dataUrl }));
+      } else {
+        setEditingProd((prev) => (prev ? { ...prev, imageBase64: dataUrl } : prev));
+      }
+    }
+
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+      toast.error(lang === 'ne' ? 'कृपया पहिले उत्पादनको फोटो छान्नुहोस्।' : 'Please select a product image first.');
+      return;
+    }
+
+    setVisionScanning(target);
+    const hint =
+      target === 'create'
+        ? newProd.nameNe || newProd.nameEn
+        : editingProd?.nameNe || editingProd?.nameEn || '';
+    const res = await apiFetch<{
+      generated: AiGeneratedPayload;
+      suggestedCategoryId: string;
+    }>('/api/coop-dashboard/products/ai-vision', {
+      method: 'POST',
+      body: JSON.stringify({ imageDataUrl: dataUrl, language: lang, hint }),
+    });
+    setVisionScanning(null);
+
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'फोटोबाट विवरण तान्न सकिएन।' : 'Photo scan failed.'));
+      return;
+    }
+
+    if (target === 'create') {
+      handleApplyAiToCreate({
+        generated: res.data.generated,
+        suggestedCategoryId: res.data.suggestedCategoryId,
+        language: lang,
+      });
+    } else {
+      handleApplyAiToEdit({
+        generated: res.data.generated,
+        suggestedCategoryId: res.data.suggestedCategoryId,
+        language: lang,
+      });
+    }
+
+    toast.success(
+      lang === 'ne'
+        ? 'फोटो स्क्यान गरी उत्पादन विवरण भरियो! कृपया जाँच गरी सुरक्षित गर्नुहोस्।'
+        : 'Extracted product details from photo! Please review and save.'
+    );
+  };
+
+  const handleToggleQuickEdit = () => {
+    if (quickEditMode) {
+      setQuickEditMode(false);
+      return;
+    }
+    const seed: Record<string, { priceNpr: string; discountPriceNpr: string; stockDelta: string }> = {};
+    for (const p of products) {
+      seed[String(p.id)] = {
+        priceNpr: String(p.price_npr ?? ''),
+        discountPriceNpr:
+          p.discount_price_npr !== null && p.discount_price_npr !== undefined
+            ? String(p.discount_price_npr)
+            : '',
+        stockDelta: '',
+      };
+    }
+    setQuickEdits(seed);
+    setQuickEditMode(true);
+  };
+
+  const handleSaveQuickEdits = async () => {
+    const updates: Array<{
+      id: string;
+      priceNpr?: number;
+      discountPriceNpr?: number | null;
+      stockDelta?: number;
+    }> = [];
+
+    for (const p of products) {
+      const id = String(p.id);
+      const draft = quickEdits[id];
+      if (!draft) continue;
+
+      const origPrice = String(p.price_npr ?? '');
+      const origDisc =
+        p.discount_price_npr !== null && p.discount_price_npr !== undefined
+          ? String(p.discount_price_npr)
+          : '';
+      const deltaNum = draft.stockDelta.trim() ? Math.floor(Number(draft.stockDelta)) : 0;
+
+      const priceChanged = draft.priceNpr.trim() !== origPrice;
+      const discChanged = draft.discountPriceNpr.trim() !== origDisc;
+      const stockChanged = Number.isFinite(deltaNum) && deltaNum !== 0;
+
+      if (!priceChanged && !discChanged && !stockChanged) continue;
+
+      const entry: {
+        id: string;
+        priceNpr?: number;
+        discountPriceNpr?: number | null;
+        stockDelta?: number;
+      } = { id };
+
+      if (priceChanged) entry.priceNpr = Number(draft.priceNpr);
+      if (discChanged) {
+        entry.discountPriceNpr = draft.discountPriceNpr.trim() === '' ? null : Number(draft.discountPriceNpr);
+      }
+      if (stockChanged) entry.stockDelta = deltaNum;
+      updates.push(entry);
+    }
+
+    if (updates.length === 0) {
+      toast.message(lang === 'ne' ? 'कुनै परिवर्तन भेटिएन।' : 'No edits detected.');
+      setQuickEditMode(false);
+      return;
+    }
+
+    setSavingQuickEdits(true);
+    const res = await apiFetch<{ ok: boolean; updatedCount: number; stockAdjustedCount: number }>(
+      '/api/coop-dashboard/products/bulk-quick-update',
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ updates }),
+      }
+    );
+    setSavingQuickEdits(false);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'द्रुत अद्यावधिक असफल।' : 'Quick update failed.'));
+      return;
+    }
+
+    toast.success(
+      lang === 'ne'
+        ? `${res.data.updatedCount} मूल्य र ${res.data.stockAdjustedCount} स्टक अद्यावधिक गरियो!`
+        : `Updated ${res.data.updatedCount} price(s) and ${res.data.stockAdjustedCount} stock item(s)!`
+    );
+    setQuickEditMode(false);
+    const prodRes = await apiFetch<{ products: Array<Record<string, unknown>> }>('/api/coop-dashboard/products');
+    if (prodRes.ok) setProducts(prodRes.data.products);
+    loadOverview();
+  };
+
+  const handleShareProductWhatsApp = async (p: Record<string, unknown>) => {
+    const slug = String(p.slug || '');
+    if (!slug) return;
+    const url = `${window.location.origin}/product/${encodeURIComponent(slug)}`;
+    const name = lang === 'ne' ? String(p.name_ne || p.name_en) : String(p.name_en || p.name_ne);
+    const effective =
+      p.discount_price_npr && Number(p.discount_price_npr) > 0
+        ? Number(p.discount_price_npr)
+        : Number(p.price_npr || 0);
+    const text =
+      lang === 'ne'
+        ? `${name} — ${formatNPR(effective, 'ne')}\nहाम्रो राष्ट्रिय साझा बजार पसलबाट अर्डर गर्नुहोस्:\n${url}`
+        : `${name} — ${formatNPR(effective, 'en')}\nOrder directly from our National Common Marketplace store:\n${url}`;
+    try {
+      await navigator.clipboard?.writeText(text);
+      toast.success(lang === 'ne' ? 'प्रोमो सन्देश कपी गरियो — WhatsApp खुल्दैछ।' : 'Promo message copied.');
+    } catch {
+      // ignore clipboard errors
+    }
+    const a = document.createElement('a');
+    a.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+  };
+
+  const handleLoadAiInsights = async () => {
+    setAiInsightsLoading(true);
+    const res = await apiFetch<{
+      insights: { headline: string; summary: string; actionItems: string[] };
+    }>('/api/coop-dashboard/overview/ai-insights', {
+      method: 'POST',
+      body: JSON.stringify({ language: lang }),
+    });
+    setAiInsightsLoading(false);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'AI सल्लाह तयार गर्न सकिएन।' : 'Failed to load AI insights.'));
+      return;
+    }
+    setAiInsights(res.data.insights);
+  };
+
+  const handleCopilotApplied = async (affectedAreas: string[]) => {
+    const areas = new Set(affectedAreas);
+    const jobs: Array<Promise<unknown>> = [loadOverview()];
+    if (areas.has('products')) {
+      jobs.push(
+        apiFetch<{ products: Array<Record<string, unknown>> }>('/api/coop-dashboard/products').then((r) => {
+          if (r.ok) setProducts(r.data.products);
+        })
+      );
+    }
+    if (areas.has('inventory')) {
+      jobs.push(
+        apiFetch<{ movements: Array<Record<string, unknown>> }>('/api/coop-dashboard/inventory-movements').then(
+          (r) => {
+            if (r.ok) setMovements(r.data.movements);
+          }
+        )
+      );
+    }
+    if (areas.has('orders')) {
+      jobs.push(loadOrders(orderStatusFilter));
+    }
+    if (areas.has('promotions')) {
+      jobs.push(
+        apiFetch<{ promotions: Array<Record<string, unknown>> }>('/api/coop-dashboard/promotions').then((r) => {
+          if (r.ok) setPromotions(r.data.promotions);
+        })
+      );
+    }
+    if (areas.has('delivery')) {
+      jobs.push(
+        apiFetch<{ config: Record<string, unknown> }>('/api/coop-dashboard/delivery').then((r) => {
+          if (r.ok) setDeliveryConfig(r.data.config);
+        })
+      );
+    }
+    if (areas.has('store')) {
+      jobs.push(
+        apiFetch<{ cooperative: { slug: string }; store: Record<string, unknown> }>(
+          '/api/coop-dashboard/store'
+        ).then((r) => {
+          if (r.ok) {
+            setStoreSlug(r.data.cooperative.slug);
+            setStoreForm(hydrateStoreBuilderForm(r.data.store));
+          }
+        })
+      );
+    }
+    await Promise.all(jobs);
+  };
+
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newProd.aiAssisted && !newProd.aiConfirmed) {
@@ -688,6 +1065,7 @@ export function CooperativeDashboardPage() {
         discountPriceNpr: newProd.discountPriceNpr ? Number(newProd.discountPriceNpr) : null,
         stockQuantity: Number(newProd.stockQuantity),
         lowStockThreshold: Number(newProd.lowStockThreshold || 5),
+        minOrderQty: Math.max(1, Number(newProd.minOrderQty || 1)),
       }),
     });
     setSavingProduct(false);
@@ -703,6 +1081,10 @@ export function CooperativeDashboardPage() {
       sku: '',
       priceNpr: '',
       discountPriceNpr: '',
+      minOrderQty: '1',
+      supplyCapacity: '',
+      productionLocation: '',
+      b2bEnabled: true,
       producerName: '',
       descriptionNe: '',
       descriptionEn: '',
@@ -752,6 +1134,11 @@ export function CooperativeDashboardPage() {
         discountPriceNpr: editingProd.discountPriceNpr === '' ? null : Number(editingProd.discountPriceNpr),
         unitLabelNe: editingProd.unitLabelNe,
         unitLabelEn: editingProd.unitLabelEn,
+        listingType: editingProd.listingType,
+        minOrderQty: Math.max(1, Number(editingProd.minOrderQty || 1)),
+        supplyCapacity: editingProd.supplyCapacity,
+        productionLocation: editingProd.productionLocation,
+        b2bEnabled: editingProd.b2bEnabled,
         globalCategoryId: editingProd.globalCategoryId || null,
         coopCategoryId: editingProd.coopCategoryId || null,
         originDistrict: editingProd.originDistrict,
@@ -786,6 +1173,11 @@ export function CooperativeDashboardPage() {
       discountPriceNpr: p.discount_price_npr !== null && p.discount_price_npr !== undefined ? String(p.discount_price_npr) : '',
       unitLabelNe: String(p.unit_label_ne || 'के.जी.'),
       unitLabelEn: String(p.unit_label_en || 'kg'),
+      listingType: String(p.listing_type || 'product'),
+      minOrderQty: String(p.min_order_qty ?? '1'),
+      supplyCapacity: String(p.supply_capacity || ''),
+      productionLocation: String(p.production_location || ''),
+      b2bEnabled: p.b2b_enabled !== false,
       globalCategoryId: String(p.global_category_id || ''),
       coopCategoryId: String(p.coop_category_id || ''),
       originDistrict: String(p.origin_district || ''),
@@ -828,10 +1220,11 @@ export function CooperativeDashboardPage() {
 
   const navItems: Array<{ id: CoopTab; ne: string; en: string; icon: React.ReactNode }> = [
     { id: 'overview', ne: 'अवलोकन', en: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'store_builder', ne: 'स्टोर बिल्डर', en: 'Store Builder', icon: <Paintbrush className="w-4 h-4" /> },
-    { id: 'products', ne: 'उत्पादन र वर्ग', en: 'Products', icon: <Package className="w-4 h-4" /> },
+    { id: 'store_builder', ne: 'स्टोर तथा संस्था प्रोफाइल', en: 'Store & Org Profile', icon: <Paintbrush className="w-4 h-4" /> },
+    { id: 'products', ne: 'उत्पादन, सेवा र वर्ग', en: 'Products & Services', icon: <Package className="w-4 h-4" /> },
     { id: 'inventory', ne: 'मौज्दात (Inventory)', en: 'Inventory', icon: <Boxes className="w-4 h-4" /> },
     { id: 'orders', ne: 'अर्डर व्यवस्थापन', en: 'Orders', icon: <ShoppingCart className="w-4 h-4" /> },
+    { id: 'b2b', ne: 'B2B व्यापार र च्याट', en: 'B2B Trade & Chat', icon: <Briefcase className="w-4 h-4" /> },
     { id: 'customers', ne: 'ग्राहकहरू', en: 'Customers', icon: <Users className="w-4 h-4" /> },
     { id: 'reports', ne: 'बिक्री प्रतिवेदन', en: 'Sales Reports', icon: <FileText className="w-4 h-4" /> },
     { id: 'promotions', ne: 'कूपन र छुट', en: 'Promotions', icon: <Tag className="w-4 h-4" /> },
@@ -844,10 +1237,10 @@ export function CooperativeDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Sidebar (240px desktop feel) */}
-      <aside className="lg:col-span-3 bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-4">
-        <div className="pb-3 border-b border-[#E5E2DC] flex items-center justify-between gap-2">
+      <aside className="lg:col-span-3 bg-white border border-[#D2DFD7] rounded-xl p-4 space-y-4">
+        <div className="pb-3 border-b border-[#D2DFD7] flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-lg border border-[#E5E2DC] bg-white overflow-hidden shrink-0">
+            <div className="w-11 h-11 rounded-lg border border-[#D2DFD7] bg-white overflow-hidden shrink-0">
               <SafeImage
                 src={String(coopStore?.logo_url || coop?.logo_url || '')}
                 alt={coop ? (lang === 'ne' ? String(coop.name_ne) : String(coop.name_en)) : 'Store Logo'}
@@ -858,11 +1251,11 @@ export function CooperativeDashboardPage() {
               />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-[#78716C]">{lang === 'ne' ? 'सहकारी पसल' : 'Cooperative Tenant'}</p>
-              <p className="font-semibold text-sm text-[#0F172A] truncate">
+              <p className="text-xs text-[#496257]">{lang === 'ne' ? 'संस्था / उत्पादक पसल' : 'Organization Storefront'}</p>
+              <p className="font-semibold text-sm text-[#0C2A1E] truncate">
                 {coop ? (lang === 'ne' ? String(coop.name_ne) : String(coop.name_en)) : '...'}
               </p>
-              <p className="text-xs mt-0.5 font-medium text-[#15803D]">
+              <p className="text-xs mt-0.5 font-medium text-[#0F6B46]">
                 {coop ? labelFor(STATUS_LABELS, String(coop.status), lang) : ''}
               </p>
             </div>
@@ -877,7 +1270,7 @@ export function CooperativeDashboardPage() {
               type="button"
               onClick={() => setTab(item.id)}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                tab === item.id ? 'bg-[#0F172A] text-white' : 'text-[#57534E] hover:bg-[#F3F1EC] hover:text-[#0F172A]'
+                tab === item.id ? 'bg-[#0C2E22] text-white' : 'text-[#284035] hover:bg-[#E8EFEA] hover:text-[#0C2A1E]'
               }`}
             >
               {item.icon}
@@ -886,11 +1279,11 @@ export function CooperativeDashboardPage() {
           ))}
         </nav>
 
-        <div className="pt-3 border-t border-[#E5E2DC]">
+        <div className="pt-3 border-t border-[#D2DFD7]">
           <button
             type="button"
             onClick={logout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#57534E] hover:bg-red-50 hover:text-[#B91C1C] transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#284035] hover:bg-red-50 hover:text-[#B91C1C] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>{lang === 'ne' ? 'बाहिर निस्कनुहोस् (Sign Out)' : 'Sign Out'}</span>
@@ -924,67 +1317,101 @@ export function CooperativeDashboardPage() {
           </form>
         )}
 
-        {coop && coop.status !== 'approved' && coop.status !== 'pending_otp' && (
-          <div className="p-4 rounded-xl border border-[#E5E2DC] bg-white text-xs text-[#57534E]">
-            <strong className="text-[#0F172A]">
-              {lang === 'ne' ? 'स्थिति:' : 'Status:'} {labelFor(STATUS_LABELS, String(coop.status), lang)}
-            </strong>{' '}
-            —{' '}
-            {lang === 'ne'
-              ? 'सुपर एडमिनबाट सहकारी स्वीकृत नभएसम्म उत्पादन प्रकाशित गर्न मिल्दैन। तपाईं मस्यौदा र स्टोर सेटअप तयार गर्न सक्नुहुन्छ।'
-              : 'Products cannot be published until Super Admin approves your cooperative.'}
-          </div>
-        )}
+        {coop && coop.status !== 'approved' && coop.status !== 'pending_otp' && (() => {
+          const needsCoreProfile =
+            !String(coop.province || '').trim() ||
+            !String(coop.district || '').trim() ||
+            !String(coop.municipality || '').trim() ||
+            !String(coop.authorized_rep_name || '').trim();
+          return (
+            <div className="p-4 rounded-xl border border-[#D2DFD7] bg-white text-xs text-[#284035] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <strong className="text-[#0C2A1E]">
+                  {lang === 'ne' ? 'स्थिति:' : 'Status:'} {labelFor(STATUS_LABELS, String(coop.status), lang)}
+                </strong>{' '}
+                —{' '}
+                {needsCoreProfile
+                  ? lang === 'ne'
+                    ? 'सुपर एडमिन स्वीकृतिको लागि पहिले संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्तिको विवरण पूरा गर्नुहोस्।'
+                    : 'Complete your Organization Category, Address, and Contact Person so Super Admin can approve your store.'
+                  : lang === 'ne'
+                  ? 'सुपर एडमिनबाट संस्था स्वीकृत नभएसम्म उत्पादन प्रकाशित गर्न मिल्दैन। तपाईं मस्यौदा र स्टोर सेटअप तयार गर्न सक्नुहुन्छ।'
+                  : 'Products cannot be published until Super Admin approves your organization.'}
+              </div>
+              {needsCoreProfile && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleChecklistNavigate('store_builder', 'org-core-identity')}
+                  className="whitespace-nowrap shrink-0"
+                >
+                  {lang === 'ne' ? 'प्रोफाइल पूरा गर्नुहोस्' : 'Complete Profile'}
+                </Button>
+              )}
+            </div>
+          );
+        })()}
 
         {/* TAB: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
+            {coop && (
+              <DashboardLaunchChecklist
+                lang={lang}
+                coop={coop}
+                store={coopStore}
+                productStats={productStats}
+                documentsCount={documentsCount}
+                onNavigateTab={handleChecklistNavigate}
+              />
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-                <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'कुल बिक्री' : 'Total Sales'}</p>
-                <p className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'कुल बिक्री' : 'Total Sales'}</p>
+                <p className="text-xl font-bold text-[#0C2A1E] tabular-nums mt-1">
                   {formatNPR(metrics?.total_sales || 0, lang)}
                 </p>
               </div>
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-                <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'आजको बिक्री' : "Today's Sales"}</p>
-                <p className="text-xl font-bold text-[#15803D] tabular-nums mt-1">
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'आजको बिक्री' : "Today's Sales"}</p>
+                <p className="text-xl font-bold text-[#0F6B46] tabular-nums mt-1">
                   {formatNPR(metrics?.today_sales || 0, lang)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setTab('orders')}
-                className="bg-white border border-[#E5E2DC] hover:border-[#B91C1C] rounded-xl p-4 text-left cursor-pointer"
+                className="bg-white border border-[#D2DFD7] hover:border-[#0F6B46] rounded-xl p-4 text-left cursor-pointer"
               >
-                <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'प्रतीक्षारत अर्डर' : 'Pending Orders'}</p>
-                <p className="text-xl font-bold text-[#B91C1C] tabular-nums mt-1">
+                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'प्रतीक्षारत अर्डर' : 'Pending Orders'}</p>
+                <p className="text-xl font-bold text-[#0F6B46] tabular-nums mt-1">
                   {lang === 'ne' ? toNepaliDigits(metrics?.pending_orders || 0) : metrics?.pending_orders || 0}
                 </p>
               </button>
               <button
                 type="button"
                 onClick={() => setTab('products')}
-                className="bg-white border border-[#E5E2DC] hover:border-[#0F172A] rounded-xl p-4 text-left cursor-pointer"
+                className="bg-white border border-[#D2DFD7] hover:border-[#0C2A1E] rounded-xl p-4 text-left cursor-pointer"
               >
-                <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'प्रकाशित उत्पादन' : 'Published Products'}</p>
-                <p className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
+                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'प्रकाशित उत्पादन' : 'Published Products'}</p>
+                <p className="text-xl font-bold text-[#0C2A1E] tabular-nums mt-1">
                   {lang === 'ne' ? toNepaliDigits(productStats?.published_products || 0) : productStats?.published_products || 0}
                 </p>
               </button>
             </div>
 
             {/* AI Daily Quota Banner on Dashboard */}
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#B91C1C]/10 text-[#B91C1C] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#0F6B46]/10 text-[#0F6B46] flex items-center justify-center shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-[#0F172A]">
+                  <p className="text-xs font-semibold text-[#0C2A1E]">
                     {lang === 'ne' ? 'आजको निःशुल्क AI उत्पादन सहायक कोटा' : "Today's Free AI Product Assistant Quota"}
                   </p>
-                  <p className="text-xs text-[#57534E] tabular-nums">
+                  <p className="text-xs text-[#284035] tabular-nums">
                     {aiQuota
                       ? lang === 'ne'
                         ? `बाँकी: ${toNepaliDigits(aiQuota.remaining)} / ${toNepaliDigits(aiQuota.limit)} (${aiQuota.dateKtm || 'Asia/Kathmandu'})`
@@ -1003,82 +1430,25 @@ export function CooperativeDashboardPage() {
 
             {/* 14-day sales chart + Plan summary */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-semibold text-sm text-[#0F172A]">
-                      {lang === 'ne' ? 'पछिल्लो १४ दिनको बिक्री विवरण' : '14-Day Sales Trend'}
-                    </h2>
-                    <p className="text-[11px] text-[#78716C]">
-                      {lang === 'ne'
-                        ? 'नेपाल समय (Asia/Kathmandu) अनुसार दैनिक कारोबार'
-                        : 'Daily order revenue in Nepal Time (Asia/Kathmandu)'}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p className="text-xs font-bold text-[#0F172A]">
-                      {formatNPR(salesMeta?.last14DaysRevenue ?? dailySales.reduce((a, b) => a + b.revenue, 0), lang)}
-                    </p>
-                    <p className="text-[11px] text-[#57534E]">
-                      {lang === 'ne'
-                        ? `${toNepaliDigits(salesMeta?.last14DaysOrders ?? dailySales.reduce((a, b) => a + b.order_count, 0))} अर्डर (१४ दिन)`
-                        : `${salesMeta?.last14DaysOrders ?? dailySales.reduce((a, b) => a + b.order_count, 0)} order(s) (14d)`}
-                    </p>
-                  </div>
-                </div>
-
-                {dailySales.length === 0 ? (
-                  <p className="text-xs text-[#78716C] py-8 text-center">
-                    {lang === 'ne' ? 'अहिलेसम्म बिक्री डाटा छैन।' : 'No sales recorded in the last 14 days.'}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    <div className="flex items-end gap-1.5 sm:gap-2 h-36 pt-4">
-                      {dailySales.map((d) => {
-                        const maxRev = Math.max(...dailySales.map((x) => x.revenue), 1);
-                        const hasActivity = d.revenue > 0 || d.order_count > 0;
-                        const heightPct = hasActivity ? Math.max(12, Math.round((d.revenue / maxRev) * 100)) : 4;
-                        return (
-                          <div key={d.day} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                            <div className="w-full flex-1 flex items-end">
-                              <div
-                                className={`w-full rounded-t transition-colors ${
-                                  hasActivity ? 'bg-[#B91C1C] hover:bg-[#991B1B]' : 'bg-[#E5E2DC]'
-                                }`}
-                                style={{ height: `${heightPct}%` }}
-                                title={`${d.day}: ${formatNPR(d.revenue, lang)} (${d.order_count} orders)`}
-                              />
-                            </div>
-                            <span className="text-[9px] sm:text-[10px] text-[#78716C] font-mono truncate">
-                              {d.day.slice(5)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {(salesMeta?.last14DaysOrders ?? dailySales.reduce((a, b) => a + b.order_count, 0)) === 0 && (
-                      <p className="text-[11px] text-[#57534E] bg-[#FAF9F6] border border-[#E5E2DC] rounded-lg px-3 py-2">
-                        {(salesMeta?.olderOrdersCount || 0) > 0
-                          ? lang === 'ne'
-                            ? `पछिल्लो १४ दिनमा नयाँ अर्डर छैन (पहिलेका ${toNepaliDigits(salesMeta?.olderOrdersCount || 0)} अर्डरहरू "बिक्री प्रतिवेदन" ट्याबमा उपलब्ध छन्)।`
-                            : `No orders in the past 14 days (${salesMeta?.olderOrdersCount} older order(s) are available in Sales Reports).`
-                          : lang === 'ne'
-                          ? 'अहिलेसम्म ग्राहकबाट अर्डर आएको छैन — उत्पादन प्रकाशित भएपछि यहाँ दैनिक बिक्री देखिनेछ।'
-                          : 'No customer orders placed yet — daily revenue bars will populate automatically as orders arrive.'}
-                      </p>
-                    )}
-                  </div>
-                )}
+              <div className="lg:col-span-2">
+                <CoopSalesTrendChart
+                  dailySales={dailySales}
+                  salesMeta={salesMeta}
+                  loading={overview === null}
+                  lang={lang}
+                  onOpenReports={() => setTab('reports')}
+                  onOpenProducts={() => setTab('products')}
+                />
               </div>
 
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
-                <h2 className="font-semibold text-sm text-[#0F172A]">
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+                <h2 className="font-semibold text-sm text-[#0C2A1E]">
                   {lang === 'ne' ? 'सक्रिय सदस्यता र स्टक अलर्ट' : 'Plan & Stock Alerts'}
                 </h2>
-                <div className="text-xs text-[#57534E] space-y-1">
+                <div className="text-xs text-[#284035] space-y-1">
                   <p>
                     {lang === 'ne' ? 'योजना:' : 'Plan:'}{' '}
-                    <strong className="text-[#0F172A]">
+                    <strong className="text-[#0C2A1E]">
                       {sub ? (lang === 'ne' ? String(sub.plan_name_ne) : String(sub.plan_name_en)) : 'None'}
                     </strong>
                   </p>
@@ -1088,7 +1458,7 @@ export function CooperativeDashboardPage() {
                     </p>
                   )}
                 </div>
-                <div className="pt-2 border-t border-[#E5E2DC] space-y-1.5">
+                <div className="pt-2 border-t border-[#D2DFD7] space-y-1.5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-semibold text-[#B91C1C]">
                       {lang === 'ne' ? 'कम स्टक चेतावनी' : 'Low Stock Alerts'} ({lowStockItems.length})
@@ -1097,7 +1467,7 @@ export function CooperativeDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setTab('inventory')}
-                        className="text-[11px] text-[#0F172A] hover:underline cursor-pointer"
+                        className="text-xs text-[#0C2A1E] hover:underline cursor-pointer"
                       >
                         {lang === 'ne' ? 'स्टक मिलाउनुहोस्' : 'Restock'}
                       </button>
@@ -1105,7 +1475,7 @@ export function CooperativeDashboardPage() {
                   </div>
                   {lowStockItems.slice(0, 4).map((item) => (
                     <div key={String(item.id)} className="flex justify-between text-xs">
-                      <span className="truncate text-[#57534E]">
+                      <span className="truncate text-[#284035]">
                         {lang === 'ne' ? String(item.name_ne) : String(item.name_en)}
                       </span>
                       <span className="font-mono font-bold text-[#B91C1C] tabular-nums">{String(item.stock_quantity)}</span>
@@ -1115,10 +1485,59 @@ export function CooperativeDashboardPage() {
               </div>
             </div>
 
+            {/* AI Business Advisor Card */}
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#0F6B46]/10 text-[#0F6B46] flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-semibold text-sm text-[#0C2A1E]">
+                      {lang === 'ne' ? 'AI व्यापार सल्लाहकार विश्लेषण' : 'AI Store Business Advisor'}
+                    </h2>
+                    <p className="text-xs text-[#284035]">
+                      {lang === 'ne'
+                        ? 'बिक्री प्रवृत्ति, कम स्टक र बाँकी अर्डरको आधारमा तत्काल सुझाव लिनुहोस्।'
+                        : 'Get actionable guidance from your live sales trend, low stock, and pending orders.'}
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" variant="outline" disabled={aiInsightsLoading} onClick={handleLoadAiInsights}>
+                  {aiInsightsLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
+                  )}
+                  {aiInsightsLoading
+                    ? lang === 'ne'
+                      ? 'विश्लेषण हुँदैछ...'
+                      : 'Analyzing...'
+                    : lang === 'ne'
+                    ? 'AI सल्लाह हेर्नुहोस्'
+                    : 'Generate AI Insights'}
+                </Button>
+              </div>
+
+              {aiInsights && (
+                <div className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-2.5 text-xs">
+                  <p className="font-semibold text-sm text-[#0C2A1E]">{aiInsights.headline}</p>
+                  <p className="text-[#2C4339] leading-relaxed">{aiInsights.summary}</p>
+                  {aiInsights.actionItems.length > 0 && (
+                    <ul className="space-y-1 text-[#0F6B46] font-medium list-disc pl-4">
+                      {aiInsights.actionItems.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Recent Orders Summary */}
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-sm text-[#0F172A]">
+                <h2 className="font-semibold text-sm text-[#0C2A1E]">
                   {lang === 'ne' ? 'हालैका अर्डरहरू' : 'Recent Orders'}
                 </h2>
                 <Button size="sm" variant="outline" onClick={() => setTab('orders')}>
@@ -1126,17 +1545,17 @@ export function CooperativeDashboardPage() {
                 </Button>
               </div>
               {recentOrders.length === 0 ? (
-                <p className="text-xs text-[#78716C]">{lang === 'ne' ? 'कुनै अर्डर छैन।' : 'No recent orders.'}</p>
+                <p className="text-xs text-[#496257]">{lang === 'ne' ? 'कुनै अर्डर छैन।' : 'No recent orders.'}</p>
               ) : (
-                <div className="divide-y divide-[#F3F1EC] text-xs">
+                <div className="divide-y divide-[#E8EFEA] text-xs">
                   {recentOrders.slice(0, 5).map((ro) => (
                     <div key={String(ro.id)} className="py-2 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-mono text-[#78716C] mr-2">{String(ro.order_number)}</span>
-                        <span className="font-medium text-[#0F172A]">{String(ro.customer_name)}</span>
+                        <span className="font-mono text-[#496257] mr-2">{String(ro.order_number)}</span>
+                        <span className="font-medium text-[#0C2A1E]">{String(ro.customer_name)}</span>
                       </div>
                       <div className="flex items-center gap-3 tabular-nums">
-                        <span className="text-[#15803D]">{labelFor(STATUS_LABELS, String(ro.status), lang)}</span>
+                        <span className="text-[#0F6B46]">{labelFor(STATUS_LABELS, String(ro.status), lang)}</span>
                         <span className="font-semibold">{formatNPR(Number(ro.total_npr || 0), lang)}</span>
                       </div>
                     </div>
@@ -1149,13 +1568,13 @@ export function CooperativeDashboardPage() {
 
         {/* TAB: VISUAL STORE BUILDER */}
         {tab === 'store_builder' && storeForm && (
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E2DC] pb-4">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D2DFD7] pb-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <h2 className="font-display text-xl font-bold text-[#0C2A1E]">
                   {lang === 'ne' ? 'भिजुअल स्टोर बिल्डर' : 'Visual Storefront Builder'}
                 </h2>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#284035]">
                   {lang === 'ne'
                     ? 'सुरक्षित पूर्व-निर्मित विषयवस्तु, रङ, फन्ट र खण्ड क्रम अनुकूलन गर्नुहोस्।'
                     : 'Customize themes, color schemes, fonts, and homepage section order without code.'}
@@ -1205,9 +1624,9 @@ export function CooperativeDashboardPage() {
               </div>
             )}
 
-            <div className="rounded-xl border border-[#B91C1C]/20 bg-[#FAF9F6] p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] shrink-0">
-                <Sparkles className="w-4 h-4 text-[#B91C1C]" />
+            <div className="rounded-xl border border-[#0F6B46]/20 bg-[#F4F7F5] p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#0C2A1E] shrink-0">
+                <Sparkles className="w-4 h-4 text-[#0F6B46]" />
                 <span>{lang === 'ne' ? 'AI बाट पसल विवरण भर्नुहोस्:' : 'AI Store Prefill:'}</span>
               </div>
               <Input
@@ -1295,7 +1714,7 @@ export function CooperativeDashboardPage() {
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'मुख्य रङ' : 'Primary Color'}</label>
                 <Input
                   type="color"
-                  value={String(storeForm.primary_color || '#B91C1C')}
+                  value={String(storeForm.primary_color || '#0F6B46')}
                   onChange={(e) => setStoreForm({ ...storeForm, primary_color: e.target.value })}
                   className="h-10 p-1"
                 />
@@ -1304,35 +1723,40 @@ export function CooperativeDashboardPage() {
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'सहायक रङ' : 'Accent Color'}</label>
                 <Input
                   type="color"
-                  value={String(storeForm.accent_color || '#15803D')}
+                  value={String(storeForm.accent_color || '#0F6B46')}
                   onChange={(e) => setStoreForm({ ...storeForm, accent_color: e.target.value })}
                   className="h-10 p-1"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'कस्टम डोमेन (ऐच्छिक)' : 'Custom Domain'}</label>
+                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'कस्टम डोमेन (ऐच्छिक)' : 'Custom Domain (Optional)'}</label>
                 <Input
                   value={String(storeForm.custom_domain || '')}
                   onChange={(e) => setStoreForm({ ...storeForm, custom_domain: e.target.value })}
                   placeholder="shop.yourcoop.org.np"
                 />
+                <p className="text-xs text-[#496257] mt-1">
+                  {lang === 'ne'
+                    ? 'सुरक्षित गरिसकेपछि DNS र SSL म्यापिङका लागि सपोर्ट टिकट पठाउनुहोस्।'
+                    : 'Request DNS/SSL mapping via Support after saving.'}
+                </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border border-[#E5E2DC] bg-[#FAF9F6] space-y-3">
+              <div className="p-4 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#0F172A]">
+                  <label className="text-xs font-semibold text-[#0C2A1E]">
                     {lang === 'ne' ? 'पसलको लोगो (Store Logo)' : 'Store Logo'}
                   </label>
                   {Boolean(storeForm.logoBase64) && (
-                    <span className="text-[11px] font-medium text-[#15803D]">
+                    <span className="text-xs font-medium text-[#0F6B46]">
                       {lang === 'ne' ? 'नयाँ लोगो चयन भयो — प्रकाशित गर्न तयार' : 'New logo ready to publish'}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="w-20 h-20 rounded-xl border border-[#E5E2DC] bg-white overflow-hidden shrink-0">
+                  <div className="w-20 h-20 rounded-xl border border-[#D2DFD7] bg-white overflow-hidden shrink-0">
                     {storeForm.logoBase64 ? (
                       <img
                         src={String(storeForm.logoBase64)}
@@ -1369,9 +1793,9 @@ export function CooperativeDashboardPage() {
                           toast.error(err instanceof Error ? err.message : 'लोगो लोड असफल।');
                         }
                       }}
-                      className="block w-full text-xs text-[#57534E] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#E5E2DC] file:text-xs file:font-medium file:bg-white file:text-[#0F172A] hover:file:bg-[#F3F1EC] cursor-pointer"
+                      className="block w-full text-xs text-[#284035] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#D2DFD7] file:text-xs file:font-medium file:bg-white file:text-[#0C2A1E] hover:file:bg-[#E8EFEA] cursor-pointer"
                     />
-                    <p className="text-[11px] text-[#78716C]">
+                    <p className="text-xs text-[#496257]">
                       {lang === 'ne'
                         ? 'अपलोड पछि "मस्यौदा सुरक्षित" वा "पसल प्रकाशित गर्नुहोस्" थिच्नुहोस्।'
                         : 'Click "Save Draft" or "Publish Store" to save the updated logo.'}
@@ -1380,19 +1804,19 @@ export function CooperativeDashboardPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-[#E5E2DC] bg-[#FAF9F6] space-y-3">
+              <div className="p-4 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#0F172A]">
+                  <label className="text-xs font-semibold text-[#0C2A1E]">
                     {lang === 'ne' ? 'पसलको ब्यानर (Store Banner)' : 'Store Banner'}
                   </label>
                   {Boolean(storeForm.bannerBase64) && (
-                    <span className="text-[11px] font-medium text-[#15803D]">
+                    <span className="text-xs font-medium text-[#0F6B46]">
                       {lang === 'ne' ? 'नयाँ ब्यानर चयन भयो — प्रकाशित गर्न तयार' : 'New banner ready to publish'}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="w-28 h-20 rounded-xl border border-[#E5E2DC] bg-white overflow-hidden shrink-0">
+                  <div className="w-28 h-20 rounded-xl border border-[#D2DFD7] bg-white overflow-hidden shrink-0">
                     {storeForm.bannerBase64 ? (
                       <img
                         src={String(storeForm.bannerBase64)}
@@ -1425,9 +1849,9 @@ export function CooperativeDashboardPage() {
                           toast.error(err instanceof Error ? err.message : 'ब्यानर लोड असफल।');
                         }
                       }}
-                      className="block w-full text-xs text-[#57534E] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#E5E2DC] file:text-xs file:font-medium file:bg-white file:text-[#0F172A] hover:file:bg-[#F3F1EC] cursor-pointer"
+                      className="block w-full text-xs text-[#284035] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#D2DFD7] file:text-xs file:font-medium file:bg-white file:text-[#0C2A1E] hover:file:bg-[#E8EFEA] cursor-pointer"
                     />
-                    <p className="text-[11px] text-[#78716C]">
+                    <p className="text-xs text-[#496257]">
                       {lang === 'ne' ? 'चौडा ब्यानर फोटो (१६:९ अनुपात उपयुक्त)' : 'Wide banner photo (16:9 recommended)'}
                     </p>
                   </div>
@@ -1497,8 +1921,8 @@ export function CooperativeDashboardPage() {
             </div>
 
             {/* Section Arrangement */}
-            <div className="space-y-2 pt-2 border-t border-[#E5E2DC]">
-              <h3 className="text-xs font-semibold text-[#0F172A]">
+            <div className="space-y-2 pt-2 border-t border-[#D2DFD7]">
+              <h3 className="text-xs font-semibold text-[#0C2A1E]">
                 {lang === 'ne' ? 'होमपेज खण्ड क्रम र दृश्यता' : 'Homepage Sections Order'}
               </h3>
               <div className="space-y-2">
@@ -1506,7 +1930,7 @@ export function CooperativeDashboardPage() {
                   (sec, idx) => (
                     <div
                       key={sec.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-[#E5E2DC] bg-[#FAF9F6]"
+                      className="flex items-center justify-between p-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5]"
                     >
                       <div className="flex items-center gap-3">
                         <input
@@ -1518,7 +1942,7 @@ export function CooperativeDashboardPage() {
                             setStoreForm({ ...storeForm, sections: next });
                           }}
                         />
-                        <span className="text-xs font-medium text-[#0F172A]">
+                        <span className="text-xs font-medium text-[#0C2A1E]">
                           {sec.type} — {lang === 'ne' ? sec.title_ne : sec.title_en}
                         </span>
                       </div>
@@ -1535,22 +1959,125 @@ export function CooperativeDashboardPage() {
                 )}
               </div>
             </div>
+
+            {/* Organization Outreach & Production Capacity Profile */}
+            <form
+              id="org-outreach-profile"
+              onSubmit={handleSaveOrgProfile}
+              className="pt-4 border-t border-[#D2DFD7] space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0C2A1E]">
+                    {lang === 'ne' ? 'संस्था सम्पर्क, सामाजिक सञ्जाल र उत्पादन क्षमता' : 'Organization Outreach & Supply Capacity'}
+                  </h3>
+                  <p className="text-xs text-[#284035]">
+                    {lang === 'ne'
+                      ? 'यो जानकारी सार्वजनिक निर्देशिका, पसल र B2B क्रेताहरूका लागि प्रदर्शित हुन्छ।'
+                      : 'Displayed on your public directory card, storefront, and B2B supplier comparisons.'}
+                  </p>
+                </div>
+                <Button type="submit" size="sm" variant="secondary" disabled={savingOrgProfile}>
+                  {savingOrgProfile ? (lang === 'ne' ? 'सुरक्षित हुँदै...' : 'Saving...') : lang === 'ne' ? 'प्रोफाइल सुरक्षित' : 'Save Org Profile'}
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  placeholder={lang === 'ne' ? 'WhatsApp नम्बर (उदा: 98XXXXXXXX)' : 'WhatsApp Number'}
+                  value={orgProfile.whatsappNumber}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, whatsappNumber: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'Facebook पेज URL' : 'Facebook Page URL'}
+                  value={orgProfile.facebookUrl}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, facebookUrl: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'वेबसाइट URL' : 'Website URL'}
+                  value={orgProfile.websiteUrl}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, websiteUrl: e.target.value })}
+                />
+                <Input
+                  type="email"
+                  placeholder={lang === 'ne' ? 'सम्पर्क इमेल' : 'Contact Email'}
+                  value={orgProfile.contactEmail}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, contactEmail: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'उत्पादन/आपूर्ति क्षमता (उदा: ५०० केजी/हप्ता)' : 'Production / Supply Capacity (e.g. 500 kg/week)'}
+                  value={orgProfile.productionCapacity}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, productionCapacity: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'मुख्य उत्पादन तथा सेवा सारांश' : 'Key Products & Services Summary'}
+                  value={orgProfile.productsSummary}
+                  onChange={(e) => setOrgProfile({ ...orgProfile, productsSummary: e.target.value })}
+                />
+              </div>
+            </form>
+
+            {coop && (
+              <OrgVerificationAndDocsPanel
+                lang={lang}
+                coop={coop}
+                isStorePublished={Boolean(coopStore?.is_published)}
+                onUpdated={async () => {
+                  await loadOverview();
+                  const sr = await apiFetch<{ cooperative: { slug: string }; store: Record<string, unknown> }>(
+                    '/api/coop-dashboard/store'
+                  );
+                  if (sr.ok) {
+                    setStoreSlug(sr.data.cooperative.slug);
+                    setStoreForm(hydrateStoreBuilderForm(sr.data.store));
+                  }
+                }}
+              />
+            )}
           </div>
         )}
 
         {/* TAB: PRODUCTS */}
         {tab === 'products' && (
           <div className="space-y-6">
-            <form onSubmit={handleCreateProduct} className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4">
+            <form onSubmit={handleCreateProduct} className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold text-base text-[#0F172A]">
-                  {lang === 'ne' ? 'नयाँ उत्पादन थप्नुहोस्' : 'Add New Product'}
-                </h2>
-                <span className="text-xs text-[#57534E]">
-                  {lang === 'ne'
-                    ? 'नाम लेखेर "AI बाट विवरण बनाउनुहोस्" थिच्नुहोस् वा म्यानुअल भर्नुहोस्।'
-                    : 'Enter product name and click "Generate with AI", or fill manually.'}
-                </span>
+                <div>
+                  <h2 className="font-semibold text-base text-[#0C2A1E]">
+                    {lang === 'ne' ? 'नयाँ उत्पादन थप्नुहोस्' : 'Add New Product'}
+                  </h2>
+                  <span className="text-xs text-[#284035]">
+                    {lang === 'ne'
+                      ? 'नाम लेखेर "AI बाट विवरण बनाउनुहोस्" वा फोटो स्क्यान गर्नुहोस्।'
+                      : 'Use "Generate with AI", scan a product photo, or fill manually.'}
+                  </span>
+                </div>
+                <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] cursor-pointer">
+                  {visionScanning === 'create' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" />
+                  ) : (
+                    <Camera className="w-3.5 h-3.5 text-[#0F6B46]" />
+                  )}
+                  <span>
+                    {visionScanning === 'create'
+                      ? lang === 'ne'
+                        ? 'फोटो स्क्यान हुँदैछ...'
+                        : 'Scanning photo...'
+                      : lang === 'ne'
+                      ? 'फोटोबाट AI भर्नुहोस्'
+                      : 'Scan Photo to Fill'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={visionScanning === 'create'}
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleProductVisionScan('create', f);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1665,13 +2192,48 @@ export function CooperativeDashboardPage() {
                   value={newProd.lowStockThreshold}
                   onChange={(e) => setNewProd({ ...newProd, lowStockThreshold: e.target.value })}
                 />
-                <label className="inline-flex items-center gap-2 text-xs text-[#0F172A]">
+                <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
                   <input
                     type="checkbox"
                     checked={newProd.isFeatured}
                     onChange={(e) => setNewProd({ ...newProd, isFeatured: e.target.checked })}
                   />
-                  <span>{lang === 'ne' ? 'सहकारी पसलमा विशेष उत्पादन बनाउनुहोस्' : 'Feature on Storefront'}</span>
+                  <span>{lang === 'ne' ? 'पसलमा विशेष सूची बनाउनुहोस्' : 'Feature on Storefront'}</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-center p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+                <Select
+                  value={newProd.listingType}
+                  onChange={(e) => setNewProd({ ...newProd, listingType: e.target.value })}
+                >
+                  <option value="product">{lang === 'ne' ? 'उत्पादन (Product)' : 'Product'}</option>
+                  <option value="service">{lang === 'ne' ? 'सेवा (Service)' : 'Service'}</option>
+                </Select>
+                <Input
+                  type="number"
+                  min="1"
+                  placeholder={lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}
+                  value={newProd.minOrderQty}
+                  onChange={(e) => setNewProd({ ...newProd, minOrderQty: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'आपूर्ति क्षमता (उदा: २ टन/महिना)' : 'Supply Capacity'}
+                  value={newProd.supplyCapacity}
+                  onChange={(e) => setNewProd({ ...newProd, supplyCapacity: e.target.value })}
+                />
+                <Input
+                  placeholder={lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}
+                  value={newProd.productionLocation}
+                  onChange={(e) => setNewProd({ ...newProd, productionLocation: e.target.value })}
+                />
+                <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
+                  <input
+                    type="checkbox"
+                    checked={newProd.b2bEnabled}
+                    onChange={(e) => setNewProd({ ...newProd, b2bEnabled: e.target.checked })}
+                  />
+                  <span>{lang === 'ne' ? 'B2B / कोटेशन खुला' : 'Enable B2B / RFQ'}</span>
                 </label>
               </div>
 
@@ -1698,7 +2260,7 @@ export function CooperativeDashboardPage() {
               />
 
               {newProd.aiAssisted && (
-                <label className="flex items-start gap-2 p-3 rounded-lg bg-red-50/70 border border-red-200 text-xs text-[#0F172A] cursor-pointer">
+                <label className="flex items-start gap-2 p-3 rounded-lg bg-red-50/70 border border-red-200 text-xs text-[#0C2A1E] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newProd.aiConfirmed}
@@ -1736,13 +2298,13 @@ export function CooperativeDashboardPage() {
             </form>
 
             {/* Cooperative Categories quick manager */}
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
               <h3 className="font-semibold text-sm">{lang === 'ne' ? 'सहकारी आन्तरिक वर्गहरू' : 'Store Categories'}</h3>
               <div className="flex flex-wrap gap-2">
                 {coopCats.map((c) => (
                   <span
                     key={c.id}
-                    className="text-xs px-3 py-1.5 rounded-lg border border-[#E5E2DC] bg-[#FAF9F6] inline-flex items-center gap-2"
+                    className="text-xs px-3 py-1.5 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] inline-flex items-center gap-2"
                   >
                     <span>{lang === 'ne' ? c.name_ne : c.name_en}</span>
                     <button
@@ -1751,7 +2313,7 @@ export function CooperativeDashboardPage() {
                       onClick={() =>
                         setDeleteCatTarget({ id: c.id, name: lang === 'ne' ? c.name_ne : c.name_en })
                       }
-                      className="text-[#78716C] hover:text-[#DC2626] cursor-pointer"
+                      className="text-[#496257] hover:text-[#DC2626] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1800,16 +2362,45 @@ export function CooperativeDashboardPage() {
             {editingProd && (
               <form
                 onSubmit={handleUpdateProduct}
-                className="bg-[#FAF9F6] border-2 border-[#0F172A] rounded-xl p-6 space-y-4"
+                className="bg-[#F4F7F5] border-2 border-[#0C2A1E] rounded-xl p-6 space-y-4"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-base text-[#0F172A]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-semibold text-base text-[#0C2A1E]">
                     {lang === 'ne' ? 'उत्पादन विवरण सम्पादन' : 'Edit Product Details'} —{' '}
                     <span className="font-mono text-xs">{editingProd.sku}</span>
                   </h3>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setEditingProd(null)}>
-                    {lang === 'ne' ? 'बन्द गर्नुहोस्' : 'Cancel'}
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] cursor-pointer">
+                      {visionScanning === 'edit' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" />
+                      ) : (
+                        <Camera className="w-3.5 h-3.5 text-[#0F6B46]" />
+                      )}
+                      <span>
+                        {visionScanning === 'edit'
+                          ? lang === 'ne'
+                            ? 'स्क्यान हुँदैछ...'
+                            : 'Scanning...'
+                          : lang === 'ne'
+                          ? 'फोटो स्क्यान'
+                          : 'Scan Photo'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={visionScanning === 'edit'}
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleProductVisionScan('edit', f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditingProd(null)}>
+                      {lang === 'ne' ? 'बन्द गर्नुहोस्' : 'Cancel'}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1936,13 +2527,48 @@ export function CooperativeDashboardPage() {
                     value={editingProd.lowStockThreshold}
                     onChange={(e) => setEditingProd({ ...editingProd, lowStockThreshold: e.target.value })}
                   />
-                  <label className="inline-flex items-center gap-2 text-xs text-[#0F172A]">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
                     <input
                       type="checkbox"
                       checked={editingProd.isFeatured}
                       onChange={(e) => setEditingProd({ ...editingProd, isFeatured: e.target.checked })}
                     />
-                    <span>{lang === 'ne' ? 'विशेष उत्पादन (Store Featured)' : 'Feature in Storefront'}</span>
+                    <span>{lang === 'ne' ? 'विशेष सूची (Store Featured)' : 'Feature in Storefront'}</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-center p-3 rounded-lg bg-white border border-[#D2DFD7]">
+                  <Select
+                    value={editingProd.listingType}
+                    onChange={(e) => setEditingProd({ ...editingProd, listingType: e.target.value })}
+                  >
+                    <option value="product">{lang === 'ne' ? 'उत्पादन (Product)' : 'Product'}</option>
+                    <option value="service">{lang === 'ne' ? 'सेवा (Service)' : 'Service'}</option>
+                  </Select>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder={lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}
+                    value={editingProd.minOrderQty}
+                    onChange={(e) => setEditingProd({ ...editingProd, minOrderQty: e.target.value })}
+                  />
+                  <Input
+                    placeholder={lang === 'ne' ? 'आपूर्ति क्षमता' : 'Supply Capacity'}
+                    value={editingProd.supplyCapacity}
+                    onChange={(e) => setEditingProd({ ...editingProd, supplyCapacity: e.target.value })}
+                  />
+                  <Input
+                    placeholder={lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}
+                    value={editingProd.productionLocation}
+                    onChange={(e) => setEditingProd({ ...editingProd, productionLocation: e.target.value })}
+                  />
+                  <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
+                    <input
+                      type="checkbox"
+                      checked={editingProd.b2bEnabled}
+                      onChange={(e) => setEditingProd({ ...editingProd, b2bEnabled: e.target.checked })}
+                    />
+                    <span>{lang === 'ne' ? 'B2B / कोटेशन खुला' : 'Enable B2B / RFQ'}</span>
                   </label>
                 </div>
 
@@ -1973,7 +2599,7 @@ export function CooperativeDashboardPage() {
                 />
 
                 {editingProd.aiAssisted && (
-                  <label className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-[#0F172A] cursor-pointer">
+                  <label className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-[#0C2A1E] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={editingProd.aiConfirmed}
@@ -2018,18 +2644,18 @@ export function CooperativeDashboardPage() {
               </form>
             )}
 
-            {/* Product List Table with Search & Status Filter */}
-            <div className="bg-white border border-[#E5E2DC] rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-[#E5E2DC] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-semibold text-sm text-[#0F172A]">
-                  {lang === 'ne' ? 'सहकारी उत्पादन सूची' : 'Cooperative Product Catalog'} ({products.length})
+            {/* Product List Table with Search, Status Filter & Inline Bulk Quick-Edit */}
+            <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden">
+              <div className="p-4 border-b border-[#D2DFD7] bg-[#F4F7F5] flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-semibold text-sm text-[#0C2A1E]">
+                  {lang === 'ne' ? 'संस्था उत्पादन तथा सेवा सूची' : 'Organization Product & Service Catalog'} ({products.length})
                 </h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Input
                     placeholder={lang === 'ne' ? 'नाम वा SKU खोज्नुहोस्...' : 'Search product or SKU...'}
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
-                    className="h-9 text-xs bg-white w-52"
+                    className="h-9 text-xs bg-white w-48"
                   />
                   <Select
                     value={productStatusFilter}
@@ -2041,22 +2667,46 @@ export function CooperativeDashboardPage() {
                     <option value="draft">{labelFor(STATUS_LABELS, 'draft', lang)}</option>
                     <option value="archived">{labelFor(STATUS_LABELS, 'archived', lang)}</option>
                   </Select>
+                  {quickEditMode ? (
+                    <>
+                      <Button size="sm" disabled={savingQuickEdits} onClick={handleSaveQuickEdits}>
+                        {savingQuickEdits ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5 mr-1" />
+                        )}
+                        {lang === 'ne' ? 'परिवर्तन सुरक्षित' : 'Save All'}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={savingQuickEdits} onClick={handleToggleQuickEdit}>
+                        {lang === 'ne' ? 'रद्द' : 'Cancel'}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={handleToggleQuickEdit}>
+                      <Pencil className="w-3.5 h-3.5 mr-1" />
+                      {lang === 'ne' ? 'द्रुत मूल्य / स्टक' : 'Quick Edit'}
+                    </Button>
+                  )}
                 </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E2DC] text-left text-xs text-[#78716C]">
+                    <tr className="border-b border-[#D2DFD7] text-left text-xs text-[#496257]">
                       <th className="p-3">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
                       <th className="p-3">SKU</th>
-                      <th className="p-3 text-right">{lang === 'ne' ? 'मूल्य' : 'Price'}</th>
-                      <th className="p-3 text-right">{lang === 'ne' ? 'स्टक' : 'Stock'}</th>
+                      <th className="p-3 text-right">
+                        {quickEditMode ? (lang === 'ne' ? 'मूल्य / छुट (रु.)' : 'Price / Disc (NPR)') : lang === 'ne' ? 'मूल्य' : 'Price'}
+                      </th>
+                      <th className="p-3 text-right">
+                        {quickEditMode ? (lang === 'ne' ? 'स्टक / +थपघट' : 'Stock / +/-Delta') : lang === 'ne' ? 'स्टक' : 'Stock'}
+                      </th>
                       <th className="p-3">{lang === 'ne' ? 'उपलब्धता' : 'Availability'}</th>
                       <th className="p-3">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
                       <th className="p-3 text-right">{lang === 'ne' ? 'कार्य' : 'Actions'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F3F1EC]">
+                  <tbody className="divide-y divide-[#E8EFEA]">
                     {products
                       .filter((p) => {
                         if (productStatusFilter !== 'all' && String(p.status) !== productStatusFilter) return false;
@@ -2066,123 +2716,188 @@ export function CooperativeDashboardPage() {
                           .map((v) => String(v || '').toLowerCase())
                           .some((v) => v.includes(q));
                       })
-                      .map((p) => (
-                        <tr key={String(p.id)}>
-                          <td className="p-3 font-medium text-[#0F172A]">
-                            <div className="flex items-center gap-3">
-                              <SafeImage
-                                src={String(p.image_url || '')}
-                                alt={lang === 'ne' ? String(p.name_ne) : String(p.name_en)}
-                                variant="product"
-                                compact
-                                lang={lang}
-                                className="w-10 h-10 rounded-lg border border-[#E5E2DC] shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <p className="truncate">{lang === 'ne' ? String(p.name_ne) : String(p.name_en)}</p>
-                                <p className="text-xs text-[#78716C]">
-                                  {lang === 'ne' ? String(p.unit_label_ne || '') : String(p.unit_label_en || '')}
-                                  {Boolean(p.ai_assisted) && ' · AI'}
-                                  {!p.image_url && (
-                                    <span className="ml-1.5 text-[#B91C1C] font-medium">
-                                      · {lang === 'ne' ? 'फोटो अपलोड बाँकी' : 'No photo uploaded'}
-                                    </span>
-                                  )}
-                                </p>
+                      .map((p) => {
+                        const pid = String(p.id);
+                        const qe = quickEdits[pid];
+                        return (
+                          <tr key={pid}>
+                            <td className="p-3 font-medium text-[#0C2A1E]">
+                              <div className="flex items-center gap-3">
+                                <SafeImage
+                                  src={String(p.image_url || '')}
+                                  alt={lang === 'ne' ? String(p.name_ne) : String(p.name_en)}
+                                  variant="product"
+                                  compact
+                                  lang={lang}
+                                  className="w-10 h-10 rounded-lg border border-[#D2DFD7] shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate">{lang === 'ne' ? String(p.name_ne) : String(p.name_en)}</p>
+                                  <p className="text-xs text-[#496257]">
+                                    {lang === 'ne' ? String(p.unit_label_ne || '') : String(p.unit_label_en || '')}
+                                    {Boolean(p.ai_assisted) && ' · AI'}
+                                    {!p.image_url && (
+                                      <span className="ml-1.5 text-[#0F6B46] font-medium">
+                                        · {lang === 'ne' ? 'फोटो अपलोड बाँकी' : 'No photo uploaded'}
+                                      </span>
+                                    )}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="p-3 font-mono text-xs text-[#57534E]">{String(p.sku)}</td>
-                          <td className="p-3 text-right tabular-nums">
-                            {p.discount_price_npr ? (
-                              <div>
-                                <span className="font-semibold text-[#0F172A]">
-                                  {formatNPR(Number(p.discount_price_npr), lang)}
-                                </span>
-                                <span className="block text-xs line-through text-[#78716C]">
-                                  {formatNPR(Number(p.price_npr), lang)}
-                                </span>
-                              </div>
-                            ) : (
-                              formatNPR(Number(p.price_npr), lang)
-                            )}
-                          </td>
-                          <td className="p-3 text-right tabular-nums">
-                            {lang === 'ne' ? toNepaliDigits(Number(p.stock_quantity || 0)) : String(p.stock_quantity)}
-                          </td>
-                          <td className="p-3 text-xs text-[#57534E]">
-                            {labelFor(STATUS_LABELS, String(p.availability_status || 'in_stock'), lang)}
-                          </td>
-                          <td className="p-3 text-xs">{labelFor(STATUS_LABELS, String(p.status), lang)}</td>
-                          <td className="p-3 text-right">
-                            <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
-                              {Boolean(p.slug) && (
+                            </td>
+                            <td className="p-3 font-mono text-xs text-[#284035]">{String(p.sku)}</td>
+                            <td className="p-3 text-right tabular-nums">
+                              {quickEditMode && qe ? (
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <input
+                                    type="number"
+                                    value={qe.priceNpr}
+                                    onChange={(e) =>
+                                      setQuickEdits((prev) => ({
+                                        ...prev,
+                                        [pid]: { ...qe, priceNpr: e.target.value },
+                                      }))
+                                    }
+                                    title={lang === 'ne' ? 'नियमित मूल्य (रु.)' : 'Regular Price NPR'}
+                                    className="w-20 h-8 px-2 text-xs text-right rounded border border-[#D2DFD7] bg-white"
+                                  />
+                                  <input
+                                    type="number"
+                                    value={qe.discountPriceNpr}
+                                    placeholder={lang === 'ne' ? 'छुट' : 'Disc'}
+                                    onChange={(e) =>
+                                      setQuickEdits((prev) => ({
+                                        ...prev,
+                                        [pid]: { ...qe, discountPriceNpr: e.target.value },
+                                      }))
+                                    }
+                                    title={lang === 'ne' ? 'छुट मूल्य (खाली = छुट छैन)' : 'Discount Price NPR'}
+                                    className="w-20 h-8 px-2 text-xs text-right rounded border border-[#D2DFD7] bg-[#F4F7F5]"
+                                  />
+                                </div>
+                              ) : p.discount_price_npr ? (
+                                <div>
+                                  <span className="font-semibold text-[#0C2A1E]">
+                                    {formatNPR(Number(p.discount_price_npr), lang)}
+                                  </span>
+                                  <span className="block text-xs line-through text-[#496257]">
+                                    {formatNPR(Number(p.price_npr), lang)}
+                                  </span>
+                                </div>
+                              ) : (
+                                formatNPR(Number(p.price_npr), lang)
+                              )}
+                            </td>
+                            <td className="p-3 text-right tabular-nums">
+                              {quickEditMode && qe ? (
+                                <div className="inline-flex items-center gap-1.5">
+                                  <span className="text-xs text-[#284035]">
+                                    {lang === 'ne' ? toNepaliDigits(Number(p.stock_quantity || 0)) : String(p.stock_quantity)}
+                                  </span>
+                                  <input
+                                    type="number"
+                                    placeholder="+/-"
+                                    value={qe.stockDelta}
+                                    onChange={(e) =>
+                                      setQuickEdits((prev) => ({
+                                        ...prev,
+                                        [pid]: { ...qe, stockDelta: e.target.value },
+                                      }))
+                                    }
+                                    title={lang === 'ne' ? 'स्टक थप/घट (जस्तै: 10 वा -2)' : 'Stock change e.g. +10 or -2'}
+                                    className="w-16 h-8 px-2 text-xs text-right rounded border border-[#D2DFD7] bg-white"
+                                  />
+                                </div>
+                              ) : lang === 'ne' ? (
+                                toNepaliDigits(Number(p.stock_quantity || 0))
+                              ) : (
+                                String(p.stock_quantity)
+                              )}
+                            </td>
+                            <td className="p-3 text-xs text-[#284035]">
+                              {labelFor(STATUS_LABELS, String(p.availability_status || 'in_stock'), lang)}
+                            </td>
+                            <td className="p-3 text-xs">{labelFor(STATUS_LABELS, String(p.status), lang)}</td>
+                            <td className="p-3 text-right">
+                              <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                                {Boolean(p.slug) && p.status === 'published' && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    title={lang === 'ne' ? 'WhatsApp मा सेयर गर्नुहोस्' : 'Share on WhatsApp'}
+                                    onClick={() => handleShareProductWhatsApp(p)}
+                                  >
+                                    <Share2 className="w-3.5 h-3.5 text-[#0F6B46]" />
+                                  </Button>
+                                )}
+                                {Boolean(p.slug) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    title={lang === 'ne' ? 'उत्पादन पृष्ठ हेर्नुहोस्' : 'View Product'}
+                                    onClick={() => navigate(`/product/${String(p.slug)}`)}
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                  </Button>
+                                )}
+                                <Button size="sm" variant="outline" onClick={() => startEditingProduct(p)}>
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  {lang === 'ne' ? 'सम्पादन' : 'Edit'}
+                                </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  title={lang === 'ne' ? 'उत्पादन पृष्ठ हेर्नुहोस्' : 'View Product'}
-                                  onClick={() => navigate(`/product/${String(p.slug)}`)}
+                                  onClick={async () => {
+                                    const nextStatus = p.status === 'published' ? 'draft' : 'published';
+                                    const r = await apiFetch(`/api/coop-dashboard/products/${p.id}`, {
+                                      method: 'PATCH',
+                                      body: JSON.stringify({ status: nextStatus }),
+                                    });
+                                    if (!r.ok) {
+                                      toast.error(r.error || 'स्थिति परिवर्तन असफल');
+                                      return;
+                                    }
+                                    toast.success(
+                                      nextStatus === 'published'
+                                        ? lang === 'ne'
+                                          ? 'उत्पादन प्रकाशित भयो।'
+                                          : 'Product published.'
+                                        : lang === 'ne'
+                                        ? 'उत्पादन मस्यौदामा सारियो।'
+                                        : 'Moved to draft.'
+                                    );
+                                    const ref = await apiFetch<{ products: Array<Record<string, unknown>> }>(
+                                      '/api/coop-dashboard/products'
+                                    );
+                                    if (ref.ok) setProducts(ref.data.products);
+                                  }}
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
+                                  {p.status === 'published'
+                                    ? lang === 'ne'
+                                      ? 'मस्यौदा'
+                                      : 'Unpublish'
+                                    : lang === 'ne'
+                                    ? 'प्रकाशित'
+                                    : 'Publish'}
                                 </Button>
-                              )}
-                              <Button size="sm" variant="outline" onClick={() => startEditingProduct(p)}>
-                                <Pencil className="w-3.5 h-3.5" />
-                                {lang === 'ne' ? 'सम्पादन' : 'Edit'}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={async () => {
-                                  const nextStatus = p.status === 'published' ? 'draft' : 'published';
-                                  const r = await apiFetch(`/api/coop-dashboard/products/${p.id}`, {
-                                    method: 'PATCH',
-                                    body: JSON.stringify({ status: nextStatus }),
-                                  });
-                                  if (!r.ok) {
-                                    toast.error(r.error || 'स्थिति परिवर्तन असफल');
-                                    return;
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  title={lang === 'ne' ? 'हटाउनुहोस् / आर्काइभ' : 'Delete / Archive'}
+                                  onClick={() =>
+                                    setDeleteProdTarget({
+                                      id: String(p.id),
+                                      name: lang === 'ne' ? String(p.name_ne) : String(p.name_en),
+                                    })
                                   }
-                                  toast.success(
-                                    nextStatus === 'published'
-                                      ? lang === 'ne'
-                                        ? 'उत्पादन प्रकाशित भयो।'
-                                        : 'Product published.'
-                                      : lang === 'ne'
-                                      ? 'उत्पादन मस्यौदामा सारियो।'
-                                      : 'Moved to draft.'
-                                  );
-                                  const ref = await apiFetch<{ products: Array<Record<string, unknown>> }>(
-                                    '/api/coop-dashboard/products'
-                                  );
-                                  if (ref.ok) setProducts(ref.data.products);
-                                }}
-                              >
-                                {p.status === 'published'
-                                  ? lang === 'ne'
-                                    ? 'मस्यौदा'
-                                    : 'Unpublish'
-                                  : lang === 'ne'
-                                  ? 'प्रकाशित'
-                                  : 'Publish'}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                title={lang === 'ne' ? 'हटाउनुहोस् / आर्काइभ' : 'Delete / Archive'}
-                                onClick={() =>
-                                  setDeleteProdTarget({
-                                    id: String(p.id),
-                                    name: lang === 'ne' ? String(p.name_ne) : String(p.name_en),
-                                  })
-                                }
-                              >
-                                <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -2193,7 +2908,7 @@ export function CooperativeDashboardPage() {
         {/* TAB: INVENTORY */}
         {tab === 'inventory' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
               <h2 className="font-semibold text-base">
                 {lang === 'ne' ? 'स्टक र उपलब्धता व्यवस्थापन' : 'Stock & Availability Management'}
               </h2>
@@ -2204,12 +2919,12 @@ export function CooperativeDashboardPage() {
                   return (
                     <div
                       key={id}
-                      className="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3 border-b border-[#F3F1EC] text-sm"
+                      className="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3 border-b border-[#E8EFEA] text-sm"
                     >
                       <div>
                         <span className="font-medium">{lang === 'ne' ? String(p.name_ne) : String(p.name_en)}</span>
-                        <span className="ml-2 text-xs font-mono text-[#78716C]">{String(p.sku)}</span>
-                        <p className="text-xs tabular-nums font-semibold text-[#0F172A] mt-0.5">
+                        <span className="ml-2 text-xs font-mono text-[#496257]">{String(p.sku)}</span>
+                        <p className="text-xs tabular-nums font-semibold text-[#0C2A1E] mt-0.5">
                           {lang === 'ne'
                             ? `हालको मौज्दात: ${toNepaliDigits(Number(p.stock_quantity))}`
                             : `Current Qty: ${p.stock_quantity}`}
@@ -2326,13 +3041,13 @@ export function CooperativeDashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 overflow-x-auto">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 overflow-x-auto">
               <h3 className="font-semibold text-sm mb-3">
                 {lang === 'ne' ? 'स्टक आवागमन इतिहास' : 'Inventory Movement Ledger'}
               </h3>
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-[#E5E2DC] text-left text-[#78716C]">
+                  <tr className="border-b border-[#D2DFD7] text-left text-[#496257]">
                     <th className="py-2 pr-3">{lang === 'ne' ? 'मिति र समय' : 'Date & Time'}</th>
                     <th className="py-2 pr-3">SKU</th>
                     <th className="py-2 pr-3">{lang === 'ne' ? 'प्रकार' : 'Type'}</th>
@@ -2341,10 +3056,10 @@ export function CooperativeDashboardPage() {
                     <th className="py-2">{lang === 'ne' ? 'टिप्पणी' : 'Note'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F1EC]">
+                <tbody className="divide-y divide-[#E8EFEA]">
                   {movements.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-[#78716C]">
+                      <td colSpan={6} className="py-6 text-center text-[#496257]">
                         {lang === 'ne' ? 'कुनै स्टक आवागमन इतिहास फेला परेन।' : 'No stock movement history found.'}
                       </td>
                     </tr>
@@ -2356,14 +3071,14 @@ export function CooperativeDashboardPage() {
                         : '';
                       return (
                         <tr key={String(m.id)}>
-                          <td className="py-2 pr-3 whitespace-nowrap text-[#57534E]" title={adTimeLabel}>
+                          <td className="py-2 pr-3 whitespace-nowrap text-[#284035]" title={adTimeLabel}>
                             {createdAt ? formatDateTimeBS(createdAt, lang) : '—'}
                           </td>
                           <td className="py-2 pr-3 font-mono">{String(m.sku)}</td>
                           <td className="py-2 pr-3">{String(m.movement_type)}</td>
                           <td className="py-2 pr-3 text-right tabular-nums">{String(m.quantity_delta)}</td>
                           <td className="py-2 pr-3 text-right tabular-nums font-semibold">{String(m.new_quantity)}</td>
-                          <td className="py-2 text-[#57534E]">{String(m.note || '')}</td>
+                          <td className="py-2 text-[#284035]">{String(m.note || '')}</td>
                         </tr>
                       );
                     })
@@ -2377,32 +3092,50 @@ export function CooperativeDashboardPage() {
         {/* TAB: ORDERS */}
         {tab === 'orders' && (
           <div className="space-y-4">
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold text-sm text-[#0F172A]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'अर्डर व्यवस्थापन' : 'Order Fulfillment'} ({orders.length})
               </h2>
-              <Select
-                value={orderStatusFilter}
-                onChange={(e) => {
-                  const st = e.target.value;
-                  setOrderStatusFilter(st);
-                  loadOrders(st);
-                }}
-                className="w-48 h-9 text-xs"
-              >
-                <option value="">{lang === 'ne' ? 'सबै स्थिति' : 'All Order Statuses'}</option>
-                {['pending', 'confirmed', 'processing', 'ready_for_dispatch', 'shipped', 'delivered', 'cancelled', 'returned'].map(
-                  (st) => (
-                    <option key={st} value={st}>
-                      {labelFor(STATUS_LABELS, st, lang)}
-                    </option>
-                  )
-                )}
-              </Select>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Select
+                  value={orderStatusFilter}
+                  onChange={(e) => {
+                    const st = e.target.value;
+                    setOrderStatusFilter(st);
+                    loadOrders(st);
+                  }}
+                  className="w-48 h-9 text-xs"
+                >
+                  <option value="">{lang === 'ne' ? 'सबै स्थिति' : 'All Order Statuses'}</option>
+                  {['pending', 'confirmed', 'processing', 'ready_for_dispatch', 'shipped', 'delivered', 'cancelled', 'returned'].map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {labelFor(STATUS_LABELS, st, lang)}
+                      </option>
+                    )
+                  )}
+                </Select>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={exportingOrdersCsv || orders.length === 0}
+                  onClick={handleExportOrdersCsv}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {exportingOrdersCsv
+                    ? lang === 'ne'
+                      ? 'डाउनलोड हुँदैछ...'
+                      : 'Exporting...'
+                    : lang === 'ne'
+                    ? 'CSV निर्यात'
+                    : 'Export CSV'}
+                </Button>
+              </div>
             </div>
 
             {orders.length === 0 ? (
-              <div className="p-12 text-center bg-white border border-[#E5E2DC] rounded-xl text-sm text-[#57534E]">
+              <div className="p-12 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
                 {lang === 'ne' ? 'कुनै अर्डर फेला परेन।' : 'No matching orders found.'}
               </div>
             ) : (
@@ -2425,31 +3158,31 @@ export function CooperativeDashboardPage() {
                 };
 
                 return (
-                  <div key={String(o.id)} className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+                  <div key={String(o.id)} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-mono text-xs text-[#78716C]">
+                        <p className="font-mono text-xs text-[#496257]">
                           {String(o.order_number)} · {String(o.invoice_number)}
                         </p>
-                        <p className="font-semibold text-sm text-[#0F172A]">
+                        <p className="font-semibold text-sm text-[#0C2A1E]">
                           {String(o.customer_name)} ({String(o.customer_phone)})
                         </p>
-                        <p className="text-xs text-[#57534E]">
+                        <p className="text-xs text-[#284035]">
                           {String(o.delivery_address || 'Store Pickup')} · {formatDateBS(String(o.created_at), lang)}
                         </p>
                         {Boolean(o.delivery_note) && (
-                          <p className="text-xs text-[#78716C] mt-1">
+                          <p className="text-xs text-[#496257] mt-1">
                             {lang === 'ne' ? 'नोट:' : 'Note:'} {String(o.delivery_note)}
                           </p>
                         )}
                       </div>
                       <div className="text-right tabular-nums">
-                        <p className="font-bold text-base text-[#0F172A]">{formatNPR(Number(o.total_npr), lang)}</p>
-                        <p className="text-xs text-[#57534E]">
+                        <p className="font-bold text-base text-[#0C2A1E]">{formatNPR(Number(o.total_npr), lang)}</p>
+                        <p className="text-xs text-[#284035]">
                           {String(o.payment_method)} · {labelFor(STATUS_LABELS, String(o.payment_status), lang)}
                         </p>
                         {Boolean(paymentObj?.reference_number) && (
-                          <p className="text-[11px] font-mono text-[#78716C]">
+                          <p className="text-xs font-mono text-[#496257]">
                             Ref: {String(paymentObj?.reference_number)}
                           </p>
                         )}
@@ -2457,7 +3190,7 @@ export function CooperativeDashboardPage() {
                     </div>
 
                     {orderItems.length > 0 && (
-                      <div className="bg-[#FAF9F6] rounded-lg px-3 py-2 text-xs text-[#57534E] space-y-1">
+                      <div className="bg-[#F4F7F5] rounded-lg px-3 py-2 text-xs text-[#284035] space-y-1">
                         {orderItems.map((it) => (
                           <div key={String(it.id)} className="flex justify-between gap-2">
                             <span>
@@ -2470,7 +3203,7 @@ export function CooperativeDashboardPage() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3F1EC]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E8EFEA]">
                       <Select
                         disabled={busyOrderId === String(o.id)}
                         value={String(o.status)}
@@ -2524,12 +3257,15 @@ export function CooperativeDashboardPage() {
           </div>
         )}
 
+        {/* TAB: B2B WORKSPACE */}
+        {tab === 'b2b' && <B2BWorkspaceTab scope="seller" />}
+
         {/* TAB: CUSTOMERS */}
         {tab === 'customers' && (
-          <div className="bg-white border border-[#E5E2DC] rounded-xl overflow-x-auto">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E5E2DC] text-left text-xs text-[#78716C]">
+                <tr className="border-b border-[#D2DFD7] text-left text-xs text-[#496257]">
                   <th className="p-3">{lang === 'ne' ? 'ग्राहक नाम' : 'Customer'}</th>
                   <th className="p-3">{lang === 'ne' ? 'फोन' : 'Phone'}</th>
                   <th className="p-3">{lang === 'ne' ? 'जिल्ला' : 'District'}</th>
@@ -2537,7 +3273,7 @@ export function CooperativeDashboardPage() {
                   <th className="p-3 text-right">{lang === 'ne' ? 'कुल खर्च' : 'Total Spent'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F1EC]">
+              <tbody className="divide-y divide-[#E8EFEA]">
                 {customers.map((c, idx) => (
                   <tr key={idx}>
                     <td className="p-3 font-medium">{String(c.customer_name)}</td>
@@ -2557,34 +3293,34 @@ export function CooperativeDashboardPage() {
         {/* TAB: REPORTS */}
         {tab === 'reports' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between bg-white border border-[#E5E2DC] rounded-xl p-5">
+            <div className="flex items-center justify-between bg-white border border-[#D2DFD7] rounded-xl p-5">
               <div>
                 <h2 className="font-semibold text-base">{lang === 'ne' ? 'बिक्री तथा अर्डर प्रतिवेदन' : 'Sales Reports'}</h2>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#284035]">
                   {lang === 'ne' ? 'मासिक र उत्पादन-अनुसारको वास्तविक डाटाबेस रिपोर्ट।' : 'Real-time database revenue and product breakdown.'}
                 </p>
               </div>
               <a
                 href="/api/coop-dashboard/reports/export.csv"
-                className="h-9 px-4 rounded-lg bg-[#0F172A] text-white text-xs font-medium inline-flex items-center gap-1.5"
+                className="h-9 px-4 rounded-lg bg-[#0C2E22] text-white text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 {lang === 'ne' ? 'CSV डाउनलोड' : 'Export CSV'}
               </a>
             </div>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5">
               <h3 className="font-semibold text-sm mb-3">{lang === 'ne' ? 'उत्पादन अनुसार बिक्री' : 'Product-wise Sales'}</h3>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5E2DC] text-left text-xs text-[#78716C]">
+                  <tr className="border-b border-[#D2DFD7] text-left text-xs text-[#496257]">
                     <th className="py-2">SKU</th>
                     <th className="py-2">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
                     <th className="py-2 text-right">{lang === 'ne' ? 'बिक्री संख्या' : 'Units'}</th>
                     <th className="py-2 text-right">{lang === 'ne' ? 'कुल आम्दानी' : 'Revenue'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F1EC]">
+                <tbody className="divide-y divide-[#E8EFEA]">
                   {reports.productWise.map((pw) => (
                     <tr key={pw.sku}>
                       <td className="py-2 font-mono text-xs">{pw.sku}</td>
@@ -2615,10 +3351,10 @@ export function CooperativeDashboardPage() {
                 const r = await apiFetch<{ promotions: Array<Record<string, unknown>> }>('/api/coop-dashboard/promotions');
                 if (r.ok) setPromotions(r.data.promotions);
               }}
-              className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3"
+              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold text-sm text-[#0F172A]">
+                <h2 className="font-semibold text-sm text-[#0C2A1E]">
                   {lang === 'ne' ? 'नयाँ छुट कूपन सिर्जना गर्नुहोस्' : 'Create Promotion Coupon'}
                 </h2>
                 <Button
@@ -2628,7 +3364,7 @@ export function CooperativeDashboardPage() {
                   disabled={aiQuickLoading === 'promotion'}
                   onClick={() => handleAiQuickFill('promotion', newPromo.titleNe)}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#B91C1C]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
                   {aiQuickLoading === 'promotion'
                     ? lang === 'ne'
                       ? 'भर्दैछ...'
@@ -2669,12 +3405,12 @@ export function CooperativeDashboardPage() {
               </div>
             </form>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl divide-y divide-[#F3F1EC]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl divide-y divide-[#E8EFEA]">
               {promotions.map((p) => (
                 <div key={String(p.id)} className="p-4 flex items-center justify-between text-sm">
                   <div>
-                    <p className="font-mono font-bold text-[#B91C1C]">{String(p.code)}</p>
-                    <p className="text-xs text-[#57534E]">
+                    <p className="font-mono font-bold text-[#0F6B46]">{String(p.code)}</p>
+                    <p className="text-xs text-[#284035]">
                       {String(p.title_ne)} · {String(p.discount_value)}{p.discount_type === 'percentage' ? '%' : ' NPR'}
                     </p>
                   </div>
@@ -2706,7 +3442,7 @@ export function CooperativeDashboardPage() {
               }
               toast.success(lang === 'ne' ? 'डेलिभरी सेटिङ सुरक्षित भयो।' : 'Delivery settings saved.');
             }}
-            className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4"
+            className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-base">
@@ -2719,7 +3455,7 @@ export function CooperativeDashboardPage() {
                 disabled={aiQuickLoading === 'delivery'}
                 onClick={() => handleAiQuickFill('delivery')}
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#B91C1C]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
                 {aiQuickLoading === 'delivery'
                   ? lang === 'ne'
                     ? 'भर्दैछ...'
@@ -2760,7 +3496,7 @@ export function CooperativeDashboardPage() {
               </div>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0C2A1E] cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(deliveryConfig.pickup_enabled)}
@@ -2860,7 +3596,7 @@ export function CooperativeDashboardPage() {
                 const r = await apiFetch<{ staff: Array<Record<string, unknown>> }>('/api/coop-dashboard/staff');
                 if (r.ok) setStaffList(r.data.staff);
               }}
-              className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3"
+              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
             >
               <h2 className="font-semibold text-base">{lang === 'ne' ? 'नयाँ कर्मचारी थप्नुहोस्' : 'Add Cooperative Staff'}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -2910,12 +3646,12 @@ export function CooperativeDashboardPage() {
               <Button type="submit">{lang === 'ne' ? 'कर्मचारी थप्नुहोस्' : 'Create Staff Account'}</Button>
             </form>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl divide-y divide-[#F3F1EC]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl divide-y divide-[#E8EFEA]">
               {staffList.map((s) => (
                 <div key={String(s.id)} className="p-4 flex items-center justify-between text-sm">
                   <div>
                     <p className="font-semibold">{String(s.full_name)}</p>
-                    <p className="text-xs text-[#57534E]">
+                    <p className="text-xs text-[#284035]">
                       {String(s.email || s.phone)} · {String(s.staff_role)}
                     </p>
                   </div>
@@ -2935,12 +3671,12 @@ export function CooperativeDashboardPage() {
         {/* TAB: BILLING */}
         {tab === 'billing' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-2">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-2">
               <h2 className="font-semibold text-base">{lang === 'ne' ? 'सदस्यता योजना र नवीकरण' : 'Subscription & Billing'}</h2>
               {billing.subscription && (
-                <p className="text-sm text-[#57534E]">
+                <p className="text-sm text-[#284035]">
                   {lang === 'ne' ? 'सक्रिय योजना:' : 'Active Plan:'}{' '}
-                  <strong className="text-[#0F172A]">
+                  <strong className="text-[#0C2A1E]">
                     {lang === 'ne' ? String(billing.subscription.plan_name_ne) : String(billing.subscription.plan_name_en)}
                   </strong>{' '}
                   · {formatDateBS(String(billing.subscription.ends_at), lang)}
@@ -2960,7 +3696,7 @@ export function CooperativeDashboardPage() {
                 const r = await apiFetch<typeof billing>('/api/coop-dashboard/billing');
                 if (r.ok) setBilling(r.data);
               }}
-              className="bg-white border border-[#E5E2DC] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3"
+              className="bg-white border border-[#D2DFD7] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3"
             >
               <Select
                 required
@@ -2990,7 +3726,7 @@ export function CooperativeDashboardPage() {
               <Button type="submit">{lang === 'ne' ? 'भुक्तानी पेश गर्नुहोस्' : 'Submit Payment'}</Button>
             </form>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl divide-y divide-[#F3F1EC]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl divide-y divide-[#E8EFEA]">
               {billing.payments.map((pay) => (
                 <div key={String(pay.id)} className="p-4 flex justify-between text-xs">
                   <span>
@@ -3009,7 +3745,7 @@ export function CooperativeDashboardPage() {
         {/* TAB: SUPPORT & NOTIFICATIONS */}
         {tab === 'support' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-sm flex items-center gap-2">
                   <Bell className="w-4 h-4" /> {lang === 'ne' ? 'सूचनाहरू' : 'Notifications'}
@@ -3025,14 +3761,14 @@ export function CooperativeDashboardPage() {
                   {lang === 'ne' ? 'सबै पढिएको चिन्ह' : 'Mark All Read'}
                 </Button>
               </div>
-              <div className="divide-y divide-[#F3F1EC] text-xs">
+              <div className="divide-y divide-[#E8EFEA] text-xs">
                 {notifications.map((n) => (
                   <div key={String(n.id)} className="py-2.5 flex justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-[#0F172A]">{lang === 'ne' ? String(n.title_ne) : String(n.title_en)}</p>
-                      <p className="text-[#57534E]">{lang === 'ne' ? String(n.body_ne) : String(n.body_en)}</p>
+                      <p className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? String(n.title_ne) : String(n.title_en)}</p>
+                      <p className="text-[#284035]">{lang === 'ne' ? String(n.body_ne) : String(n.body_en)}</p>
                     </div>
-                    <span className="text-[#78716C] shrink-0">{formatDateBS(String(n.created_at), lang)}</span>
+                    <span className="text-[#496257] shrink-0">{formatDateBS(String(n.created_at), lang)}</span>
                   </div>
                 ))}
               </div>
@@ -3051,7 +3787,7 @@ export function CooperativeDashboardPage() {
                 const r = await apiFetch<{ tickets: Array<Record<string, unknown>> }>('/api/coop-dashboard/support');
                 if (r.ok) setTickets(r.data.tickets);
               }}
-              className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3"
+              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-sm">{lang === 'ne' ? 'प्लेटफर्म सहायता टिकट' : 'Platform Support Ticket'}</h3>
@@ -3062,7 +3798,7 @@ export function CooperativeDashboardPage() {
                   disabled={aiQuickLoading === 'support'}
                   onClick={() => handleAiQuickFill('support', newTicket.subject || newTicket.message)}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#B91C1C]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
                   {aiQuickLoading === 'support'
                     ? lang === 'ne'
                       ? 'भर्दैछ...'
@@ -3090,17 +3826,17 @@ export function CooperativeDashboardPage() {
             {tickets.map((tk) => {
               const tkId = String(tk.id);
               return (
-                <div key={tkId} className="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-2 text-xs">
+                <div key={tkId} className="bg-white border border-[#D2DFD7] rounded-xl p-4 space-y-2 text-xs">
                   <div className="flex justify-between font-semibold">
                     <span>{String(tk.subject)}</span>
-                    <span className="text-[#15803D]">{String(tk.status)}</span>
+                    <span className="text-[#0F6B46]">{String(tk.status)}</span>
                   </div>
                   {((tk.messages as Array<Record<string, unknown>>) || []).map((m) => (
-                    <p key={String(m.id)} className="text-[#57534E]">
+                    <p key={String(m.id)} className="text-[#284035]">
                       <strong>{String(m.sender_role)}:</strong> {String(m.message)}
                     </p>
                   ))}
-                  <div className="flex gap-2 pt-2 border-t border-[#F3F1EC]">
+                  <div className="flex gap-2 pt-2 border-t border-[#E8EFEA]">
                     <Input
                       value={ticketReplies[tkId] || ''}
                       onChange={(e) => setTicketReplies({ ...ticketReplies, [tkId]: e.target.value })}
@@ -3298,6 +4034,12 @@ export function CooperativeDashboardPage() {
           loadOrders(orderStatusFilter);
         }}
         onCancel={() => setPendingOrderCancel(null)}
+      />
+
+      <CoopCopilotDrawer
+        lang={lang}
+        cooperativeSlug={String(coop?.slug || storeSlug || '')}
+        onApplied={handleCopilotApplied}
       />
     </div>
   );

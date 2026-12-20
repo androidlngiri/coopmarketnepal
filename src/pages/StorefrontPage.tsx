@@ -1,11 +1,38 @@
 import { useEffect, useState } from 'react';
-import { Bell, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import {
+  Bell,
+  Facebook,
+  Globe,
+  Mail,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  PackageCheck,
+  Phone,
+  Quote,
+  Scale,
+  ShieldCheck,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatNPR } from '../lib/bs-date';
+import { COOP_TYPES, labelFor } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductRecord } from '../components/ProductCard';
+import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { Button } from '../components/ui/button';
+
+function safeUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 interface StorePayload {
   cooperative: {
@@ -13,6 +40,7 @@ interface StorePayload {
     slug: string;
     name_ne: string;
     name_en: string;
+    cooperative_type?: string | null;
     registration_number: string;
     registration_authority: string;
     registration_date_bs: string;
@@ -23,6 +51,13 @@ interface StorePayload {
     tole_address: string;
     contact_phone: string;
     contact_email: string;
+    whatsapp_number?: string | null;
+    website_url?: string | null;
+    facebook_url?: string | null;
+    production_capacity?: string | null;
+    products_summary?: string | null;
+    authorized_rep_name?: string | null;
+    authorized_rep_designation?: string | null;
     logo_url?: string | null;
   };
   store: {
@@ -65,6 +100,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
   const [data, setData] = useState<StorePayload | null>(null);
   const [error, setError] = useState('');
   const [selectedCat, setSelectedCat] = useState<string>('all');
+  const [b2bMode, setB2bMode] = useState<B2BActionMode | null>(null);
   const isPreview = window.location.search.includes('preview=1');
 
   useEffect(() => {
@@ -78,9 +114,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#0F172A]">{error}</h1>
+        <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">{error}</h1>
         <Button onClick={() => navigate('/cooperatives')}>
-          {lang === 'ne' ? 'सहकारी निर्देशिकामा फर्कनुहोस्' : 'Back to Cooperatives'}
+          {lang === 'ne' ? 'संस्था तथा समूह निर्देशिकामा फर्कनुहोस्' : 'Back to Directory'}
         </Button>
       </div>
     );
@@ -89,10 +125,10 @@ export function StorefrontPage({ slug }: { slug: string }) {
   if (!data) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-12 space-y-6">
-        <div className="h-64 rounded-xl bg-[#F3F1EC] animate-pulse" />
+        <div className="h-64 rounded-xl bg-[#E8EFEA] animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-72 rounded-xl bg-[#F3F1EC] animate-pulse" />
+            <div key={n} className="h-72 rounded-xl bg-[#E8EFEA] animate-pulse" />
           ))}
         </div>
       </div>
@@ -100,7 +136,56 @@ export function StorefrontPage({ slug }: { slug: string }) {
   }
 
   const { cooperative, store, products, coopCategories, deliveryConfig } = data;
-  const primaryColor = store.primary_color || '#B91C1C';
+  const primaryColor = store.primary_color || '#0F6B46';
+  const accentColor = store.accent_color || '#0F6B46';
+
+  const themeStyles: Record<
+    string,
+    { pageSurface: string; cardBorder: string; subtleBg: string; heroAccentBg: string }
+  > = {
+    himalayan_stone: {
+      pageSurface: 'bg-transparent',
+      cardBorder: 'border-[#D2DFD7]',
+      subtleBg: 'bg-[#E8EFEA]',
+      heroAccentBg: 'bg-white',
+    },
+    ilam_emerald: {
+      pageSurface: 'bg-[#F3F7F4]/60 rounded-2xl',
+      cardBorder: 'border-[#CFE0D4]',
+      subtleBg: 'bg-[#E9F2EC]',
+      heroAccentBg: 'bg-white',
+    },
+    palpa_crimson: {
+      pageSurface: 'bg-[#FDF6F6]/70 rounded-2xl',
+      cardBorder: 'border-[#EAD6D6]',
+      subtleBg: 'bg-[#F7ECEC]',
+      heroAccentBg: 'bg-white',
+    },
+    mustang_slate: {
+      pageSurface: 'bg-[#F1F5F9]/75 rounded-2xl',
+      cardBorder: 'border-[#CBD5E1]',
+      subtleBg: 'bg-[#E2E8F0]',
+      heroAccentBg: 'bg-white',
+    },
+  };
+  const activeTheme = themeStyles[store.theme_key] || themeStyles.himalayan_stone;
+
+  const fontFamilies: Record<string, { body: string; heading: string }> = {
+    noto_jakarta: {
+      body: '"Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif',
+      heading: '"Noto Serif Devanagari", "Fraunces", Georgia, serif',
+    },
+    serif_editorial: {
+      body: '"Noto Serif Devanagari", "Fraunces", Georgia, serif',
+      heading: '"Noto Serif Devanagari", "Fraunces", Georgia, serif',
+    },
+    modern_outfit: {
+      body: '"Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif',
+      heading: '"Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif',
+    },
+  };
+  const activeFont = fontFamilies[store.font_key] || fontFamilies.noto_jakarta;
+
   const filteredProducts =
     selectedCat === 'all'
       ? products
@@ -112,14 +197,23 @@ export function StorefrontPage({ slug }: { slug: string }) {
       : [
           { id: 'hero', type: 'hero', visible: true, title_ne: '', title_en: '' },
           { id: 'notice', type: 'notice', visible: true, title_ne: '', title_en: '' },
-          { id: 'featured_products', type: 'featured_products', visible: true, title_ne: 'उत्पादनहरू', title_en: 'Products' },
+          { id: 'featured_products', type: 'featured_products', visible: true, title_ne: 'उत्पादन तथा सेवाहरू', title_en: 'Products & Services' },
           { id: 'about', type: 'about', visible: true, title_ne: 'हाम्रो परिचय', title_en: 'About' },
         ];
 
+  const cleanWebsite = safeUrl(cooperative.website_url);
+  const cleanFacebook = safeUrl(cooperative.facebook_url);
+  const cleanWaDigits = cooperative.whatsapp_number ? cooperative.whatsapp_number.replace(/[^\d]/g, '') : '';
+  const regParts = [cooperative.registration_number, cooperative.registration_authority].filter(Boolean);
+  const footerText = lang === 'ne' ? store.footer_text_ne || store.footer_text_en : store.footer_text_en || store.footer_text_ne;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12">
+    <div
+      className={`max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12 ${activeTheme.pageSurface}`}
+      style={{ fontFamily: activeFont.body }}
+    >
       {isPreview && (
-        <div className="p-3 rounded-lg bg-[#0F172A] text-white text-xs flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-[#0C2E22] text-white text-xs flex items-center justify-between">
           <span>{lang === 'ne' ? 'पसल मस्यौदा पूर्वावलोकन मोड (Draft Preview)' : 'Store Builder Draft Preview Mode'}</span>
           <button type="button" onClick={() => navigate('/cooperative')} className="underline cursor-pointer">
             {lang === 'ne' ? 'ड्यासबोर्डमा फर्कनुहोस्' : 'Return to Dashboard'}
@@ -132,7 +226,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
           return (
             <section
               key={sec.id}
-              className="bg-white border border-[#E5E2DC] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch"
+              className={`${activeTheme.heroAccentBg} border ${activeTheme.cardBorder} rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch`}
             >
               <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center space-y-4">
                 <div className="flex items-center gap-3">
@@ -142,32 +236,121 @@ export function StorefrontPage({ slug }: { slug: string }) {
                     variant="store"
                     compact
                     lang={lang}
-                    className="w-16 h-16 rounded-xl border border-[#E5E2DC] bg-white shrink-0"
+                    className={`w-16 h-16 rounded-xl border ${activeTheme.cardBorder} bg-white shrink-0`}
                   />
                   <div>
-                    <p className="text-xs text-[#57534E]">{lang === 'ne' ? cooperative.name_ne : cooperative.name_en}</p>
-                    <p className="text-xs text-[#15803D] inline-flex items-center gap-1 font-medium">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      {lang === 'ne' ? 'प्रमाणित सहकारी पसल' : 'Verified Cooperative Store'}
-                    </p>
+                    <p className="text-xs text-[#284035]">{lang === 'ne' ? cooperative.name_ne : cooperative.name_en}</p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                      <span className="inline-flex items-center gap-1 font-medium" style={{ color: accentColor }}>
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        {lang === 'ne' ? 'प्रमाणित संस्था / उत्पादक पसल' : 'Verified Producer Storefront'}
+                      </span>
+                      {cooperative.cooperative_type && (
+                        <>
+                          <span className="text-[#496257]">·</span>
+                          <span className="text-[#284035]">{labelFor(COOP_TYPES, cooperative.cooperative_type, lang)}</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0F172A]">
+                <h1
+                  className="text-3xl sm:text-4xl font-bold text-[#0C2A1E]"
+                  style={{ fontFamily: activeFont.heading }}
+                >
                   {lang === 'ne' ? store.store_name_ne : store.store_name_en}
                 </h1>
-                <p className="text-base text-[#57534E]">{lang === 'ne' ? store.tagline_ne : store.tagline_en}</p>
-                <div className="flex flex-wrap gap-4 text-xs text-[#57534E] pt-2">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {cooperative.municipality}-{cooperative.ward_number}, {cooperative.district}
-                  </span>
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Phone className="w-3.5 h-3.5" />
-                    {cooperative.contact_phone}
-                  </span>
+                <p className="text-base text-[#284035]">{lang === 'ne' ? store.tagline_ne : store.tagline_en}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#284035] pt-1">
+                  {(cooperative.municipality || cooperative.district) && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {[
+                        cooperative.municipality
+                          ? cooperative.ward_number
+                            ? `${cooperative.municipality}-${cooperative.ward_number}`
+                            : cooperative.municipality
+                          : '',
+                        cooperative.district,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
+                  )}
+                  {cooperative.contact_phone && (
+                    <a href={`tel:${cooperative.contact_phone}`} className="inline-flex items-center gap-1 tabular-nums hover:text-[#0C2A1E]">
+                      <Phone className="w-3.5 h-3.5" />
+                      {cooperative.contact_phone}
+                    </a>
+                  )}
+                  {cooperative.contact_email && (
+                    <a href={`mailto:${cooperative.contact_email}`} className="inline-flex items-center gap-1 hover:text-[#0C2A1E]">
+                      <Mail className="w-3.5 h-3.5" />
+                      {cooperative.contact_email}
+                    </a>
+                  )}
+                  {cleanWaDigits && (
+                    <a
+                      href={`https://wa.me/${cleanWaDigits}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:underline"
+                      style={{ color: accentColor }}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      WhatsApp
+                    </a>
+                  )}
+                  {cleanFacebook && (
+                    <a
+                      href={cleanFacebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#0C2A1E] hover:underline"
+                    >
+                      <Facebook className="w-3.5 h-3.5" />
+                      Facebook
+                    </a>
+                  )}
+                  {cleanWebsite && (
+                    <a
+                      href={cleanWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#0C2A1E] hover:underline"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      {lang === 'ne' ? 'वेबसाइट' : 'Website'}
+                    </a>
+                  )}
+                </div>
+
+                {/* Direct B2B Action Bar */}
+                <div className={`pt-3 border-t ${activeTheme.cardBorder} flex flex-wrap gap-2`}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setB2bMode('quotation')}
+                    style={{ backgroundColor: primaryColor, borderColor: primaryColor }}
+                  >
+                    <Quote className="w-3.5 h-3.5" />
+                    {lang === 'ne' ? 'कोटेशन माग्नुहोस्' : 'Request Quote'}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setB2bMode('bulk_order')}>
+                    <PackageCheck className="w-3.5 h-3.5" />
+                    {lang === 'ne' ? 'थोक अर्डर' : 'Bulk Order'}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setB2bMode('negotiation')}>
+                    <Scale className="w-3.5 h-3.5" />
+                    {lang === 'ne' ? 'मूल्य वार्ता' : 'Negotiate'}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setB2bMode('chat')}>
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    {lang === 'ne' ? '१:१ च्याट' : '1:1 Chat'}
+                  </Button>
                 </div>
               </div>
-              <div className="lg:col-span-6 min-h-[260px] bg-[#F3F1EC]">
+              <div className={`lg:col-span-6 min-h-[260px] ${activeTheme.subtleBg}`}>
                 <SafeImage
                   src={store.banner_url}
                   alt={lang === 'ne' ? store.store_name_ne : store.store_name_en}
@@ -182,10 +365,10 @@ export function StorefrontPage({ slug }: { slug: string }) {
           return (
             <section
               key={sec.id}
-              className="p-4 rounded-xl border border-[#E5E2DC] bg-white flex items-start gap-3"
+              className={`p-4 rounded-xl border ${activeTheme.cardBorder} bg-white flex items-start gap-3`}
             >
               <Bell className="w-5 h-5 shrink-0 mt-0.5" style={{ color: primaryColor }} />
-              <div className="text-sm text-[#0F172A]">
+              <div className="text-sm text-[#0C2A1E]">
                 <span className="font-semibold mr-2">
                   {lang === 'ne' ? 'सूचना:' : 'Notice:'}
                 </span>
@@ -198,9 +381,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
         if (sec.type === 'featured_products') {
           return (
             <section key={sec.id} className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E2DC] pb-4">
-                <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-                  {lang === 'ne' ? sec.title_ne || 'सहकारी उत्पादनहरू' : sec.title_en || 'Cooperative Products'}
+              <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b ${activeTheme.cardBorder} pb-4`}>
+                <h2 className="text-2xl font-bold text-[#0C2A1E]" style={{ fontFamily: activeFont.heading }}>
+                  {lang === 'ne' ? sec.title_ne || 'वस्तु तथा सेवाहरू' : sec.title_en || 'Products & Services'}
                 </h2>
                 {coopCategories.length > 0 && (
                   <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -208,7 +391,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       type="button"
                       onClick={() => setSelectedCat('all')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                        selectedCat === 'all' ? 'text-white' : 'bg-[#F3F1EC] text-[#57534E]'
+                        selectedCat === 'all' ? 'text-white' : `${activeTheme.subtleBg} text-[#284035]`
                       }`}
                       style={selectedCat === 'all' ? { backgroundColor: primaryColor } : undefined}
                     >
@@ -220,7 +403,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                         type="button"
                         onClick={() => setSelectedCat(c.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                          selectedCat === c.id ? 'text-white' : 'bg-[#F3F1EC] text-[#57534E]'
+                          selectedCat === c.id ? 'text-white' : `${activeTheme.subtleBg} text-[#284035]`
                         }`}
                         style={selectedCat === c.id ? { backgroundColor: primaryColor } : undefined}
                       >
@@ -232,8 +415,8 @@ export function StorefrontPage({ slug }: { slug: string }) {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="p-12 text-center bg-white border border-[#E5E2DC] rounded-xl text-sm text-[#57534E]">
-                  {lang === 'ne' ? 'यस पसलमा हाल प्रकाशित उत्पादन छैनन्।' : 'No published products yet.'}
+                <div className={`p-12 text-center bg-white border ${activeTheme.cardBorder} rounded-xl text-sm text-[#284035]`}>
+                  {lang === 'ne' ? 'यस पसलमा हाल प्रकाशित वस्तु वा सेवा छैनन्।' : 'No published listings yet.'}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -258,50 +441,77 @@ export function StorefrontPage({ slug }: { slug: string }) {
         if (sec.type === 'about') {
           return (
             <section key={sec.id} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-2">
-                <h3 className="font-semibold text-base text-[#0F172A]">
-                  {lang === 'ne' ? 'सहकारी परिचय' : 'About Cooperative'}
+              <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2.5`}>
+                <h3 className="font-semibold text-base text-[#0C2A1E]">
+                  {lang === 'ne' ? 'संस्था / उत्पादक परिचय' : 'About Organization'}
                 </h3>
-                <p className="text-sm text-[#57534E] leading-relaxed">
+                <p className="text-sm text-[#284035] leading-relaxed">
                   {lang === 'ne' ? store.intro_ne : store.intro_en}
                 </p>
-                <p className="text-xs text-[#78716C] pt-2 font-mono">
-                  Reg: {cooperative.registration_number} · {cooperative.registration_authority}
-                </p>
+                {cooperative.production_capacity && (
+                  <p className="text-xs text-[#0C2A1E]">
+                    <span className="font-semibold">{lang === 'ne' ? 'उत्पादन/आपूर्ति क्षमता: ' : 'Production Capacity: '}</span>
+                    {cooperative.production_capacity}
+                  </p>
+                )}
+                {cooperative.products_summary && (
+                  <p className="text-xs text-[#284035]">
+                    <span className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'मुख्य उत्पादन/सेवा: ' : 'Key Offerings: '}</span>
+                    {cooperative.products_summary}
+                  </p>
+                )}
+                {cooperative.authorized_rep_name && (
+                  <p className="text-xs text-[#284035]">
+                    <span className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'सम्पर्क व्यक्ति: ' : 'Contact Person: '}</span>
+                    {cooperative.authorized_rep_name}
+                    {cooperative.authorized_rep_designation ? ` (${cooperative.authorized_rep_designation})` : ''}
+                  </p>
+                )}
+                {regParts.length > 0 && (
+                  <p className="text-xs text-[#496257] pt-1 font-mono">
+                    {lang === 'ne' ? 'दर्ता नं.:' : 'Reg:'} {regParts.join(' · ')}
+                  </p>
+                )}
               </div>
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-2">
-                <h3 className="font-semibold text-base text-[#0F172A]">
+              <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2`}>
+                <h3 className="font-semibold text-base text-[#0C2A1E]">
                   {lang === 'ne' ? 'लक्ष्य र उद्देश्य (Mission & Vision)' : 'Mission & Vision'}
                 </h3>
-                <p className="text-sm text-[#57534E] leading-relaxed">
+                <p className="text-sm text-[#284035] leading-relaxed">
                   {lang === 'ne' ? store.mission_ne : store.mission_en}
                 </p>
-                <p className="text-sm text-[#57534E] leading-relaxed pt-1">
+                <p className="text-sm text-[#284035] leading-relaxed pt-1">
                   {lang === 'ne' ? store.vision_ne : store.vision_en}
                 </p>
               </div>
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-2">
-                <h3 className="font-semibold text-base text-[#0F172A]">
+              <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2`}>
+                <h3 className="font-semibold text-base text-[#0C2A1E]">
                   {lang === 'ne' ? 'डेलिभरी तथा पसल जानकारी' : 'Delivery & Store Info'}
                 </h3>
                 {deliveryConfig && (
-                  <div className="text-sm text-[#57534E] space-y-1.5 tabular-nums">
+                  <div className="text-sm text-[#284035] space-y-1.5 tabular-nums">
                     <p>
                       {lang === 'ne' ? 'न्यूनतम अर्डर:' : 'Min Order:'}{' '}
-                      <strong className="text-[#0F172A]">{formatNPR(deliveryConfig.minimum_order_npr, lang)}</strong>
+                      <strong className="text-[#0C2A1E]">{formatNPR(deliveryConfig.minimum_order_npr, lang)}</strong>
                     </p>
                     <p>
                       {lang === 'ne' ? 'डेलिभरी शुल्क:' : 'Delivery Fee:'}{' '}
-                      <strong className="text-[#0F172A]">{formatNPR(deliveryConfig.default_fee_npr, lang)}</strong>
+                      <strong className="text-[#0C2A1E]">{formatNPR(deliveryConfig.default_fee_npr, lang)}</strong>
                     </p>
                     <p>
                       {lang === 'ne' ? 'निःशुल्क डेलिभरी:' : 'Free Delivery Over:'}{' '}
-                      <strong className="text-[#15803D]">
+                      <strong style={{ color: accentColor }}>
                         {formatNPR(deliveryConfig.free_delivery_threshold_npr, lang)}
                       </strong>
                     </p>
+                    {Boolean(deliveryConfig.pickup_enabled) && (
+                      <p className="text-xs text-[#0C2A1E] pt-1">
+                        <span className="font-semibold">{lang === 'ne' ? 'पसल पिकअप:' : 'Store Pickup:'}</span>{' '}
+                        {deliveryConfig.pickup_address_ne || (lang === 'ne' ? 'उपलब्ध छ' : 'Available')}
+                      </p>
+                    )}
                     {deliveryConfig.delivery_areas.length > 0 && (
-                      <p className="text-xs text-[#78716C] pt-1">
+                      <p className="text-xs text-[#496257] pt-1">
                         {lang === 'ne' ? 'सेवा क्षेत्र:' : 'Areas:'} {deliveryConfig.delivery_areas.join(', ')}
                       </p>
                     )}
@@ -314,6 +524,21 @@ export function StorefrontPage({ slug }: { slug: string }) {
 
         return null;
       })}
+
+      {footerText && (
+        <div className={`border-t ${activeTheme.cardBorder} pt-5 text-xs text-[#284035] text-center`}>
+          {footerText}
+        </div>
+      )}
+
+      <B2BQuickActionModal
+        open={Boolean(b2bMode)}
+        initialMode={b2bMode || 'quotation'}
+        cooperativeId={cooperative.id}
+        cooperativeNameNe={cooperative.name_ne}
+        cooperativeNameEn={cooperative.name_en}
+        onClose={() => setB2bMode(null)}
+      />
     </div>
   );
 }

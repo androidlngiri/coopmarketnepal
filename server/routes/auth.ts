@@ -1,14 +1,16 @@
 import { Router } from 'express';
 import {
+  consumeRateLimit,
   createSession,
   destroySession,
   rateLimit,
   requireAuth,
   writeAuditLog,
 } from '../auth.ts';
-import { isAkashSmsConfigured, issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
+import { isAkashSmsConfigured, isValidNepalMobile, issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
 import {
   createSupabaseAuthUser,
+  getSupabaseAdminClient,
   requireSupabaseAdmin,
   verifySupabaseUserPassword,
 } from '../supabase-admin.ts';
@@ -16,9 +18,42 @@ import { notifySuperAdmins } from '../services/notifications.ts';
 
 export const authRouter = Router();
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function findProfileByIdentifier(
+  sb: ReturnType<typeof requireSupabaseAdmin>,
+  rawIdentifier: string,
+  columns = '*'
+): Promise<Record<string, unknown> | null> {
+  const rawId = rawIdentifier.trim();
+  if (!rawId || rawId.length > 160) return null;
+
+  if (rawId.includes('@')) {
+    const cleanEmail = rawId.toLowerCase();
+    if (!EMAIL_REGEX.test(cleanEmail)) return null;
+    const { data } = await sb.from('profiles').select(columns).eq('email', cleanEmail).limit(1).maybeSingle();
+    return (data as unknown as Record<string, unknown> | null) ?? null;
+  }
+
+  const normalizedPhone = normalizeNepalPhone(rawId);
+  if (isValidNepalMobile(normalizedPhone)) {
+    const { data } = await sb.from('profiles').select(columns).eq('phone', normalizedPhone).limit(1).maybeSingle();
+    return (data as unknown as Record<string, unknown> | null) ?? null;
+  }
+
+  return null;
+}
+
 authRouter.get('/bootstrap-status', async (_req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({
+        hasSuperAdmin: false,
+        smsConfigured: isAkashSmsConfigured(),
+        supabaseConfigured: false,
+      });
+    }
     const { count } = await sb
       .from('platform_administrators')
       .select('*', { count: 'exact', head: true })
@@ -27,9 +62,11 @@ authRouter.get('/bootstrap-status', async (_req, res) => {
     res.json({
       hasSuperAdmin: (count || 0) > 0,
       smsConfigured: isAkashSmsConfigured(),
+      supabaseConfigured: true,
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Supabase connection error' });
+    console.error('[bootstrap-status] Error:', err);
+    res.status(500).json({ error: 'डेटाबेस जडान जाँच गर्न असफल भयो।' });
   }
 });
 
@@ -140,12 +177,25 @@ authRouter.post('/otp/verify', rateLimit('otp_ver', 12, 10 * 60 * 1000), async (
 
 authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), async (req, res) => {
   const { fullName, email, phone, password } = req.body || {};
-  if (!fullName || !password || String(password).length < 6 || (!email && !phone)) {
+  if (!fullName || String(fullName).trim().length < 2 || !password || String(password).length < 6 || (!email && !phone)) {
     return res.status(400).json({ error: 'नाम, इमेल वा फोन र कम्तीमा ६ अक्षरको पासवर्ड आवश्यक छ।' });
   }
 
   const normalizedPhone = phone ? normalizeNepalPhone(String(phone)) : null;
+  if (phone && !isValidNepalMobile(normalizedPhone || '')) {
+    return res.status(400).json({ error: 'मान्य नेपाली मोबाइल नम्बर प्रविष्ट गर्नुहोस् (९८/९७ बाट सुरु हुने १० अंक)।' });
+  }
+
   const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(400).json({ error: 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const globalAllowed = await consumeRateLimit('reg_buyer_global', 'platform', 60, 60 * 60 * 1000);
+  if (!globalAllowed) {
+    return res.status(429).json({ error: 'अत्यधिक दर्ता अनुरोध। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।' });
+  }
+
   const sb = requireSupabaseAdmin();
 
   let userId: string;
@@ -169,7 +219,7 @@ authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), a
   await createSession(userId, req, res);
   const { data: user } = await sb
     .from('profiles')
-    .select('id, full_name, full_name_ne, email, phone, role, preferred_language')
+    .select('id, full_name, full_name_ne, email, phone, phone_verified_at, role, preferred_language')
     .eq('id', userId)
     .single();
 
@@ -182,7 +232,7 @@ authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), a
     bodyNe: `${cleanName} (${contact}) ले क्रेता खाता खोल्नुभएको छ।`,
     bodyEn: `${cleanName} (${contact}) created a new buyer account.`,
     actionUrl: '/super-admin?tab=users',
-    smsText: `Sahakari Bazar Alert: New Buyer ${cleanName} (${contact}) registered.`,
+    smsText: `National Common Marketplace Alert: New Buyer ${cleanName} (${contact}) registered.`,
     smsPurpose: 'admin_alert_buyer_registered',
   });
 
@@ -197,21 +247,7 @@ authRouter.post('/login', rateLimit('login', 15, 10 * 60 * 1000), async (req, re
 
   const sb = requireSupabaseAdmin();
   const rawId = String(identifier).trim();
-  const normalizedPhone = normalizeNepalPhone(rawId);
-
-  let user: Record<string, unknown> | null = null;
-  if (rawId.includes('@')) {
-    const { data } = await sb.from('profiles').select('*').ilike('email', rawId).limit(1).maybeSingle();
-    user = data;
-  } else {
-    const { data } = await sb
-      .from('profiles')
-      .select('*')
-      .or(`phone.eq.${normalizedPhone},email.ilike.${rawId}`)
-      .limit(1)
-      .maybeSingle();
-    user = data;
-  }
+  const user = await findProfileByIdentifier(sb, rawId, '*');
 
   const logAttempt = async (success: boolean, reason?: string) => {
     await sb.from('login_activities').insert({
@@ -287,18 +323,13 @@ authRouter.post('/login', rateLimit('login', 15, 10 * 60 * 1000), async (req, re
       full_name_ne: user.full_name_ne,
       email: user.email,
       phone: user.phone,
+      phone_verified_at: user.phone_verified_at ?? null,
       role: user.role,
       preferred_language: user.preferred_language,
     },
     cooperative,
   });
 });
-
-function maskPhone(phone: string): string {
-  const clean = phone.trim();
-  if (clean.length < 6) return clean;
-  return `${clean.slice(0, 4)}****${clean.slice(-2)}`;
-}
 
 authRouter.post('/password-reset/request', rateLimit('pwd_reset_req', 8, 10 * 60 * 1000), async (req, res) => {
   const { identifier } = req.body || {};
@@ -308,36 +339,25 @@ authRouter.post('/password-reset/request', rateLimit('pwd_reset_req', 8, 10 * 60
 
   const sb = requireSupabaseAdmin();
   const rawId = String(identifier).trim();
-  const normalizedPhone = normalizeNepalPhone(rawId);
+  const user = await findProfileByIdentifier(sb, rawId, 'id, email, phone, role, is_active');
 
-  let user: { id: string; email: string | null; phone: string | null; is_active: boolean } | null = null;
-  if (rawId.includes('@')) {
-    const { data } = await sb
-      .from('profiles')
-      .select('id, email, phone, is_active')
-      .ilike('email', rawId)
-      .limit(1)
-      .maybeSingle();
-    user = data;
-  } else {
-    const { data } = await sb
-      .from('profiles')
-      .select('id, email, phone, is_active')
-      .or(`phone.eq.${normalizedPhone},email.ilike.${rawId}`)
-      .limit(1)
-      .maybeSingle();
-    user = data;
-  }
-
-  if (!user || !user.is_active) {
-    return res.status(404).json({
-      error: 'यो इमेल वा मोबाइल नम्बरसँग मिल्ने सक्रिय खाता फेला परेन।',
-    });
-  }
-
-  if (!user.phone) {
-    return res.status(400).json({
-      error: 'यो खातामा मोबाइल नम्बर दर्ता नभएकोले SMS OTP पठाउन सकिएन। कृपया सहायता केन्द्रमा सम्पर्क गर्नुहोस्।',
+  // Uniform generic response to prevent account/phone/role enumeration.
+  // Also block SMS-OTP reset for super_admin to prevent SIM-swap privilege takeover.
+  if (!user || !user.is_active || !user.phone || user.role === 'super_admin') {
+    if (user && user.role === 'super_admin') {
+      await writeAuditLog({
+        actorUserId: String(user.id),
+        actorRole: 'super_admin',
+        action: 'super_admin_otp_reset_blocked',
+        entityType: 'user',
+        entityId: String(user.id),
+        ipAddress: req.ip,
+      });
+    }
+    return res.json({
+      ok: true,
+      genericNotice: true,
+      expiresInSeconds: 300,
     });
   }
 
@@ -356,7 +376,7 @@ authRouter.post('/password-reset/request', rateLimit('pwd_reset_req', 8, 10 * 60
 
   res.json({
     ok: true,
-    maskedPhone: maskPhone(String(user.phone)),
+    genericNotice: true,
     smsConfigured: otpRes.smsConfigured,
     smsSent: otpRes.smsSent,
     expiresInSeconds: otpRes.expiresInSeconds,
@@ -365,7 +385,7 @@ authRouter.post('/password-reset/request', rateLimit('pwd_reset_req', 8, 10 * 60
 });
 
 authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 60 * 1000), async (req, res) => {
-  const { identifier, otpCode, newPassword } = req.body || {};
+  const { identifier, otpCode, newPassword, bootstrapSecret } = req.body || {};
   if (!identifier || !otpCode || !newPassword) {
     return res.status(400).json({ error: 'इमेल/फोन, OTP कोड र नयाँ पासवर्ड सबै आवश्यक छन्।' });
   }
@@ -376,28 +396,22 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
 
   const sb = requireSupabaseAdmin();
   const rawId = String(identifier).trim();
-  const normalizedPhone = normalizeNepalPhone(rawId);
-
-  let user: Record<string, unknown> | null = null;
-  if (rawId.includes('@')) {
-    const { data } = await sb.from('profiles').select('*').ilike('email', rawId).limit(1).maybeSingle();
-    user = data;
-  } else {
-    const { data } = await sb
-      .from('profiles')
-      .select('*')
-      .or(`phone.eq.${normalizedPhone},email.ilike.${rawId}`)
-      .limit(1)
-      .maybeSingle();
-    user = data;
-  }
+  const user = await findProfileByIdentifier(sb, rawId, '*');
 
   if (!user || !user.is_active || !user.phone) {
-    return res.status(404).json({ error: 'मान्य सक्रिय खाता वा दर्ता मोबाइल नम्बर फेला परेन।' });
+    return res.status(400).json({ error: 'अमान्य अनुरोध वा OTP कोड।' });
   }
 
-  if (user.role === 'super_admin' && String(newPassword).length < 8) {
-    return res.status(400).json({ error: 'सुपर एडमिन पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।' });
+  if (user.role === 'super_admin') {
+    const envSecret = process.env.SUPER_ADMIN_BOOTSTRAP_SECRET?.trim();
+    if (!envSecret || bootstrapSecret !== envSecret) {
+      return res.status(403).json({
+        error: 'सुपर एडमिन खाताको पासवर्ड सुरक्षा कारणले SMS OTP बाट रिसेट गर्न मिल्दैन। कृपया प्रशासक कन्सोलबाट पुनःस्थापना गर्नुहोस्।',
+      });
+    }
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({ error: 'सुपर एडमिन पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।' });
+    }
   }
 
   const otpCheck = await verifyOtpCode({
@@ -419,11 +433,12 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
     return res.status(500).json({ error: 'पासवर्ड अद्यावधिक गर्न असफल भयो।' });
   }
 
+  const verifiedAt = user.phone_verified_at || new Date().toISOString();
   await Promise.all([
     sb
       .from('profiles')
       .update({
-        phone_verified_at: user.phone_verified_at || new Date().toISOString(),
+        phone_verified_at: verifiedAt,
       })
       .eq('id', String(user.id)),
     sb.from('sessions').delete().eq('user_id', String(user.id)),
@@ -459,6 +474,7 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
       full_name_ne: user.full_name_ne,
       email: user.email,
       phone: user.phone,
+      phone_verified_at: verifiedAt,
       role: user.role,
       preferred_language: user.preferred_language,
     },
@@ -472,11 +488,10 @@ authRouter.post('/logout', async (req, res) => {
 });
 
 authRouter.get('/me', async (req, res) => {
-  if (!req.authUser) {
+  const sb = getSupabaseAdminClient();
+  if (!req.authUser || !sb) {
     return res.json({ user: null, cooperative: null, unreadNotifications: 0 });
   }
-
-  const sb = requireSupabaseAdmin();
   let cooperative = null;
   if (req.authUser.cooperative_id) {
     const { data } = await sb

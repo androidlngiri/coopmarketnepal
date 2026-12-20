@@ -5,39 +5,63 @@ export type StorageBucket =
   | 'cooperative-logos'
   | 'cooperative-documents'
   | 'product-images'
-  | 'store-banners';
+  | 'store-banners'
+  | 'b2b-chat-attachments';
+
+const ATTACHMENT_MIME_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+  'text/plain': 'txt',
+  'text/csv': 'csv',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+};
 
 export async function uploadBase64ToSupabaseStorage(params: {
   dataUrl: string;
   bucket: StorageBucket;
   folder: string;
   allowPdf?: boolean;
-}): Promise<{ url: string; size: number }> {
+  allowDocuments?: boolean;
+}): Promise<{ url: string; size: number; mime: string }> {
   const sb = getSupabaseAdminClient();
   if (!sb) {
     throw new Error('Supabase Storage कन्फिगर गरिएको छैन।');
   }
 
-  const pattern = params.allowPdf
-    ? /^data:(image\/(?:png|jpeg|jpg|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/
-    : /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/;
-
-  const match = params.dataUrl.match(pattern);
-  if (!match) {
-    throw new Error(
-      params.allowPdf
-        ? 'अमान्य फाइल ढाँचा (PNG/JPG/WEBP/PDF मात्र)।'
-        : 'अमान्य छवि ढाँचा (PNG/JPG/WEBP मात्र)।'
-    );
+  const dataMatch = params.dataUrl.match(/^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/);
+  if (!dataMatch) {
+    throw new Error('अमान्य फाइल डेटा ढाँचा।');
   }
 
-  const mime = match[1];
-  const buffer = Buffer.from(match[2], 'base64');
+  const mime = dataMatch[1].toLowerCase();
+  const isImage = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(mime);
+  const isPdf = mime === 'application/pdf';
+  const isDoc = Boolean(ATTACHMENT_MIME_EXT[mime]);
+
+  if (params.allowDocuments) {
+    if (!isDoc) {
+      throw new Error('अमान्य फाइल ढाँचा (PNG/JPG/WEBP/PDF/DOC/XLS/TXT/CSV मात्र)।');
+    }
+  } else if (params.allowPdf) {
+    if (!isImage && !isPdf) {
+      throw new Error('अमान्य फाइल ढाँचा (PNG/JPG/WEBP/PDF मात्र)।');
+    }
+  } else if (!isImage) {
+    throw new Error('अमान्य छवि ढाँचा (PNG/JPG/WEBP मात्र)।');
+  }
+
+  const buffer = Buffer.from(dataMatch[2], 'base64');
   if (buffer.length > 5 * 1024 * 1024) {
     throw new Error('फाइल साइज ५ MB भन्दा कम हुनुपर्छ।');
   }
 
-  const ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1];
+  const ext = ATTACHMENT_MIME_EXT[mime] || mime.split('/')[1] || 'bin';
   const safeFolder = params.folder.replace(/[^a-zA-Z0-9_-]/g, '');
   const objectPath = `${safeFolder}/${crypto.randomUUID()}.${ext}`;
 
@@ -50,10 +74,11 @@ export async function uploadBase64ToSupabaseStorage(params: {
     throw new Error(`Supabase Storage अपलोड त्रुटि: ${error.message}`);
   }
 
-  if (params.bucket === 'cooperative-documents') {
+  if (params.bucket === 'cooperative-documents' || params.bucket === 'b2b-chat-attachments') {
     return {
-      url: `storage://cooperative-documents/${objectPath}`,
+      url: `storage://${params.bucket}/${objectPath}`,
       size: buffer.length,
+      mime,
     };
   }
 
@@ -61,6 +86,7 @@ export async function uploadBase64ToSupabaseStorage(params: {
   return {
     url: data.publicUrl,
     size: buffer.length,
+    mime,
   };
 }
 

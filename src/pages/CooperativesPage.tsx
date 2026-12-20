@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, MapPin, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  Factory,
+  Globe,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  Search,
+  Share2,
+  User,
+} from 'lucide-react';
+import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
@@ -17,7 +30,17 @@ interface DirectoryCoop {
   province: string;
   district: string;
   municipality: string;
-  registration_number: string;
+  ward_number?: string;
+  registration_number?: string | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  whatsapp_number?: string | null;
+  website_url?: string | null;
+  facebook_url?: string | null;
+  production_capacity?: string | null;
+  products_summary?: string | null;
+  authorized_rep_name?: string | null;
+  authorized_rep_designation?: string | null;
   store_name_ne: string;
   store_name_en: string;
   tagline_ne: string;
@@ -27,12 +50,21 @@ interface DirectoryCoop {
   product_count: number;
 }
 
+function toWhatsAppLink(phone?: string | null): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  const intl = digits.startsWith('977') ? digits : `977${digits}`;
+  return `https://wa.me/${intl}`;
+}
+
 export function CooperativesPage() {
-  const { lang, navigate, user } = useApp();
+  const { lang, navigate, user, currentPath } = useApp();
   const isCoopUser = Boolean(user && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff'));
   const isSuperAdmin = user?.role === 'super_admin';
+  const initialQ = new URLSearchParams(window.location.search).get('q') || '';
   const [coops, setCoops] = useState<DirectoryCoop[]>([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQ);
   const [province, setProvince] = useState('');
   const [type, setType] = useState('');
   const [loading, setLoading] = useState(true);
@@ -53,6 +85,14 @@ export function CooperativesPage() {
   };
 
   useEffect(() => {
+    const searchStr = currentPath.includes('?') ? currentPath.slice(currentPath.indexOf('?')) : '';
+    const urlQ = new URLSearchParams(searchStr).get('q') || '';
+    setQ(urlQ);
+    fetchDirectory({ q: urlQ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPath]);
+
+  useEffect(() => {
     fetchDirectory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [province, type]);
@@ -66,15 +106,17 @@ export function CooperativesPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E2DC] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-5">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#0F172A]">
-            {lang === 'ne' ? 'राष्ट्रिय सहकारी निर्देशिका' : 'National Cooperative Directory'}
-          </h1>
-          <p className="text-sm text-[#57534E] mt-1">
+          <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
             {lang === 'ne'
-              ? 'दर्ता र कागजात प्रमाणित भई सञ्चालनमा रहेका सहकारी पसलहरू।'
-              : 'Browse government-registered and admin-verified cooperatives operating independent storefronts.'}
+              ? 'राष्ट्रिय संस्था, उत्पादक तथा समूह निर्देशिका'
+              : 'National Directory of Cooperatives, Producers, Farmers & Groups'}
+          </h1>
+          <p className="text-sm text-[#284035] mt-1">
+            {lang === 'ne'
+              ? 'नेपालभरका सहकारी संस्था, कृषक समूह, महिला उत्पादक समूह, कृषि फर्म र घरेलु उद्योगहरूको विस्तृत प्रोफाइल तथा सम्पर्क विवरण।'
+              : 'Browse verified cooperatives, producer groups, women entrepreneurs, agro farms, and cottage industries across Nepal with direct contact and B2B capacity details.'}
           </p>
         </div>
         <Button
@@ -88,8 +130,8 @@ export function CooperativesPage() {
               : 'Super Admin Panel'
             : isCoopUser
             ? lang === 'ne'
-              ? 'मेरो सहकारी ड्यासबोर्ड'
-              : 'My Coop Dashboard'
+              ? 'मेरो संस्था ड्यासबोर्ड'
+              : 'My Organization Dashboard'
             : t('openCoopStore', lang)}
         </Button>
       </div>
@@ -99,14 +141,14 @@ export function CooperativesPage() {
           e.preventDefault();
           fetchDirectory();
         }}
-        className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-4 border border-[#E5E2DC] rounded-xl"
+        className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-4 border border-[#D2DFD7] rounded-xl"
       >
         <div className="relative">
-          <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={lang === 'ne' ? 'सहकारी वा जिल्ला...' : 'Cooperative or district...'}
+            placeholder={lang === 'ne' ? 'संस्था, उत्पादन, जिल्ला वा प्रतिनिधि...' : 'Organization, product, district...'}
             className="pl-9"
           />
         </div>
@@ -119,10 +161,10 @@ export function CooperativesPage() {
           ))}
         </Select>
         <Select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">{lang === 'ne' ? 'सबै सहकारी प्रकार' : 'All Cooperative Types'}</option>
-          {Object.entries(COOP_TYPES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {lang === 'ne' ? v.ne : v.en}
+          <option value="">{lang === 'ne' ? 'सबै संस्था / समूह प्रकार (१५ वर्ग)' : 'All Organization Types (15 Categories)'}</option>
+          {PRIMARY_ORG_TYPES.map((org) => (
+            <option key={org.value} value={org.value}>
+              {lang === 'ne' ? org.ne : org.en}
             </option>
           ))}
         </Select>
@@ -141,13 +183,13 @@ export function CooperativesPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-72 rounded-xl bg-[#F3F1EC] animate-pulse" />
+            <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
           ))}
         </div>
       ) : coops.length === 0 ? (
-        <div className="py-14 text-center bg-white border border-[#E5E2DC] rounded-xl space-y-3">
-          <p className="text-sm text-[#57534E]">
-            {lang === 'ne' ? 'कुनै सहकारी फेला परेन।' : 'No cooperatives matched your search.'}
+        <div className="py-14 text-center bg-white border border-[#D2DFD7] rounded-xl space-y-3">
+          <p className="text-sm text-[#284035]">
+            {lang === 'ne' ? 'कुनै संस्था वा समूह फेला परेन।' : 'No organizations or groups matched your search.'}
           </p>
           <Button variant="outline" onClick={handleReset}>
             {lang === 'ne' ? 'फिल्टर रिसेट गर्नुहोस्' : 'Reset Filters'}
@@ -155,55 +197,166 @@ export function CooperativesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {coops.map((c) => (
-            <div
-              key={c.id}
-              onClick={() => navigate(`/store/${c.slug}`)}
-              className="bg-white border border-[#E5E2DC] rounded-xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-150 cursor-pointer"
-            >
-              <div>
-                <div className="aspect-[16/9] bg-[#F3F1EC] relative">
-                  <SafeImage
-                    src={c.banner_url || c.logo_url}
-                    alt={lang === 'ne' ? c.store_name_ne : c.store_name_en}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute -bottom-6 left-5 w-14 h-14 rounded-xl border-2 border-white bg-white shadow-sm overflow-hidden">
+          {coops.map((c) => {
+            const waUrl = toWhatsAppLink(c.whatsapp_number || c.contact_phone);
+            return (
+              <div
+                key={c.id}
+                className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#0C2A1E]/40 transition-colors"
+              >
+                <div>
+                  <div
+                    onClick={() => navigate(`/store/${c.slug}`)}
+                    className="aspect-[16/9] bg-[#E8EFEA] relative cursor-pointer"
+                  >
                     <SafeImage
-                      src={c.logo_url}
+                      src={c.banner_url || c.logo_url}
                       alt={lang === 'ne' ? c.store_name_ne : c.store_name_en}
-                      variant="store"
-                      compact
-                      lang={lang}
                       className="w-full h-full object-cover"
                     />
+                    <div className="absolute -bottom-6 left-5 w-14 h-14 rounded-xl border-2 border-white bg-white shadow-sm overflow-hidden">
+                      <SafeImage
+                        src={c.logo_url}
+                        alt={lang === 'ne' ? c.store_name_ne : c.store_name_en}
+                        variant="store"
+                        compact
+                        lang={lang}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                  <div className="p-5 pt-8 space-y-2.5">
+                    <div className="text-xs font-medium text-[#0F6B46]">
+                      {labelFor(COOP_TYPES, c.cooperative_type, lang)}
+                    </div>
+                    <h2
+                      onClick={() => navigate(`/store/${c.slug}`)}
+                      className="text-lg font-bold text-[#0C2A1E] cursor-pointer hover:text-[#0F6B46] transition-colors"
+                    >
+                      {lang === 'ne' ? c.store_name_ne : c.store_name_en}
+                    </h2>
+                    <p className="text-xs text-[#284035] font-medium">
+                      {lang === 'ne' ? c.name_ne : c.name_en}
+                    </p>
+                    {(c.municipality || c.district || c.province) && (
+                      <div className="flex items-start gap-1.5 text-xs text-[#284035]">
+                        <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
+                        <span>
+                          {[
+                            c.municipality ? (c.ward_number ? `${c.municipality}-${c.ward_number}` : c.municipality) : '',
+                            c.district,
+                            c.province,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </span>
+                      </div>
+                    )}
+
+                    {c.authorized_rep_name && (
+                      <div className="flex items-center gap-1.5 text-xs text-[#284035]">
+                        <User className="w-3.5 h-3.5 shrink-0 text-[#496257]" />
+                        <span>
+                          {c.authorized_rep_name}
+                          {c.authorized_rep_designation ? ` (${c.authorized_rep_designation})` : ''}
+                        </span>
+                      </div>
+                    )}
+
+                    {c.products_summary && (
+                      <div className="flex items-start gap-1.5 text-xs text-[#284035]">
+                        <Package className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
+                        <span className="line-clamp-2">{c.products_summary}</span>
+                      </div>
+                    )}
+
+                    {c.production_capacity && (
+                      <div className="flex items-start gap-1.5 text-xs text-[#0F6B46]">
+                        <Factory className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                        <span>
+                          {lang === 'ne' ? 'उत्पादन क्षमता:' : 'Capacity:'} {c.production_capacity}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Direct Contact & Social Links */}
+                    <div className="pt-2 flex flex-wrap gap-2 text-xs">
+                      {c.contact_phone && (
+                        <a
+                          href={`tel:${c.contact_phone}`}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span className="tabular-nums">{c.contact_phone}</span>
+                        </a>
+                      )}
+                      {c.contact_email && (
+                        <a
+                          href={`mailto:${c.contact_email}`}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                          title={c.contact_email}
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>Email</span>
+                        </a>
+                      )}
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0F6B46] hover:bg-[#F4F7F5]"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+                      {c.facebook_url && (
+                        <a
+                          href={c.facebook_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                        >
+                          <Share2 className="w-3 h-3" />
+                          <span>Facebook</span>
+                        </a>
+                      )}
+                      {c.website_url && (
+                        <a
+                          href={c.website_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                        >
+                          <Globe className="w-3 h-3" />
+                          <span>Website</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div className="p-5 pt-8 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs text-[#78716C]">
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>
-                      {c.municipality}, {c.district} · {labelFor(COOP_TYPES, c.cooperative_type, lang)}
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-bold text-[#0F172A]">
-                    {lang === 'ne' ? c.store_name_ne : c.store_name_en}
-                  </h2>
-                  <p className="text-xs text-[#57534E]">{lang === 'ne' ? c.name_ne : c.name_en}</p>
-                  <p className="text-sm text-[#57534E] line-clamp-2 pt-1">
-                    {lang === 'ne' ? c.tagline_ne : c.tagline_en}
-                  </p>
+
+                <div className="px-5 py-3 border-t border-[#E8EFEA] flex items-center justify-between text-xs">
+                  <span className="text-[#496257] font-mono truncate max-w-[140px]">
+                    {c.registration_number
+                      ? `Reg: ${c.registration_number}`
+                      : lang === 'ne'
+                      ? 'समुदाय समूह'
+                      : 'Community Group'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/store/${c.slug}`)}
+                    className="font-semibold text-[#0F6B46] inline-flex items-center gap-1 cursor-pointer hover:underline"
+                  >
+                    {t('viewStore', lang)} ({lang === 'ne' ? toNepaliDigits(c.product_count) : c.product_count}){' '}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-              <div className="px-5 py-3 border-t border-[#F3F1EC] flex items-center justify-between text-xs">
-                <span className="text-[#78716C] font-mono">Reg: {c.registration_number}</span>
-                <span className="font-semibold text-[#B91C1C] inline-flex items-center gap-1">
-                  {t('viewStore', lang)} ({lang === 'ne' ? toNepaliDigits(c.product_count) : c.product_count}){' '}
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

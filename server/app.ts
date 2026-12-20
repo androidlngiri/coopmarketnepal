@@ -8,7 +8,8 @@ import { buyerRouter, checkoutRouter } from './routes/checkout.ts';
 import { coopDashboardRouter } from './routes/coop-dashboard.ts';
 import { adminRouter } from './routes/admin.ts';
 import { notificationsRouter } from './routes/notifications.ts';
-import { getSupabaseAdminClient } from './supabase-admin.ts';
+import { b2bRouter } from './routes/b2b.ts';
+import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 
 export function createExpressApp() {
   const app = express();
@@ -17,7 +18,11 @@ export function createExpressApp() {
   // Security headers
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+    }
     next();
   });
 
@@ -55,10 +60,12 @@ export function createExpressApp() {
   }
 
   // Health Check
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (_req, res) => {
+    const supabaseStatus = await verifySupabaseConnection();
     res.json({
       ok: true,
       database: 'supabase_postgresql',
+      supabase: supabaseStatus,
       timezone: 'Asia/Kathmandu',
       runtime: process.env.VERCEL ? 'vercel' : 'node',
       timestamp: new Date().toISOString(),
@@ -75,6 +82,7 @@ export function createExpressApp() {
   app.use('/api/coop-dashboard', coopDashboardRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/b2b', b2bRouter);
 
   // Dynamic OpenGraph Preview HTML for WhatsApp / Facebook / Telegram / X crawlers on /store/:slug & /product/:slug
   const escapeHtml = (str: string) =>
@@ -109,9 +117,9 @@ export function createExpressApp() {
     const type = String(req.query.type || '');
     const slug = String(req.query.slug || '').trim();
 
-    let title = 'सहकारी बजार नेपाल — राष्ट्रिय सहकारी अनलाइन बजार';
+    let title = 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार — National Common Marketplace Nepal';
     let description =
-      'नेपालभरका दर्ता र स्वीकृत सहकारी संस्थाहरूका अर्गानिक कृषि, दुग्ध, मह, चिया तथा हस्तकला उत्पादनहरू सिधै खरिद गर्नुहोस्।';
+      'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूका स्थानीय वस्तु, सेवा र थोक B2B कारोबारको राष्ट्रिय साझा बजार।';
     let imageUrl = `${baseUrl}/images/og-sahakari-bazar.jpg`;
     let canonicalUrl = `${baseUrl}/`;
     let ogType = 'website';
@@ -131,7 +139,7 @@ export function createExpressApp() {
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (coop && store && store.is_published) {
           const storeName = String(store.store_name_ne || coop.name_ne || store.store_name_en || coop.name_en);
-          title = `${storeName} — सहकारी बजार नेपाल`;
+          title = `${storeName} — राष्ट्रिय साझा बजार`;
           const rawDesc =
             store.tagline_ne ||
             store.tagline_en ||
@@ -158,7 +166,7 @@ export function createExpressApp() {
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (prod && coop && coop.status === 'approved' && !coop.deleted_at && store?.is_published) {
           const activePrice = prod.discount_price_npr && Number(prod.discount_price_npr) > 0 ? prod.discount_price_npr : prod.price_npr;
-          const storeName = String(store.store_name_ne || coop.name_ne || 'सहकारी बजार नेपाल');
+          const storeName = String(store.store_name_ne || coop.name_ne || 'राष्ट्रिय साझा बजार');
           title = `${prod.name_ne} (रु. ${activePrice}/${prod.unit_label_ne}) — ${storeName}`;
           description = String(prod.short_description_ne || prod.description_ne || `${storeName} बाट प्रमाणित ${prod.name_ne} सिधै अर्डर गर्नुहोस्।`).slice(0, 160);
           const imgs = (prod.product_images as Array<{ image_url: string; is_primary?: boolean; sort_order?: number }>) || [];
@@ -178,7 +186,7 @@ export function createExpressApp() {
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     <meta property="og:type" content="${ogType}" />
     <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
-    <meta property="og:site_name" content="सहकारी बजार नेपाल — Sahakari Bazar Nepal" />
+    <meta property="og:site_name" content="सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार — National Common Marketplace" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:image" content="${escapeHtml(imageUrl)}" />
@@ -229,24 +237,35 @@ export function createExpressApp() {
     let productSlugs: string[] = [];
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const [sRes, pRes] = await Promise.all([
-        sb
-          .from('cooperatives')
-          .select('slug, stores!inner(is_published)')
-          .eq('status', 'approved')
-          .is('deleted_at', null)
-          .eq('stores.is_published', true),
-        sb
-          .from('products')
-          .select('slug, cooperatives!inner(status, deleted_at)')
-          .eq('status', 'published')
-          .is('deleted_at', null)
-          .eq('is_prohibited', false)
-          .eq('cooperatives.status', 'approved')
-          .is('cooperatives.deleted_at', null),
-      ]);
-      storeSlugs = (sRes.data || []).map((s: { slug: string }) => s.slug);
-      productSlugs = (pRes.data || []).map((p: { slug: string }) => p.slug);
+      const { data: activeSubs } = await sb
+        .from('subscriptions')
+        .select('cooperative_id')
+        .in('status', ['trial', 'active'])
+        .gt('ends_at', new Date().toISOString());
+      const activeIds = Array.from(new Set((activeSubs || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
+
+      if (activeIds.length > 0) {
+        const [sRes, pRes] = await Promise.all([
+          sb
+            .from('cooperatives')
+            .select('slug, stores!inner(is_published)')
+            .in('id', activeIds)
+            .eq('status', 'approved')
+            .is('deleted_at', null)
+            .eq('stores.is_published', true),
+          sb
+            .from('products')
+            .select('slug, cooperatives!inner(status, deleted_at)')
+            .in('cooperative_id', activeIds)
+            .eq('status', 'published')
+            .is('deleted_at', null)
+            .eq('is_prohibited', false)
+            .eq('cooperatives.status', 'approved')
+            .is('cooperatives.deleted_at', null),
+        ]);
+        storeSlugs = (sRes.data || []).map((s: { slug: string }) => s.slug);
+        productSlugs = (pRes.data || []).map((p: { slug: string }) => p.slug);
+      }
     }
 
     const urls = [

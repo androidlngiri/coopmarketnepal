@@ -1,3 +1,5 @@
+import { ALL_ORG_TYPES } from '../../shared/organization-types';
+
 export type Lang = 'ne' | 'en';
 
 export const STATUS_LABELS: Record<string, { ne: string; en: string }> = {
@@ -29,28 +31,44 @@ export const STATUS_LABELS: Record<string, { ne: string; en: string }> = {
   out_of_stock: { ne: 'स्टक समाप्त', en: 'Out of Stock' },
   preorder: { ne: 'अग्रिम अर्डर', en: 'Pre-order' },
   discontinued: { ne: 'बन्द गरिएको', en: 'Discontinued' },
+  // B2B Quotation, Bulk Order & Negotiation statuses
+  requested: { ne: 'कोटेशन माग गरिएको', en: 'Requested' },
+  quoted: { ne: 'कोटेशन प्राप्त', en: 'Quoted' },
+  revised: { ne: 'परिमार्जित', en: 'Revised' },
+  accepted: { ne: 'स्वीकृत', en: 'Accepted' },
+  converted: { ne: 'थोक अर्डरमा रूपान्तरित', en: 'Converted to Bulk Order' },
+  seller_revised: { ne: 'विक्रेता परिमार्जन', en: 'Seller Revised' },
+  buyer_revised: { ne: 'क्रेता परिमार्जन', en: 'Buyer Revised' },
+  in_production: { ne: 'उत्पादन/तयारी चरण', en: 'In Production' },
+  dispatched: { ne: 'ढुवानी पठाइएको', en: 'Dispatched' },
+  open: { ne: 'वार्ता खुला', en: 'Open' },
+  countered: { ne: 'काउन्टर प्रस्ताव', en: 'Countered' },
+  agreed: { ne: 'सहमति भएको', en: 'Agreed' },
+  closed: { ne: 'बन्द भएको', en: 'Closed' },
+  prepared: { ne: 'तयार पारिएको', en: 'Prepared' },
+  opened: { ne: 'खोलिएको', en: 'Opened' },
+  sent: { ne: 'पठाइएको', en: 'Sent' },
 };
 
-export const COOP_TYPES: Record<string, { ne: string; en: string }> = {
-  agriculture: { ne: 'कृषि सहकारी', en: 'Agriculture Cooperative' },
-  dairy: { ne: 'दुग्ध उत्पादक सहकारी', en: 'Dairy Cooperative' },
-  multipurpose: { ne: 'बहुउद्देश्यीय सहकारी', en: 'Multipurpose Cooperative' },
-  handicraft: { ne: 'हस्तकला तथा सीपमूलक सहकारी', en: 'Handicraft Cooperative' },
-  consumer: { ne: 'उपभोक्ता सहकारी', en: 'Consumer Cooperative' },
-  savings_credit_producer: { ne: 'उत्पादन तथा बचत सहकारी', en: 'Producer & Credit Cooperative' },
-  other: { ne: 'अन्य सहकारी', en: 'Other Cooperative' },
-};
+export const COOP_TYPES: Record<string, { ne: string; en: string }> = Object.fromEntries(
+  ALL_ORG_TYPES.map((item) => [item.value, { ne: item.ne, en: item.en }])
+);
 
 export function labelFor(map: Record<string, { ne: string; en: string }>, key: string, lang: Lang): string {
   return map[key]?.[lang] || key;
 }
 
 export const DICT = {
-  brand: { ne: 'सहकारी बजार', en: 'Sahakari Bazar' },
+  brand: { ne: 'राष्ट्रिय साझा बजार', en: 'National Common Marketplace' },
+  brandShort: { ne: 'साझा बजार नेपाल', en: 'Common Marketplace' },
+  fullPlatformTitle: {
+    ne: 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार',
+    en: 'National Common Marketplace for Cooperatives, Producers, Farmers and Groups',
+  },
   navMarketplace: { ne: 'बजार', en: 'Marketplace' },
-  navCooperatives: { ne: 'सहकारीहरू', en: 'Cooperatives' },
+  navCooperatives: { ne: 'संस्था तथा समूहहरू', en: 'Directory' },
   navTrackOrder: { ne: 'अर्डर ट्र्याक', en: 'Track Order' },
-  navRegisterCoop: { ne: 'सहकारी दर्ता', en: 'Register Coop' },
+  navRegisterCoop: { ne: 'संस्था / समूह दर्ता', en: 'Register Org' },
   navSignIn: { ne: 'प्रवेश', en: 'Sign In' },
   navDashboard: { ne: 'ड्यासबोर्ड', en: 'Dashboard' },
   navAccount: { ne: 'मेरो खाता', en: 'Account' },
@@ -59,19 +77,22 @@ export const DICT = {
   addToCart: { ne: 'कार्टमा थप्नुहोस्', en: 'Add to Cart' },
   outOfStock: { ne: 'स्टक समाप्त', en: 'Out of Stock' },
   inStock: { ne: 'स्टकमा उपलब्ध', en: 'In Stock' },
-  searchPlaceholder: { ne: 'उत्पादन, सहकारी वा जिल्ला खोज्नुहोस्...', en: 'Search products, cooperatives, or districts...' },
+  searchPlaceholder: {
+    ne: 'उत्पादन, सेवा, उत्पादक वा जिल्ला खोज्नुहोस्...',
+    en: 'Search products, services, producers, or districts...',
+  },
   heroTitle: {
-    ne: 'नेपालका स्वीकृत सहकारी संस्थाहरूको साझा राष्ट्रिय बजार',
-    en: "Nepal's Trusted Marketplace for Verified Cooperative Producers",
+    ne: 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार',
+    en: 'National Common Marketplace for Cooperatives, Producers, Farmers and Groups',
   },
   heroSubtitle: {
-    ne: 'इलामको अर्गानिक चियादेखि जुम्लाको मार्सी र पाल्पाको ढाकासम्म — बिचौलिया बिना सिधै सहकारीको आधिकारिक अनलाइन पसलबाट खरिद गर्नुहोस्।',
-    en: 'Shop directly from independent online storefronts operated by government-registered agricultural, dairy, and handicraft cooperatives across all seven provinces.',
+    ne: 'नेपालभरका सहकारी संस्था, कृषि फर्म, महिला उत्पादक समूह, बीउ/दुग्ध/तरकारी उत्पादक, संकलक तथा घरेलु उद्योगहरूबाट सिधै खुद्रा खरिद, थोक अर्डर, कोटेशन र प्रत्यक्ष मोलमोलाइ गर्नुहोस्।',
+    en: 'Connect directly with cooperatives, agricultural producers, farmers, women producer groups, cottage industries, and marketing groups across Nepal for retail purchases, bulk orders, quotations, and direct price negotiation.',
   },
-  exploreMarketplace: { ne: 'उत्पादनहरू हेर्नुहोस्', en: 'Browse Products' },
-  openCoopStore: { ne: 'सहकारी स्टोर दर्ता गर्नुहोस्', en: 'Register Your Cooperative' },
-  featuredCooperatives: { ne: 'स्वीकृत सहकारी पसलहरू', en: 'Verified Cooperative Storefronts' },
-  featuredProducts: { ne: 'विशेष सहकारी उत्पादनहरू', en: 'Featured Cooperative Products' },
+  exploreMarketplace: { ne: 'बजार तथा B2B हेर्नुहोस्', en: 'Explore Marketplace' },
+  openCoopStore: { ne: 'संस्था / समूह दर्ता गर्नुहोस्', en: 'Register Organization / Group' },
+  featuredCooperatives: { ne: 'सूचीकृत उत्पादक तथा सहकारी पसलहरू', en: 'Verified Organizations & Producer Storefronts' },
+  featuredProducts: { ne: 'विशेष स्थानीय वस्तु तथा सेवाहरू', en: 'Featured Local Products & Services' },
   allCategories: { ne: 'सबै वर्गहरू', en: 'All Categories' },
   viewStore: { ne: 'पसल हेर्नुहोस्', en: 'Visit Store' },
   save: { ne: 'सुरक्षित गर्नुहोस्', en: 'Save' },

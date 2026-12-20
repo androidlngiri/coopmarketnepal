@@ -1,6 +1,7 @@
 import { useApp } from '../context/AppContext';
 import { formatDateBS } from '../lib/bs-date';
 import { t } from '../lib/i18n';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function Footer() {
   const { lang, navigate, user } = useApp();
@@ -17,23 +18,27 @@ export function Footer() {
       : 'Cooperative Dashboard';
 
   return (
-    <footer className="border-t border-[#E5E2DC] bg-white mt-16">
+    <footer className="mt-16 bg-[#0C2E22] text-[#E6F0EB] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#0F6B46] via-[#C27D0E] to-[#1D4E89]" aria-hidden="true" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="md:col-span-2 space-y-3">
-          <p className="font-display text-lg font-bold text-[#0F172A]">{t('brand', lang)}</p>
-          <p className="text-sm text-[#57534E] max-w-md leading-relaxed">
+          <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">{t('fullPlatformTitle', lang)}</p>
+          <p className="text-[15px] text-[#D3E3DB] max-w-md leading-relaxed">
             {lang === 'ne'
-              ? 'नेपालभरका दर्ता र स्वीकृत सहकारी संस्थाहरूलाई स्वतन्त्र अनलाइन स्टोर, इन्भेन्टरी र बहु-बिक्रेता बजार प्रणाली प्रदान गर्ने राष्ट्रिय SaaS प्लेटफर्म।'
-              : "Nepal's national multi-tenant SaaS platform empowering verified cooperatives with independent storefronts, inventory control, and nationwide direct commerce."}
+              ? 'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी, घरेलु उद्योग तथा उत्पादक समूहहरूलाई स्वतन्त्र अनलाइन पसल, थोक B2B कारोबार, कोटेशन र प्रत्यक्ष वार्ता प्रणाली प्रदान गर्ने राष्ट्रिय साझा बजार।'
+              : "Nepal's National Common Marketplace connecting cooperatives, agricultural producers, farmers, women's producer groups, marketing organizations, and cottage industries with retail and B2B digital commerce."}
           </p>
-          <p className="text-xs text-[#78716C] tabular-nums">
+          <p className="text-xs sm:text-sm text-[#A9C2B6] tabular-nums">
             {lang === 'ne' ? `आजको मिति: ${todayBs} · समय क्षेत्र: Asia/Kathmandu` : `Date: ${todayBs} · Timezone: Asia/Kathmandu`}
           </p>
+          <div className="pt-1">
+            <PWAInstallButton variant="footer" />
+          </div>
         </div>
 
         <div className="space-y-2.5 text-sm">
-          <p className="font-semibold text-[#0F172A]">{lang === 'ne' ? 'प्लेटफर्म' : 'Platform'}</p>
-          <ul className="space-y-2 text-[#57534E]">
+          <p className="font-semibold text-[#F0B44C]">{lang === 'ne' ? 'प्लेटफर्म' : 'Platform'}</p>
+          <ul className="space-y-2 text-[#C8DBD2]">
             <li>
               <a
                 href="/marketplace"
@@ -41,7 +46,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/marketplace');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {t('navMarketplace', lang)}
               </a>
@@ -53,7 +58,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/cooperatives');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {t('navCooperatives', lang)}
               </a>
@@ -66,7 +71,7 @@ export function Footer() {
                     e.preventDefault();
                     navigate(workspacePath);
                   }}
-                  className="hover:text-[#0F172A]"
+                  className="hover:text-white transition-colors"
                 >
                   {workspaceLabel}
                 </a>
@@ -77,7 +82,7 @@ export function Footer() {
                     e.preventDefault();
                     navigate('/register-cooperative');
                   }}
-                  className="hover:text-[#0F172A]"
+                  className="hover:text-white transition-colors"
                 >
                   {t('navRegisterCoop', lang)}
                 </a>
@@ -90,7 +95,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/track-order');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {t('navTrackOrder', lang)}
               </a>
@@ -99,8 +104,8 @@ export function Footer() {
         </div>
 
         <div className="space-y-2.5 text-sm">
-          <p className="font-semibold text-[#0F172A]">{lang === 'ne' ? 'जानकारी तथा नीति' : 'Legal & Help'}</p>
-          <ul className="space-y-2 text-[#57534E]">
+          <p className="font-semibold text-[#F0B44C]">{lang === 'ne' ? 'जानकारी तथा नीति' : 'Legal & Help'}</p>
+          <ul className="space-y-2 text-[#C8DBD2]">
             <li>
               <a
                 href="/about"
@@ -108,7 +113,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/about');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {lang === 'ne' ? 'हाम्रो बारेमा' : 'About Platform'}
               </a>
@@ -120,7 +125,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/faq');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {lang === 'ne' ? 'बारम्बार सोधिने प्रश्न' : 'FAQ'}
               </a>
@@ -132,7 +137,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/terms');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {lang === 'ne' ? 'प्रयोगका सर्तहरू' : 'Terms of Service'}
               </a>
@@ -144,7 +149,7 @@ export function Footer() {
                   e.preventDefault();
                   navigate('/privacy');
                 }}
-                className="hover:text-[#0F172A]"
+                className="hover:text-white transition-colors"
               >
                 {lang === 'ne' ? 'गोपनीयता नीति' : 'Privacy Policy'}
               </a>
@@ -153,12 +158,12 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-[#E5E2DC] py-4 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#78716C]">
+      <div className="border-t border-white/10 py-4 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#9BB3A7]">
           <span>
             {lang === 'ne'
-              ? '© २०८३ सहकारी बजार नेपाल। सर्वाधिकार सुरक्षित।'
-              : '© 2026 Sahakari Bazar Nepal. All rights reserved.'}
+              ? '© २०८३ सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार। सर्वाधिकार सुरक्षित।'
+              : '© 2026 National Common Marketplace for Cooperatives, Producers, Farmers and Groups. All rights reserved.'}
           </span>
           <span>{lang === 'ne' ? 'मुद्रा: नेपाली रुपैयाँ (रु. NPR)' : 'Currency: Nepalese Rupee (NPR)'}</span>
         </div>

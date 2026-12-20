@@ -4,14 +4,14 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 shrink-0 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 shrink-0 cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-[#B91C1C] text-white hover:bg-[#991B1B]',
-        secondary: 'bg-[#0F172A] text-white hover:bg-[#1E293B]',
-        outline: 'border border-[#E5E2DC] bg-white text-[#0F172A] hover:bg-[#F3F1EC]',
-        ghost: 'text-[#0F172A] hover:bg-[#F3F1EC]',
+        default: 'bg-[#0F6B46] text-white hover:bg-[#0B5235]',
+        secondary: 'bg-[#0C2E22] text-white hover:bg-[#144433]',
+        outline: 'border border-[#D2DFD7] bg-white text-[#0C2A1E] hover:bg-[#E8EFEA] hover:border-[#B6C8BE]',
+        ghost: 'text-[#0C2A1E] hover:bg-[#E8EFEA]',
         destructive: 'bg-[#DC2626] text-white hover:bg-[#B91C1C]',
       },
       size: {

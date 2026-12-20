@@ -74,11 +74,11 @@ export function ProductRichFieldsEditor({
   const recipes = details.recipe_suggestions || [];
 
   return (
-    <div className="border border-[#E5E2DC] rounded-xl bg-white overflow-hidden">
+    <div className="border border-[#D2DFD7] rounded-xl bg-white overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#0F172A] bg-[#FAF9F6] hover:bg-[#F3F1EC] cursor-pointer"
+        className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#0C2A1E] bg-[#F4F7F5] hover:bg-[#E8EFEA] cursor-pointer"
       >
         <span>
           {lang === 'ne'
@@ -189,7 +189,7 @@ export function ProductRichFieldsEditor({
                 <button
                   type="button"
                   onClick={() => updateDetails({ known_specifications: specs.filter((_, i) => i !== idx) })}
-                  className="col-span-1 text-[#78716C] hover:text-[#DC2626] flex justify-center cursor-pointer"
+                  className="col-span-1 text-[#496257] hover:text-[#DC2626] flex justify-center cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -252,7 +252,7 @@ export function ProductRichFieldsEditor({
           </div>
 
           {/* Recipe suggestions (food items only) */}
-          <div className="space-y-2 pt-2 border-t border-[#F3F1EC]">
+          <div className="space-y-2 pt-2 border-t border-[#E8EFEA]">
             <div className="flex items-center justify-between">
               <label className="font-medium">
                 {lang === 'ne' ? 'रेसिपी सुझावहरू (खाद्य सामग्रीको लागि मात्र)' : 'Recipe Suggestions (Food items only)'}
@@ -270,7 +270,7 @@ export function ProductRichFieldsEditor({
               </Button>
             </div>
             {recipes.map((rcp, idx) => (
-              <div key={idx} className="p-3 rounded-lg border border-[#E5E2DC] bg-[#FAF9F6] space-y-2">
+              <div key={idx} className="p-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] space-y-2">
                 <div className="flex gap-2 items-center">
                   <Input
                     className="h-8 text-xs bg-white"
@@ -318,8 +318,8 @@ export function ProductRichFieldsEditor({
           </div>
 
           {/* SEO */}
-          <div className="space-y-3 pt-2 border-t border-[#F3F1EC]">
-            <p className="font-semibold text-[#0F172A]">{lang === 'ne' ? 'SEO तथा खोज शब्दहरू' : 'SEO & Search Metadata'}</p>
+          <div className="space-y-3 pt-2 border-t border-[#E8EFEA]">
+            <p className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'SEO तथा खोज शब्दहरू' : 'SEO & Search Metadata'}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 placeholder={lang === 'ne' ? 'SEO शीर्षक (नेपाली)' : 'SEO Title (Nepali)'}

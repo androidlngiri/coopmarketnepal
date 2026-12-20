@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { getSessionSecret } from './auth.ts';
 import { requireSupabaseAdmin } from './supabase-admin.ts';
 
 export interface SmsSendResult {
@@ -160,8 +161,7 @@ export async function sendAkashSms(params: {
 }
 
 export function hashOtp(phone: string, code: string): string {
-  const secret = process.env.SESSION_SECRET || 'sahakari-local-otp-salt';
-  return crypto.createHmac('sha256', secret).update(`${normalizeNepalPhone(phone)}:${code}`).digest('hex');
+  return crypto.createHmac('sha256', getSessionSecret()).update(`${normalizeNepalPhone(phone)}:${code}`).digest('hex');
 }
 
 export async function issueOtp(params: {
@@ -245,23 +245,35 @@ export async function issueOtp(params: {
     ip_address: params.ipAddress ?? null,
   });
 
-  const smsText = `Sahakari Bazar OTP: ${code}. Valid for 5 mins. Do not share.`;
+  const smsText = `National Common Marketplace OTP: ${code}. Valid for 5 mins. Do not share.`;
   const smsResult = await sendAkashSms({
     to: phone,
     text: smsText,
     purpose: params.purpose,
   });
 
+  const isLocalDev = process.env.NODE_ENV !== 'production' && !process.env.VERCEL;
+
+  if (!smsResult.configured && !isLocalDev) {
+    return {
+      ok: false,
+      error: 'SMS सेवा अस्थायी रूपमा उपलब्ध छैन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।',
+      smsConfigured: false,
+      smsSent: false,
+      expiresInSeconds: 0,
+    };
+  }
+
   return {
     ok: true,
     smsConfigured: smsResult.configured,
     smsSent: smsResult.sent,
     expiresInSeconds: 300,
-    ...(smsResult.configured
-      ? {}
-      : {
+    ...(!smsResult.configured && isLocalDev
+      ? {
           localOtpNotice: `Akash SMS Auth Token सेट गरिएको छैन। स्थानीय परीक्षण OTP: ${code}`,
-        }),
+        }
+      : {}),
   };
 }
 

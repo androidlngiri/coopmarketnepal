@@ -1,5 +1,13 @@
 import { Router } from 'express';
-import { parseJsonField, requireSupabaseAdmin } from '../supabase-admin.ts';
+import { rateLimit } from '../auth.ts';
+import {
+  answerProductQuestionWithGemini,
+  GeminiAssistantError,
+  isGeminiConfigured,
+  parseSmartSearchIntentWithGemini,
+  type SmartSearchIntent,
+} from '../gemini.ts';
+import { getSupabaseAdminClient, parseJsonField, type requireSupabaseAdmin } from '../supabase-admin.ts';
 
 export const publicRouter = Router();
 
@@ -41,9 +49,16 @@ function flattenProductRow(p: Record<string, unknown>): Record<string, unknown> 
     cooperative_slug: coop?.slug ?? null,
     cooperative_name_ne: coop?.name_ne ?? null,
     cooperative_name_en: coop?.name_en ?? null,
+    cooperative_type: coop?.cooperative_type ?? null,
     cooperative_district: coop?.district ?? null,
     cooperative_province: coop?.province ?? null,
     cooperative_municipality: coop?.municipality ?? null,
+    cooperative_phone: coop?.contact_phone ?? null,
+    cooperative_email: coop?.contact_email ?? null,
+    cooperative_whatsapp: coop?.whatsapp_number ?? null,
+    cooperative_facebook: coop?.facebook_url ?? null,
+    cooperative_website: coop?.website_url ?? null,
+    cooperative_capacity: coop?.production_capacity ?? null,
     registration_number: coop?.registration_number ?? null,
     cooperative_status: coop?.status ?? null,
     store_name_ne: store?.store_name_ne ?? null,
@@ -56,12 +71,63 @@ function flattenProductRow(p: Record<string, unknown>): Record<string, unknown> 
   };
 }
 
+async function getActiveSubscribedCoopIds(sb: ReturnType<typeof requireSupabaseAdmin>): Promise<string[]> {
+  const { data } = await sb
+    .from('subscriptions')
+    .select('cooperative_id')
+    .in('status', ['trial', 'active'])
+    .gt('ends_at', new Date().toISOString());
+  return Array.from(new Set((data || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
+}
+
 publicRouter.get('/marketplace', async (_req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({
+        categories: [],
+        featuredCooperatives: [],
+        featuredProducts: [],
+        plans: [],
+        branding: {},
+        stats: {
+          approved_cooperatives: 0,
+          published_products: 0,
+          covered_districts: 0,
+        },
+        unconfigured: true,
+      });
+    }
+    const activeCoopIds = await getActiveSubscribedCoopIds(sb);
 
-    const [catsRes, coopsRes, prodsRes, plansRes, brandingRes] = await Promise.all([
+    const [catsRes, plansRes, brandingRes] = await Promise.all([
       sb.from('global_categories').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      sb.from('subscription_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      sb.from('platform_settings').select('value_json').eq('key', 'branding').maybeSingle(),
+    ]);
+
+    const plans = (plansRes.data || []).map((p: Record<string, unknown>) => ({
+      ...p,
+      features: parseJsonField(p.features_json, {}),
+    }));
+    const branding = brandingRes.data ? parseJsonField(brandingRes.data.value_json, {}) : {};
+
+    if (activeCoopIds.length === 0) {
+      return res.json({
+        categories: catsRes.data || [],
+        featuredCooperatives: [],
+        featuredProducts: [],
+        plans,
+        branding,
+        stats: {
+          approved_cooperatives: 0,
+          published_products: 0,
+          covered_districts: 0,
+        },
+      });
+    }
+
+    const [coopsRes, prodsRes, approvedCoopsRes, publishedCountRes] = await Promise.all([
       sb
         .from('cooperatives')
         .select(
@@ -69,6 +135,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
            stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, banner_url, primary_color, is_published),
            products (id, status, is_prohibited)`
         )
+        .in('id', activeCoopIds)
         .eq('status', 'approved')
         .is('deleted_at', null)
         .eq('stores.is_published', true)
@@ -83,6 +150,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
            global_categories (name_ne, name_en, slug),
            cooperatives!inner (id, slug, name_ne, name_en, district, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
         )
+        .in('cooperative_id', activeCoopIds)
         .eq('status', 'published')
         .is('deleted_at', null)
         .eq('is_prohibited', false)
@@ -93,8 +161,21 @@ publicRouter.get('/marketplace', async (_req, res) => {
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(24),
-      sb.from('subscription_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
-      sb.from('platform_settings').select('value_json').eq('key', 'branding').maybeSingle(),
+      sb
+        .from('cooperatives')
+        .select('id, district')
+        .in('id', activeCoopIds)
+        .eq('status', 'approved')
+        .is('deleted_at', null),
+      sb
+        .from('products')
+        .select('id, cooperatives!inner(status, deleted_at)', { count: 'exact', head: true })
+        .in('cooperative_id', activeCoopIds)
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        .eq('is_prohibited', false)
+        .eq('cooperatives.status', 'approved')
+        .is('cooperatives.deleted_at', null),
     ]);
 
     const featuredCooperatives = (coopsRes.data || []).map((c: Record<string, unknown>) => {
@@ -122,28 +203,10 @@ publicRouter.get('/marketplace', async (_req, res) => {
     });
 
     const featuredProducts = (prodsRes.data || []).map((p) => flattenProductRow(p as Record<string, unknown>));
-
-    const plans = (plansRes.data || []).map((p: Record<string, unknown>) => ({
-      ...p,
-      features: parseJsonField(p.features_json, {}),
-    }));
-
-    const branding = brandingRes.data ? parseJsonField(brandingRes.data.value_json, {}) : {};
-
-    const [{ count: approvedCount }, { data: allApprovedDistricts }] = await Promise.all([
-      sb.from('cooperatives').select('*', { count: 'exact', head: true }).eq('status', 'approved').is('deleted_at', null),
-      sb.from('cooperatives').select('district').eq('status', 'approved').is('deleted_at', null),
-    ]);
-    const { count: publishedCount } = await sb
-      .from('products')
-      .select('id, cooperatives!inner(status, deleted_at)', { count: 'exact', head: true })
-      .eq('status', 'published')
-      .is('deleted_at', null)
-      .eq('is_prohibited', false)
-      .eq('cooperatives.status', 'approved')
-      .is('cooperatives.deleted_at', null);
-
-    const coveredDistricts = new Set((allApprovedDistricts || []).map((d: { district: string }) => d.district)).size;
+    const allApprovedDistricts = approvedCoopsRes.data || [];
+    const coveredDistricts = new Set(
+      allApprovedDistricts.map((d: { district: string }) => String(d.district || '').trim()).filter(Boolean)
+    ).size;
 
     res.json({
       categories: catsRes.data || [],
@@ -152,29 +215,40 @@ publicRouter.get('/marketplace', async (_req, res) => {
       plans,
       branding,
       stats: {
-        approved_cooperatives: approvedCount || 0,
-        published_products: publishedCount || 0,
+        approved_cooperatives: allApprovedDistricts.length,
+        published_products: publishedCountRes.count || 0,
         covered_districts: coveredDistricts,
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Marketplace fetch failed' });
+    console.error('[GET /marketplace] Error:', err);
+    res.status(500).json({ error: 'बजार विवरण लोड गर्न असफल भयो।' });
   }
 });
 
 publicRouter.get('/cooperatives', async (req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ cooperatives: [], unconfigured: true });
+    }
     const { q, province, district, type } = req.query;
+    const activeCoopIds = await getActiveSubscribedCoopIds(sb);
+    if (activeCoopIds.length === 0) {
+      return res.json({ cooperatives: [] });
+    }
 
     let query = sb
       .from('cooperatives')
       .select(
-        `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, ward_number,
+        `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, ward_number, tole_address,
+         contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, products_summary,
+         authorized_rep_name, authorized_rep_designation, org_metadata_json,
          logo_url, is_featured, registration_number, approved_at,
          stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, banner_url, primary_color, is_published),
          products (id, status, is_prohibited)`
       )
+      .in('id', activeCoopIds)
       .eq('status', 'approved')
       .is('deleted_at', null)
       .eq('stores.is_published', true)
@@ -203,6 +277,17 @@ publicRouter.get('/cooperatives', async (req, res) => {
           district: c.district,
           municipality: c.municipality,
           ward_number: c.ward_number,
+          tole_address: c.tole_address,
+          contact_phone: c.contact_phone,
+          contact_email: c.contact_email,
+          whatsapp_number: c.whatsapp_number,
+          website_url: c.website_url,
+          facebook_url: c.facebook_url,
+          production_capacity: c.production_capacity,
+          products_summary: c.products_summary,
+          authorized_rep_name: c.authorized_rep_name,
+          authorized_rep_designation: c.authorized_rep_designation,
+          org_metadata_json: parseJsonField(c.org_metadata_json, {}),
           logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
           is_featured: c.is_featured,
           registration_number: c.registration_number,
@@ -218,20 +303,34 @@ publicRouter.get('/cooperatives', async (req, res) => {
       })
       .filter((c) => {
         if (!search) return true;
-        return [c.name_ne, c.name_en, c.store_name_ne, c.store_name_en, c.district]
+        return [
+          c.name_ne,
+          c.name_en,
+          c.store_name_ne,
+          c.store_name_en,
+          c.district,
+          c.municipality,
+          c.products_summary,
+          c.production_capacity,
+          c.authorized_rep_name,
+        ]
           .filter(Boolean)
           .some((f) => String(f).toLowerCase().includes(search));
       });
 
     res.json({ cooperatives });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Cooperatives fetch failed' });
+    console.error('[GET /cooperatives] Error:', err);
+    res.status(500).json({ error: 'सहकारी सूची लोड गर्न असफल भयो।' });
   }
 });
 
 publicRouter.get('/stores/:slug', async (req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.status(404).json({ error: 'सहकारी पसल फेला परेन।' });
+    }
     const preview = req.query.preview === '1';
 
     const { data: coop } = await sb
@@ -252,6 +351,21 @@ publicRouter.get('/stores/:slug', async (req, res) => {
 
     if (coop.status !== 'approved' && !(preview && isOwnerOrAdmin)) {
       return res.status(404).json({ error: 'यो सहकारी पसल हाल सार्वजनिक गरिएको छैन।' });
+    }
+
+    if (!(preview && isOwnerOrAdmin)) {
+      const { data: activeSub } = await sb
+        .from('subscriptions')
+        .select('id')
+        .eq('cooperative_id', coop.id)
+        .in('status', ['trial', 'active'])
+        .gt('ends_at', new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+
+      if (!activeSub) {
+        return res.status(404).json({ error: 'यो सहकारी पसलको सदस्यता अवधि हाल निष्क्रिय छ।' });
+      }
     }
 
     const { data: store } = await sb
@@ -317,6 +431,14 @@ publicRouter.get('/stores/:slug', async (req, res) => {
         tole_address: coop.tole_address,
         contact_phone: coop.contact_phone,
         contact_email: coop.contact_email,
+        whatsapp_number: coop.whatsapp_number,
+        website_url: coop.website_url,
+        facebook_url: coop.facebook_url,
+        production_capacity: coop.production_capacity,
+        products_summary: coop.products_summary,
+        authorized_rep_name: coop.authorized_rep_name,
+        authorized_rep_designation: coop.authorized_rep_designation,
+        org_metadata_json: parseJsonField(coop.org_metadata_json, {}),
         logo_url: resolvedLogo,
         status: coop.status,
       },
@@ -336,14 +458,38 @@ publicRouter.get('/stores/:slug', async (req, res) => {
       products,
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Store fetch failed' });
+    console.error('[GET /stores/:slug] Error:', err);
+    res.status(500).json({ error: 'सहकारी पसल लोड गर्न असफल भयो।' });
   }
 });
 
 publicRouter.get('/products', async (req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
-    const { q, category, cooperativeId, district, discounted, sort } = req.query;
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ products: [], unconfigured: true });
+    }
+    const { q, category, cooperativeId, district, discounted, sort, listingType, orgType, maxMoq, b2bOnly } = req.query;
+    const activeCoopIds = await getActiveSubscribedCoopIds(sb);
+    if (activeCoopIds.length === 0) {
+      return res.json({ products: [] });
+    }
+
+    const catSlug = category && String(category).trim();
+    let globalCatId: string | null = null;
+    if (catSlug) {
+      const { data: catRow } = await sb
+        .from('global_categories')
+        .select('id')
+        .eq('slug', catSlug)
+        .eq('is_active', true)
+        .limit(1)
+        .maybeSingle();
+      if (!catRow) {
+        return res.json({ products: [] });
+      }
+      globalCatId = String(catRow.id);
+    }
 
     let query = sb
       .from('products')
@@ -351,8 +497,9 @@ publicRouter.get('/products', async (req, res) => {
         `*,
          product_images (image_url, is_primary, sort_order),
          global_categories (name_ne, name_en, slug),
-         cooperatives!inner (id, slug, name_ne, name_en, district, logo_url, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, province, district, municipality, contact_phone, whatsapp_number, facebook_url, website_url, production_capacity, logo_url, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
       )
+      .in('cooperative_id', activeCoopIds)
       .eq('status', 'published')
       .is('deleted_at', null)
       .eq('is_prohibited', false)
@@ -366,19 +513,45 @@ publicRouter.get('/products', async (req, res) => {
     if (district && String(district).trim()) {
       query = query.eq('cooperatives.district', String(district).trim());
     }
+    if (orgType && String(orgType).trim()) {
+      query = query.eq('cooperatives.cooperative_type', String(orgType).trim());
+    }
+    if (listingType && ['product', 'service'].includes(String(listingType))) {
+      query = query.eq('listing_type', String(listingType));
+    }
+    if (b2bOnly === '1') {
+      query = query.eq('b2b_enabled', true);
+    }
+    if (globalCatId) {
+      query = query.eq('global_category_id', globalCatId);
+    }
+    if (discounted === '1') {
+      query = query.not('discount_price_npr', 'is', null);
+    }
 
-    const { data, error } = await query.limit(100);
+    const { data, error } = await query
+      .order('is_platform_featured', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(250);
     if (error) throw new Error(error.message);
 
     const search = q && String(q).trim().toLowerCase();
-    const catSlug = category && String(category).trim();
+    const maxMoqNum = maxMoq ? Number(maxMoq) : null;
 
     let products = (data || [])
       .map((p) => flattenProductRow(p as Record<string, unknown>))
       .filter((p) => {
-        if (catSlug && p.category_slug !== catSlug) return false;
         if (discounted === '1') {
-          if (p.discount_price_npr === null || Number(p.discount_price_npr) >= Number(p.price_npr)) return false;
+          if (
+            p.discount_price_npr === null ||
+            Number(p.discount_price_npr) <= 0 ||
+            Number(p.discount_price_npr) >= Number(p.price_npr)
+          ) {
+            return false;
+          }
+        }
+        if (maxMoqNum && Number.isFinite(maxMoqNum) && Number(p.min_order_qty || 1) > maxMoqNum) {
+          return false;
         }
         if (search) {
           const hay = [
@@ -388,6 +561,8 @@ publicRouter.get('/products', async (req, res) => {
             p.description_en,
             p.cooperative_name_ne,
             p.cooperative_name_en,
+            p.production_location,
+            p.supply_capacity,
           ];
           if (!hay.filter(Boolean).some((v) => String(v).toLowerCase().includes(search))) return false;
         }
@@ -395,7 +570,9 @@ publicRouter.get('/products', async (req, res) => {
       });
 
     const effectivePrice = (p: Record<string, unknown>) =>
-      p.discount_price_npr !== null && Number(p.discount_price_npr) > 0
+      p.discount_price_npr !== null &&
+      Number(p.discount_price_npr) > 0 &&
+      Number(p.discount_price_npr) < Number(p.price_npr)
         ? Number(p.discount_price_npr)
         : Number(p.price_npr);
 
@@ -417,13 +594,75 @@ publicRouter.get('/products', async (req, res) => {
     products = products.slice(0, 60);
     res.json({ products });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Products fetch failed' });
+    console.error('[GET /products] Error:', err);
+    res.status(500).json({ error: 'उत्पादन सूची लोड गर्न असफल भयो।' });
+  }
+});
+
+// Side-by-side comparison of up to 4 products & suppliers
+publicRouter.get('/products/compare', async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ items: [] });
+    }
+    const rawIds = String(req.query.ids || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    if (rawIds.length === 0) {
+      return res.json({ items: [] });
+    }
+
+    const { data: rawProducts } = await sb
+      .from('products')
+      .select(
+        `*,
+         product_images (image_url, is_primary, sort_order),
+         global_categories (name_ne, name_en, slug),
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, province, district, municipality, contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, status, deleted_at,
+           stores!inner (store_name_ne, store_name_en, logo_url, primary_color, is_published))`
+      )
+      .in('id', rawIds)
+      .eq('status', 'published')
+      .is('deleted_at', null)
+      .eq('is_prohibited', false)
+      .eq('cooperatives.status', 'approved')
+      .is('cooperatives.deleted_at', null)
+      .eq('cooperatives.stores.is_published', true);
+
+    const coopIds = Array.from(new Set((rawProducts || []).map((p: Record<string, unknown>) => String(p.cooperative_id))));
+    const { data: deliveryRows } = coopIds.length
+      ? await sb.from('delivery_configs').select('*').in('cooperative_id', coopIds)
+      : { data: [] };
+
+    const delivMap = new Map<string, Record<string, unknown>>();
+    for (const d of deliveryRows || []) {
+      delivMap.set(String(d.cooperative_id), {
+        ...d,
+        delivery_areas: parseJsonField(d.delivery_areas_json, []),
+      });
+    }
+
+    const items = (rawProducts || []).map((p: Record<string, unknown>) => ({
+      ...flattenProductRow(p),
+      deliveryConfig: delivMap.get(String(p.cooperative_id)) || null,
+    }));
+
+    res.json({ items });
+  } catch (err) {
+    console.error('[GET /products/compare] Error:', err);
+    res.status(500).json({ error: 'तुलना विवरण लोड गर्न असफल भयो।' });
   }
 });
 
 publicRouter.get('/products/:slug', async (req, res) => {
   try {
-    const sb = requireSupabaseAdmin();
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+    }
 
     const { data: rawProduct } = await sb
       .from('products')
@@ -431,7 +670,7 @@ publicRouter.get('/products/:slug', async (req, res) => {
         `*,
          product_images (*),
          global_categories (name_ne, name_en, slug),
-         cooperatives!inner (id, slug, name_ne, name_en, district, province, municipality, registration_number, status, deleted_at,
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, district, province, municipality, contact_phone, contact_email, whatsapp_number, facebook_url, website_url, production_capacity, registration_number, status, deleted_at,
            stores!inner (store_name_ne, store_name_en, logo_url, primary_color, is_published))`
       )
       .eq('slug', req.params.slug)
@@ -446,6 +685,19 @@ publicRouter.get('/products/:slug', async (req, res) => {
 
     if (!rawProduct) {
       return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+    }
+
+    const { data: activeSub } = await sb
+      .from('subscriptions')
+      .select('id')
+      .eq('cooperative_id', rawProduct.cooperative_id)
+      .in('status', ['trial', 'active'])
+      .gt('ends_at', new Date().toISOString())
+      .limit(1)
+      .maybeSingle();
+
+    if (!activeSub) {
+      return res.status(404).json({ error: 'यो उत्पादनको सहकारी पसल हाल सक्रिय छैन।' });
     }
 
     const images = ((rawProduct.product_images as Array<Record<string, unknown>>) || []).sort((a, b) => {
@@ -480,7 +732,8 @@ publicRouter.get('/products/:slug', async (req, res) => {
       related,
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Product fetch failed' });
+    console.error('[GET /products/:slug] Error:', err);
+    res.status(500).json({ error: 'उत्पादन विवरण लोड गर्न असफल भयो।' });
   }
 });
 
@@ -490,7 +743,299 @@ publicRouter.get('/legal/:doc', async (req, res) => {
   if (!allowed.includes(doc)) {
     return res.status(404).json({ error: 'Document not found' });
   }
-  const sb = requireSupabaseAdmin();
+  const sb = getSupabaseAdminClient();
+  if (!sb) {
+    return res.json({ doc, custom: null });
+  }
   const { data } = await sb.from('platform_settings').select('value_json').eq('key', `legal_${doc}`).maybeSingle();
   res.json({ doc, custom: data ? parseJsonField(data.value_json, null) : null });
+});
+
+// Smart Romanized/Nepali/English Search (uses Gemini Flash-Lite if available, gracefully falls back to DB text search)
+publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 1000), async (req, res) => {
+  try {
+    const rawQuery = String(req.query.q || '').trim();
+    const language: 'ne' | 'en' = req.query.lang === 'en' ? 'en' : 'ne';
+    if (rawQuery.length < 2) {
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false });
+    }
+
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false, unconfigured: true });
+    }
+
+    const activeCoopIds = await getActiveSubscribedCoopIds(sb);
+    if (activeCoopIds.length === 0) {
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false });
+    }
+
+    const [catsRes, prodsRes, coopsRes] = await Promise.all([
+      sb.from('global_categories').select('id, slug, name_ne, name_en').eq('is_active', true),
+      sb
+        .from('products')
+        .select(
+          `*,
+           product_images (image_url, is_primary, sort_order),
+           global_categories (name_ne, name_en, slug),
+           cooperatives!inner (id, slug, name_ne, name_en, district, logo_url, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
+        )
+        .in('cooperative_id', activeCoopIds)
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        .eq('is_prohibited', false)
+        .eq('cooperatives.status', 'approved')
+        .is('cooperatives.deleted_at', null)
+        .eq('cooperatives.stores.is_published', true)
+        .limit(200),
+      sb
+        .from('cooperatives')
+        .select(
+          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, logo_url, is_featured,
+           stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, is_published),
+           products (id, status, is_prohibited)`
+        )
+        .in('id', activeCoopIds)
+        .eq('status', 'approved')
+        .is('deleted_at', null)
+        .eq('stores.is_published', true)
+        .limit(100),
+    ]);
+
+    const categories = (catsRes.data || []) as Array<{ id: string; slug: string; name_ne: string; name_en: string }>;
+    let intent: SmartSearchIntent | null = null;
+    let aiUsed = false;
+
+    const shouldUseAi = isGeminiConfigured() && rawQuery.length >= 3 && rawQuery.length <= 120;
+    if (shouldUseAi) {
+      try {
+        intent = await parseSmartSearchIntentWithGemini({ query: rawQuery, language, categories });
+        aiUsed = true;
+      } catch {
+        // Fallback silently to standard search so typing remains fast and never fails
+        intent = null;
+      }
+    }
+
+    const searchTerms = Array.from(
+      new Set(
+        [rawQuery.toLowerCase(), ...(intent?.keywords || []).map((k) => k.toLowerCase()), intent?.districtHint?.toLowerCase() || '']
+          .map((s) => s.trim())
+          .filter((s) => s.length >= 2)
+      )
+    );
+
+    const effectivePrice = (p: Record<string, unknown>) =>
+      p.discount_price_npr !== null &&
+      Number(p.discount_price_npr) > 0 &&
+      Number(p.discount_price_npr) < Number(p.price_npr)
+        ? Number(p.discount_price_npr)
+        : Number(p.price_npr);
+
+    const matchedProducts = (prodsRes.data || [])
+      .map((p) => flattenProductRow(p as Record<string, unknown>))
+      .map((p) => {
+        if (intent?.maxPriceNpr && effectivePrice(p) > intent.maxPriceNpr) return null;
+        if (intent?.discountedOnly) {
+          const hasDisc =
+            p.discount_price_npr !== null &&
+            Number(p.discount_price_npr) > 0 &&
+            Number(p.discount_price_npr) < Number(p.price_npr);
+          if (!hasDisc) return null;
+        }
+        const hay = [
+          p.name_ne,
+          p.name_en,
+          p.short_description_ne,
+          p.short_description_en,
+          p.description_ne,
+          p.description_en,
+          p.cooperative_name_ne,
+          p.cooperative_name_en,
+          p.cooperative_district,
+          p.category_name_ne,
+          p.category_name_en,
+          ...(Array.isArray(p.seo_keywords_json) ? (p.seo_keywords_json as string[]) : []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        let score = 0;
+        if (hay.includes(rawQuery.toLowerCase())) score += 5;
+        for (const term of searchTerms) {
+          if (hay.includes(term)) score += 2;
+        }
+        if (intent?.categorySlug && p.category_slug === intent.categorySlug) score += 2;
+        if (intent?.districtHint && String(p.cooperative_district || '').toLowerCase().includes(intent.districtHint.toLowerCase())) {
+          score += 2;
+        }
+        if (score === 0) return null;
+        return { product: p, score };
+      })
+      .filter((item): item is { product: Record<string, unknown>; score: number } => Boolean(item))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((item) => item.product);
+
+    const matchedCoops = (coopsRes.data || [])
+      .map((c: Record<string, unknown>) => {
+        const store = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as Record<string, unknown>;
+        const prods = (c.products as Array<{ status: string; is_prohibited: boolean }>) || [];
+        return {
+          id: c.id,
+          slug: c.slug,
+          name_ne: c.name_ne,
+          name_en: c.name_en,
+          district: c.district,
+          logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
+          store_name_ne: store?.store_name_ne,
+          store_name_en: store?.store_name_en,
+          product_count: prods.filter((p) => p.status === 'published' && !p.is_prohibited).length,
+        };
+      })
+      .filter((c) => {
+        const hay = [c.name_ne, c.name_en, c.store_name_ne, c.store_name_en, c.district]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return searchTerms.some((term) => hay.includes(term));
+      })
+      .slice(0, 4);
+
+    res.json({
+      products: matchedProducts,
+      cooperatives: matchedCoops,
+      intent,
+      aiUsed,
+    });
+  } catch (err) {
+    console.error('[GET /search/smart] Error:', err);
+    res.status(500).json({ error: 'खोज लोड गर्न असफल भयो।' });
+  }
+});
+
+// Grounded Product Q&A on ProductDetailPage
+publicRouter.post('/products/:slug/ask', rateLimit('public_product_qa', 12, 10 * 60 * 1000), async (req, res) => {
+  const question = String(req.body?.question || '').trim();
+  const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+  if (question.length < 3 || question.length > 300) {
+    return res.status(400).json({
+      error: language === 'ne' ? 'कृपया कम्तीमा ३ अक्षरको प्रश्न लेख्नुहोस्।' : 'Please enter a question (3-300 chars).',
+    });
+  }
+
+  if (!isGeminiConfigured()) {
+    return res.status(503).json({
+      error:
+        language === 'ne'
+          ? 'AI प्रश्न-उत्तर सेवा हाल उपलब्ध छैन। कृपया सहकारीलाई सिधै सम्पर्क गर्नुहोस्।'
+          : 'AI product Q&A is currently unconfigured.',
+    });
+  }
+
+  const sb = getSupabaseAdminClient();
+  if (!sb) {
+    return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+  }
+
+  const { data: rawProduct } = await sb
+    .from('products')
+    .select(
+      `id, cooperative_id, name_ne, name_en, short_description_ne, short_description_en, description_ne, description_en,
+       price_npr, discount_price_npr, unit_label_ne, unit_label_en, stock_quantity, availability_status,
+       origin_district, producer_name, ai_details_json,
+       cooperatives!inner (name_ne, name_en, district, province, status, deleted_at, stores!inner (store_name_ne, store_name_en, is_published))`
+    )
+    .eq('slug', req.params.slug)
+    .eq('status', 'published')
+    .is('deleted_at', null)
+    .eq('is_prohibited', false)
+    .eq('cooperatives.status', 'approved')
+    .is('cooperatives.deleted_at', null)
+    .eq('cooperatives.stores.is_published', true)
+    .limit(1)
+    .maybeSingle();
+
+  if (!rawProduct) {
+    return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+  }
+
+  const { data: delivery } = await sb
+    .from('delivery_configs')
+    .select('default_fee_npr, free_delivery_threshold_npr, minimum_order_npr, pickup_enabled, pickup_address_ne, delivery_areas_json, delivery_instructions_ne')
+    .eq('cooperative_id', rawProduct.cooperative_id)
+    .maybeSingle();
+
+  const coop = (Array.isArray(rawProduct.cooperatives) ? rawProduct.cooperatives[0] : rawProduct.cooperatives) as Record<string, unknown> | null;
+  const facts = {
+    name_ne: rawProduct.name_ne,
+    name_en: rawProduct.name_en,
+    cooperative: coop ? { name_ne: coop.name_ne, name_en: coop.name_en, district: coop.district, province: coop.province } : null,
+    price_npr: rawProduct.price_npr,
+    discount_price_npr: rawProduct.discount_price_npr,
+    unit: language === 'ne' ? rawProduct.unit_label_ne : rawProduct.unit_label_en,
+    stock_quantity: rawProduct.stock_quantity,
+    availability_status: rawProduct.availability_status,
+    origin_district: rawProduct.origin_district,
+    producer_name: rawProduct.producer_name,
+    short_description: language === 'ne' ? rawProduct.short_description_ne : rawProduct.short_description_en,
+    description: language === 'ne' ? rawProduct.description_ne : rawProduct.description_en,
+    details: parseJsonField(rawProduct.ai_details_json, {}),
+    delivery: delivery
+      ? {
+          default_fee_npr: delivery.default_fee_npr,
+          free_delivery_threshold_npr: delivery.free_delivery_threshold_npr,
+          minimum_order_npr: delivery.minimum_order_npr,
+          pickup_enabled: delivery.pickup_enabled,
+          pickup_address_ne: delivery.pickup_address_ne,
+          delivery_areas: parseJsonField(delivery.delivery_areas_json, []),
+          delivery_instructions_ne: delivery.delivery_instructions_ne,
+        }
+      : null,
+  };
+
+  try {
+    const result = await answerProductQuestionWithGemini({ question, language, productFacts: facts });
+    res.json(result);
+  } catch (err) {
+    if (err instanceof GeminiAssistantError) {
+      return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+    }
+    res.status(502).json({ error: 'AI उत्तर तयार पार्न सकिएन।' });
+  }
+});
+
+// Cart Delivery Threshold Preview for Free-Delivery Progress Bar
+publicRouter.post('/cart-delivery-preview', async (req, res) => {
+  try {
+    const rawIds = Array.isArray(req.body?.cooperativeIds) ? req.body.cooperativeIds : [];
+    const coopIds = Array.from(new Set(rawIds.map((id: unknown) => String(id || '').trim()).filter(Boolean))).slice(0, 15);
+    if (coopIds.length === 0) {
+      return res.json({ deliveryByCoop: {} });
+    }
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ deliveryByCoop: {} });
+    }
+    const { data } = await sb
+      .from('delivery_configs')
+      .select('cooperative_id, default_fee_npr, free_delivery_threshold_npr, minimum_order_npr')
+      .in('cooperative_id', coopIds);
+
+    const deliveryByCoop: Record<
+      string,
+      { default_fee_npr: number; free_delivery_threshold_npr: number; minimum_order_npr: number }
+    > = {};
+    for (const row of data || []) {
+      deliveryByCoop[String(row.cooperative_id)] = {
+        default_fee_npr: Number(row.default_fee_npr || 0),
+        free_delivery_threshold_npr: Number(row.free_delivery_threshold_npr || 0),
+        minimum_order_npr: Number(row.minimum_order_npr || 0),
+      };
+    }
+    res.json({ deliveryByCoop });
+  } catch {
+    res.json({ deliveryByCoop: {} });
+  }
 });

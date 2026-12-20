@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import { rateLimit, requireAuth } from '../auth.ts';
 import { isValidNepalMobile, normalizeNepalPhone, sendAkashSms, verifyOtpCode } from '../akash-sms.ts';
@@ -136,7 +137,9 @@ async function buildValidatedGroups(
     }
 
     const unitPrice =
-      raw.discount_price_npr !== null && Number(raw.discount_price_npr) > 0
+      raw.discount_price_npr !== null &&
+      Number(raw.discount_price_npr) > 0 &&
+      Number(raw.discount_price_npr) < Number(raw.price_npr)
         ? Number(raw.discount_price_npr)
         : Number(raw.price_npr);
     const lineTotal = Number((unitPrice * qty).toFixed(2));
@@ -177,10 +180,11 @@ async function buildValidatedGroups(
 
       if (promo) {
         if (g.subtotal >= Number(promo.min_order_npr)) {
+          const pct = Math.min(100, Math.max(0, Number(promo.discount_value)));
           g.discount =
             promo.discount_type === 'percentage'
-              ? Number(((g.subtotal * Number(promo.discount_value)) / 100).toFixed(2))
-              : Math.min(g.subtotal, Number(promo.discount_value));
+              ? Number(((g.subtotal * pct) / 100).toFixed(2))
+              : Math.min(g.subtotal, Math.max(0, Number(promo.discount_value)));
           g.promoApplied = true;
         } else {
           g.promoError = `कूपन "${g.promoCode}" का लागि न्यूनतम अर्डर रु. ${promo.min_order_npr} आवश्यक छ।`;
@@ -233,7 +237,6 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     paymentMethod,
     paymentReference,
     otpCode,
-    requireOtp,
     idempotencyKey,
   } = req.body || {};
 
@@ -251,9 +254,34 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     return res.status(400).json({ error: 'अमान्य भुक्तानी विधि।' });
   }
 
-  if (requireOtp) {
+  const cleanPaymentRef = paymentReference ? String(paymentReference).trim() : '';
+  if (paymentMethod !== 'cod' && cleanPaymentRef.length < 4) {
+    return res.status(400).json({
+      error: 'बैंक वा QR भुक्तानीका लागि कम्तीमा ४ अक्षरको ट्रान्जेक्सन रिफरेन्स नम्बर आवश्यक छ।',
+    });
+  }
+
+  const rawIdem = idempotencyKey ? String(idempotencyKey).trim() : '';
+  if (rawIdem && rawIdem.length < 16) {
+    return res.status(400).json({ error: 'अमान्य अर्डर अनुरोध कुञ्जी।' });
+  }
+
+  const authUser = req.authUser || null;
+  const hasVerifiedSessionPhone = Boolean(
+    authUser &&
+      authUser.phone_verified_at &&
+      authUser.phone &&
+      normalizeNepalPhone(authUser.phone) === normalizedPhone
+  );
+
+  const sb = requireSupabaseAdmin();
+
+  if (!hasVerifiedSessionPhone) {
     if (!otpCode) {
-      return res.status(400).json({ error: 'OTP कोड प्रविष्ट गर्नुहोस्।' });
+      return res.status(400).json({
+        error: 'अर्डर पुष्टि गर्न मोबाइल OTP प्रमाणीकरण आवश्यक छ।',
+        code: 'OTP_REQUIRED',
+      });
     }
     const otpCheck = await verifyOtpCode({
       phone: normalizedPhone,
@@ -263,10 +291,38 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     if (!otpCheck.valid) {
       return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
     }
+
+    // Stamp verified phone onto logged-in account if empty or matching so future checkouts are 1-click
+    if (authUser && (!authUser.phone || normalizeNepalPhone(authUser.phone) === normalizedPhone)) {
+      const { data: phoneTaken } = await sb
+        .from('profiles')
+        .select('id')
+        .eq('phone', normalizedPhone)
+        .neq('id', authUser.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!phoneTaken) {
+        await sb
+          .from('profiles')
+          .update({
+            phone: normalizedPhone,
+            phone_verified_at: new Date().toISOString(),
+          })
+          .eq('id', authUser.id);
+      }
+    }
   }
 
+  const scopedIdempotencyKey = rawIdem
+    ? crypto
+        .createHash('sha256')
+        .update(`${authUser?.id || normalizedPhone}:${rawIdem}`)
+        .digest('hex')
+        .slice(0, 48)
+    : null;
+
   try {
-    const sb = requireSupabaseAdmin();
     const groups = await buildValidatedGroups(items, coopOptions);
 
     for (const g of groups) {
@@ -276,8 +332,8 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     }
 
     const payload = {
-      idempotencyKey: idempotencyKey ? String(idempotencyKey).slice(0, 64) : null,
-      buyerUserId: req.authUser?.id ?? null,
+      idempotencyKey: scopedIdempotencyKey,
+      buyerUserId: authUser?.id ?? null,
       customerName: String(customerName).trim(),
       customerPhone: normalizedPhone,
       customerEmail: customerEmail ? String(customerEmail).trim() : null,
@@ -288,7 +344,7 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
       deliveryAddress: deliveryAddress || null,
       deliveryNote: deliveryNote || null,
       paymentMethod,
-      paymentReference: paymentReference ? String(paymentReference).trim() : null,
+      paymentReference: cleanPaymentRef || null,
       groups: groups.map((g) => ({
         cooperativeId: g.cooperative.id,
         deliveryMode: g.deliveryMode,
@@ -305,7 +361,11 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     });
 
     if (rpcErr) {
-      return res.status(400).json({ error: rpcErr.message || 'अर्डर प्रक्रिया असफल।' });
+      console.error('[place-order] RPC error:', rpcErr.message);
+      const safeUserMsg = /[\u0900-\u097F]/.test(rpcErr.message || '')
+        ? rpcErr.message
+        : 'अर्डर प्रक्रिया असफल भयो। कृपया पुनः प्रयास गर्नुहोस्।';
+      return res.status(400).json({ error: safeUserMsg });
     }
 
     const result = rpcResult as {
@@ -324,13 +384,16 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     const orderListText = createdOrders.map((o) => `${o.orderNumber} (Rs.${o.totalNpr})`).join(', ');
     await sendAkashSms({
       to: normalizedPhone,
-      text: `Sahakari Bazar: Order confirmed (${orderListText}). Thank you!`,
+      text: `National Common Marketplace: Order confirmed (${orderListText}). Thank you!`,
       purpose: 'order_confirmation',
     });
 
-    res.status(201).json({ orders: createdOrders });
+    res.status(201).json({ orders: createdOrders, phoneVerifiedUpdated: !hasVerifiedSessionPhone && Boolean(authUser) });
   } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : 'अर्डर प्रक्रिया असफल।' });
+    console.error('[place-order] Error:', err);
+    const msg = err instanceof Error ? err.message : '';
+    const safeMsg = /[\u0900-\u097F]/.test(msg) ? msg : 'अर्डर प्रक्रिया असफल भयो।';
+    res.status(400).json({ error: safeMsg });
   }
 });
 
@@ -396,7 +459,10 @@ buyerRouter.get('/orders', requireAuth, async (req, res) => {
     .eq('buyer_user_id', req.authUser!.id)
     .order('created_at', { ascending: false });
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/orders] Error:', error.message);
+    return res.status(500).json({ error: 'अर्डर सूची लोड गर्न असफल भयो।' });
+  }
 
   const enriched = (orders || []).map((o: Record<string, unknown>) => {
     const coop = (Array.isArray(o.cooperatives) ? o.cooperatives[0] : o.cooperatives) as Record<string, unknown> | null;
@@ -440,7 +506,10 @@ buyerRouter.get('/addresses', requireAuth, async (req, res) => {
     .eq('user_id', req.authUser!.id)
     .order('is_default', { ascending: false })
     .order('created_at', { ascending: false });
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/addresses] Error:', error.message);
+    return res.status(500).json({ error: 'ठेगाना सूची लोड गर्न असफल भयो।' });
+  }
   res.json({ addresses: addresses || [] });
 });
 
@@ -469,7 +538,10 @@ buyerRouter.post('/addresses', requireAuth, async (req, res) => {
     })
     .select('id')
     .single();
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/addresses POST] Error:', error.message);
+    return res.status(400).json({ error: 'ठेगाना सुरक्षित गर्न सकिएन।' });
+  }
   res.status(201).json({ id: data.id });
 });
 
@@ -480,7 +552,10 @@ buyerRouter.delete('/addresses/:id', requireAuth, async (req, res) => {
     .delete()
     .eq('id', req.params.id)
     .eq('user_id', req.authUser!.id);
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/addresses DELETE] Error:', error.message);
+    return res.status(400).json({ error: 'ठेगाना हटाउन सकिएन।' });
+  }
   res.json({ ok: true });
 });
 
@@ -498,7 +573,10 @@ buyerRouter.get('/wishlist', requireAuth, async (req, res) => {
     )
     .eq('user_id', req.authUser!.id);
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/wishlist] Error:', error.message);
+    return res.status(500).json({ error: 'इच्छासूची लोड गर्न असफल भयो।' });
+  }
 
   const items = (rows || []).map((r: Record<string, unknown>) => {
     const p = (Array.isArray(r.products) ? r.products[0] : r.products) as Record<string, unknown>;
@@ -532,11 +610,17 @@ buyerRouter.post('/wishlist/toggle', requireAuth, async (req, res) => {
 
   if (existing) {
     const { error } = await sb.from('wishlists').delete().eq('id', existing.id);
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error('[buyer/wishlist delete] Error:', error.message);
+      return res.status(400).json({ error: 'इच्छासूची अद्यावधिक गर्न सकिएन।' });
+    }
     return res.json({ saved: false });
   }
   const { error } = await sb.from('wishlists').insert({ user_id: req.authUser!.id, product_id: productId });
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[buyer/wishlist insert] Error:', error.message);
+    return res.status(400).json({ error: 'इच्छासूचीमा थप्न सकिएन।' });
+  }
   res.json({ saved: true });
 });
 

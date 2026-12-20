@@ -1,22 +1,43 @@
 import crypto from 'crypto';
 import { Router } from 'express';
-import { createSession, rateLimit, requireAuth, writeAuditLog } from '../auth.ts';
-import { issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
+import { consumeRateLimit, createSession, rateLimit, requireAuth, writeAuditLog } from '../auth.ts';
+import { isValidNepalMobile, issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
 import { createSupabaseAuthUser, requireSupabaseAdmin, verifySupabaseUserPassword } from '../supabase-admin.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import {
+  extractCooperativeDocumentOcrWithGemini,
   GeminiAssistantError,
   isGeminiConfigured,
   prefillCooperativeRegistrationWithGemini,
+  resolveBilingualOrgNames,
+  translateOrganizationNameWithGemini,
 } from '../gemini.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
+import { getOrgTypeDef, isValidOrgType } from '../../shared/organization-types.ts';
 
 export const cooperativesRouter = Router();
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function sanitizeHttpUrl(raw?: unknown): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString().slice(0, 400);
+  } catch {
+    return null;
+  }
+}
 
 cooperativesRouter.post('/ai-prefill', rateLimit('coop_ai_prefill', 15, 10 * 60 * 1000), async (req, res) => {
   const hint = String(req.body?.hint || '').trim();
   const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
-  if (hint.length < 3 || hint.length > 500) {
+  const meaningfulChars = hint.replace(/[\s\p{P}]/gu, '');
+  if (meaningfulChars.length < 3 || hint.length > 500) {
     return res.status(400).json({
       error:
         language === 'ne'
@@ -24,6 +45,22 @@ cooperativesRouter.post('/ai-prefill', rateLimit('coop_ai_prefill', 15, 10 * 60 
           : 'Please describe your cooperative in at least 3 characters (e.g. Sagarmatha Agro Coop, Ilam).',
     });
   }
+
+  if (!req.authUser) {
+    const [anonIpOk, globalOk] = await Promise.all([
+      consumeRateLimit('coop_ai_prefill_anon', req.ip || 'unknown', 6, 15 * 60 * 1000),
+      consumeRateLimit('coop_ai_prefill_global', 'platform', 60, 60 * 60 * 1000),
+    ]);
+    if (!anonIpOk || !globalOk) {
+      return res.status(429).json({
+        error:
+          language === 'ne'
+            ? 'अत्यधिक AI अनुरोध। कृपया केही समयपछि पुनः प्रयास गर्नुहोस् वा फारम सिधै भर्नुहोस्।'
+            : 'Too many AI prefill requests. Please try again later or fill the form directly.',
+      });
+    }
+  }
+
   if (!isGeminiConfigured()) {
     return res.status(503).json({
       error:
@@ -43,6 +80,54 @@ cooperativesRouter.post('/ai-prefill', rateLimit('coop_ai_prefill', 15, 10 * 60 
   }
 });
 
+cooperativesRouter.post('/ai-document-ocr', rateLimit('coop_ai_ocr', 10, 10 * 60 * 1000), async (req, res) => {
+  const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+  const imageDataUrl = String(req.body?.imageDataUrl || '');
+
+  if (!imageDataUrl.startsWith('data:image/')) {
+    return res.status(400).json({
+      error:
+        language === 'ne'
+          ? 'कृपया दर्ता प्रमाणपत्र वा PAN कार्डको PNG/JPG/WebP फोटो अपलोड गर्नुहोस्।'
+          : 'Please upload a PNG/JPG/WebP image of your certificate or PAN card.',
+    });
+  }
+
+  if (!req.authUser) {
+    const [anonOk, globalOk] = await Promise.all([
+      consumeRateLimit('coop_ai_ocr_anon', req.ip || 'unknown', 4, 15 * 60 * 1000),
+      consumeRateLimit('coop_ai_ocr_global', 'platform', 40, 60 * 60 * 1000),
+    ]);
+    if (!anonOk || !globalOk) {
+      return res.status(429).json({
+        error:
+          language === 'ne'
+            ? 'अत्यधिक कागजात स्क्यान अनुरोध। कृपया केही समयपछि प्रयास गर्नुहोस्।'
+            : 'Too many document scan requests. Please try again shortly.',
+      });
+    }
+  }
+
+  if (!isGeminiConfigured()) {
+    return res.status(503).json({
+      error:
+        language === 'ne'
+          ? 'AI कागजात स्क्यान सेवा हाल कन्फिगर गरिएको छैन। कृपया म्यानुअल रूपमा विवरण भर्नुहोस्।'
+          : 'AI document OCR is currently unconfigured. Please fill fields manually.',
+    });
+  }
+
+  try {
+    const extracted = await extractCooperativeDocumentOcrWithGemini({ imageDataUrl, language });
+    res.json({ extracted });
+  } catch (err) {
+    if (err instanceof GeminiAssistantError) {
+      return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+    }
+    return res.status(502).json({ error: 'कागजात स्क्यान असफल भयो।' });
+  }
+});
+
 function slugify(input: string): string {
   return input
     .toLowerCase()
@@ -51,10 +136,28 @@ function slugify(input: string): string {
     .slice(0, 48);
 }
 
+cooperativesRouter.post('/translate-name', rateLimit('coop_translate_name', 45, 10 * 60 * 1000), async (req, res) => {
+  const rawName = String(req.body?.name || '').trim();
+  const cooperativeType = req.body?.cooperativeType ? String(req.body.cooperativeType) : undefined;
+  const district = req.body?.district ? String(req.body.district) : undefined;
+
+  if (rawName.length < 2 || rawName.length > 160) {
+    return res.status(400).json({ error: 'संस्थाको नाम कम्तीमा २ अक्षरको प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const translation = await translateOrganizationNameWithGemini({
+    name: rawName,
+    cooperativeType,
+    district,
+  });
+  res.json({ translation });
+});
+
 cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), async (req, res) => {
   const sb = requireSupabaseAdmin();
   const body = req.body || {};
   const {
+    primaryName,
     nameNe,
     nameEn,
     registrationNumber,
@@ -70,6 +173,12 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     toleAddress,
     contactEmail,
     contactPhone,
+    whatsappNumber,
+    websiteUrl,
+    facebookUrl,
+    productionCapacity,
+    productsSummary,
+    orgMetadata,
     authorizedRepName,
     authorizedRepDesignation,
     requestedStoreName,
@@ -81,34 +190,81 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     otpCode,
   } = body;
 
-  if (
-    !nameNe ||
-    !nameEn ||
-    !registrationNumber ||
-    !registrationAuthority ||
-    !registrationDateAd ||
-    !province ||
-    !district ||
-    !municipality ||
-    !wardNumber ||
-    !toleAddress ||
-    !contactPhone ||
-    !authorizedRepName ||
-    !authorizedRepDesignation ||
-    !requestedStoreName ||
-    !password ||
-    String(password).length < 6
-  ) {
-    return res.status(400).json({ error: 'कृपया सबै अनिवार्य सहकारी विवरणहरू भर्नुहोस्।' });
+  const hasExplicitType = Boolean(cooperativeType && isValidOrgType(String(cooperativeType)));
+  const validCoopType = hasExplicitType ? String(cooperativeType) : 'other';
+  const orgDef = getOrgTypeDef(validCoopType);
+
+  const hasOrgName = Boolean(String(primaryName || nameNe || nameEn || '').trim());
+  const cleanProvince = String(province || '').trim();
+  const cleanDistrict = String(district || '').trim();
+  const cleanMunicipality = String(municipality || '').trim();
+  const cleanWardNumber = String(wardNumber || '').trim();
+  const cleanToleAddress = String(toleAddress || '').trim();
+  const cleanRepName = String(authorizedRepName || '').trim();
+  const cleanRepDesignation = String(authorizedRepDesignation || '').trim() || (cleanRepName ? orgDef.repTitleNe : '');
+  const hasExplicitPassword = Boolean(password && String(password).length >= 6);
+
+  if (!hasOrgName || !contactPhone) {
+    return res.status(400).json({
+      error: 'कृपया संस्था / समूहको नाम र मोबाइल नम्बर प्रविष्ट गर्नुहोस्।',
+    });
   }
 
+  if (password && String(password).length > 0 && String(password).length < 6) {
+    return res.status(400).json({
+      error: 'पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।',
+    });
+  }
+
+  if (!req.authUser && (!otpCode || String(otpCode).trim().length < 4)) {
+    return res.status(400).json({
+      error: 'कृपया मोबाइल नम्बरमा प्राप्त ६-अंकको OTP कोड प्रविष्ट गरी प्रमाणित गर्नुहोस्।',
+    });
+  }
+
+  const resolvedNames = await resolveBilingualOrgNames({
+    primaryName: primaryName ? String(primaryName) : undefined,
+    nameNe: nameNe ? String(nameNe) : undefined,
+    nameEn: nameEn ? String(nameEn) : undefined,
+    requestedStoreName: requestedStoreName ? String(requestedStoreName) : undefined,
+    requestedSlug: requestedSlug ? String(requestedSlug) : undefined,
+    cooperativeType: validCoopType,
+    district: cleanDistrict || undefined,
+  });
+
+  const cleanRegNo = registrationNumber ? String(registrationNumber).trim() : null;
+  const cleanRegAuth = registrationAuthority ? String(registrationAuthority).trim() : null;
+  const cleanRegDateAd = registrationDateAd ? String(registrationDateAd).trim() : null;
+
+  const safeWebsiteUrl = sanitizeHttpUrl(websiteUrl);
+  if (websiteUrl && String(websiteUrl).trim() && !safeWebsiteUrl) {
+    return res.status(400).json({ error: 'मान्य वेबसाइट URL (https://...) प्रविष्ट गर्नुहोस्।' });
+  }
+  const safeFacebookUrl = sanitizeHttpUrl(facebookUrl);
+  if (facebookUrl && String(facebookUrl).trim() && !safeFacebookUrl) {
+    return res.status(400).json({ error: 'मान्य फेसबुक पेज URL (https://...) प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const normalizedWhatsapp = whatsappNumber ? normalizeNepalPhone(String(whatsappNumber)) : null;
+
   const normalizedPhone = normalizeNepalPhone(String(contactPhone));
+  if (!isValidNepalMobile(normalizedPhone)) {
+    return res.status(400).json({ error: 'मान्य नेपाली मोबाइल नम्बर प्रविष्ट गर्नुहोस् (९८/९७ बाट सुरु हुने १० अंक)।' });
+  }
   const cleanEmail = contactEmail ? String(contactEmail).trim().toLowerCase() : null;
-  const cleanRegNo = String(registrationNumber).trim();
-  const baseSlug = slugify(String(requestedSlug || requestedStoreName || nameEn)) || `coop-${Date.now()}`;
+  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(400).json({ error: 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।' });
+  }
+  const baseSlug = slugify(String(resolvedNames.requestedSlug || resolvedNames.nameEn)) || `org-${Date.now()}`;
   const uniqueSlug = `${baseSlug}-${crypto.randomBytes(2).toString('hex')}`;
 
   const authUser = req.authUser || null;
+  if (!authUser) {
+    const globalOk = await consumeRateLimit('coop_reg_global', 'platform', 30, 60 * 60 * 1000);
+    if (!globalOk) {
+      return res.status(429).json({ error: 'अत्यधिक दर्ता अनुरोध। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।' });
+    }
+  }
   const isUpgradingBuyer = Boolean(authUser);
 
   if (authUser && authUser.role !== 'buyer') {
@@ -119,80 +275,21 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     });
   }
 
-  let previousBuyerProfile: {
-    full_name: string;
-    full_name_ne: string | null;
-    email: string | null;
-    phone: string | null;
-    phone_verified_at: string | null;
-  } | null = null;
+  // Pre-check duplicate registration number only when provided
+  if (cleanRegNo) {
+    const { data: dupReg } = await sb
+      .from('cooperatives')
+      .select('id')
+      .eq('registration_number', cleanRegNo)
+      .limit(1)
+      .maybeSingle();
 
-  if (authUser) {
-    const [{ data: existingOwned }, { data: existingStaff }, { data: currentProfile }] = await Promise.all([
-      sb.from('cooperatives').select('id').eq('owner_user_id', authUser.id).limit(1).maybeSingle(),
-      sb.from('cooperative_staff').select('id').eq('user_id', authUser.id).eq('is_active', true).limit(1).maybeSingle(),
-      sb
-        .from('profiles')
-        .select('full_name, full_name_ne, email, phone, role, phone_verified_at')
-        .eq('id', authUser.id)
-        .maybeSingle(),
-    ]);
-
-    if (existingOwned || existingStaff || !currentProfile || currentProfile.role !== 'buyer') {
-      return res.status(403).json({
-        error: 'तपाईंको खाता पहिले नै अर्को सहकारी संस्थासँग आबद्ध छ।',
-        code: 'ALREADY_HAS_COOPERATIVE',
+    if (dupReg) {
+      return res.status(400).json({
+        error: 'यो दर्ता नम्बर पहिले नै अर्को संस्थामा दर्ता भइसकेको छ।',
+        code: 'DUPLICATE_REG_NUMBER',
       });
     }
-
-    let verifiedByRegisteredPhoneOtp = false;
-    const passwordValid = await verifySupabaseUserPassword(authUser.id, String(password));
-    if (!passwordValid) {
-      if (otpCode && currentProfile.phone && currentProfile.phone === normalizedPhone) {
-        const otpOwnershipCheck = await verifyOtpCode({
-          phone: normalizedPhone,
-          purpose: 'coop_registration',
-          code: String(otpCode),
-        });
-        if (otpOwnershipCheck.valid) {
-          verifiedByRegisteredPhoneOtp = true;
-        }
-      }
-
-      if (!verifiedByRegisteredPhoneOtp) {
-        return res.status(403).json({
-          error:
-            'तपाईंको हालको खाता पासवर्ड मिलेन। कृपया सही पासवर्ड राख्नुहोस्, पासवर्ड रिसेट गर्नुहोस्, वा दर्ता मोबाइलमा OTP प्रमाणित गरी पेश गर्नुहोस्।',
-          code: 'INVALID_ACCOUNT_PASSWORD',
-        });
-      }
-    }
-
-    previousBuyerProfile = {
-      full_name: currentProfile.full_name,
-      full_name_ne: currentProfile.full_name_ne,
-      email: currentProfile.email,
-      phone: currentProfile.phone,
-      phone_verified_at: currentProfile.phone_verified_at,
-    };
-    if (verifiedByRegisteredPhoneOtp) {
-      body.__verifiedByRegisteredPhoneOtp = true;
-    }
-  }
-
-  // Pre-check duplicate cooperative registration number
-  const { data: dupReg } = await sb
-    .from('cooperatives')
-    .select('id')
-    .eq('registration_number', cleanRegNo)
-    .limit(1)
-    .maybeSingle();
-
-  if (dupReg) {
-    return res.status(400).json({
-      error: 'यो सहकारी दर्ता नम्बर पहिले नै अर्को सहकारीमा दर्ता भइसकेको छ।',
-      code: 'DUPLICATE_REG_NUMBER',
-    });
   }
 
   // Pre-check duplicate phone or email across profiles
@@ -221,16 +318,78 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     }
     return res.status(409).json({
       error:
-        'यो मोबाइल नम्बर वा इमेल पहिले नै खातामा दर्ता भइसकेको छ। यदि तपाईंले पहिले क्रेता (Buyer) खाता खोल्नुभएको हो भने, पहिले सोही खातामा लगइन गरी यही पेजबाट सहकारी खातामा स्तरोन्नति (Upgrade) गर्न सक्नुहुन्छ।',
+        'यो मोबाइल नम्बर वा इमेल पहिले नै खातामा दर्ता भइसकेको छ। यदि तपाईंले पहिले क्रेता (Buyer) खाता खोल्नुभएको हो भने, पहिले सोही खातामा लगइन गरी यही पेजबाट सहकारी/संस्था खातामा स्तरोन्नति (Upgrade) गर्न सक्नुहुन्छ।',
       code: 'EXISTING_ACCOUNT_LOGIN_TO_UPGRADE',
     });
   }
 
+  let previousBuyerProfile: {
+    full_name: string;
+    full_name_ne: string | null;
+    email: string | null;
+    phone: string | null;
+    phone_verified_at: string | null;
+  } | null = null;
+
   let initialStatus: 'pending_otp' | 'pending_review' = 'pending_otp';
   let otpVerifiedAt: string | null = null;
-  if (body.__verifiedByRegisteredPhoneOtp) {
-    initialStatus = 'pending_review';
-    otpVerifiedAt = new Date().toISOString();
+
+  if (authUser) {
+    const [{ data: existingOwned }, { data: existingStaff }, { data: currentProfile }] = await Promise.all([
+      sb.from('cooperatives').select('id').eq('owner_user_id', authUser.id).limit(1).maybeSingle(),
+      sb.from('cooperative_staff').select('id').eq('user_id', authUser.id).eq('is_active', true).limit(1).maybeSingle(),
+      sb
+        .from('profiles')
+        .select('full_name, full_name_ne, email, phone, role, phone_verified_at')
+        .eq('id', authUser.id)
+        .maybeSingle(),
+    ]);
+
+    if (existingOwned || existingStaff || !currentProfile || currentProfile.role !== 'buyer') {
+      return res.status(403).json({
+        error: 'तपाईंको खाता पहिले नै अर्को सहकारी संस्थासँग आबद्ध छ।',
+        code: 'ALREADY_HAS_COOPERATIVE',
+      });
+    }
+
+    let verifiedBuyerIdentity = false;
+    if (otpCode && String(otpCode).trim().length >= 4) {
+      const otpCheck = await verifyOtpCode({
+        phone: normalizedPhone,
+        purpose: 'coop_registration',
+        code: String(otpCode),
+      });
+      if (!otpCheck.valid) {
+        return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
+      }
+      verifiedBuyerIdentity = true;
+      initialStatus = 'pending_review';
+      otpVerifiedAt = new Date().toISOString();
+    } else if (hasExplicitPassword) {
+      const passwordValid = await verifySupabaseUserPassword(authUser.id, String(password));
+      if (passwordValid) {
+        verifiedBuyerIdentity = true;
+        if (currentProfile.phone && currentProfile.phone === normalizedPhone && currentProfile.phone_verified_at) {
+          initialStatus = 'pending_review';
+          otpVerifiedAt = currentProfile.phone_verified_at;
+        }
+      }
+    }
+
+    if (!verifiedBuyerIdentity) {
+      return res.status(403).json({
+        error: 'कृपया मोबाइल OTP कोड प्रमाणित गर्नुहोस् (वा खाता पासवर्ड पुष्टि गर्नुहोस्)।',
+        code: 'OTP_OR_PASSWORD_REQUIRED',
+      });
+    }
+
+    previousBuyerProfile = {
+      full_name: currentProfile.full_name,
+      full_name_ne: currentProfile.full_name_ne,
+      email: currentProfile.email,
+      phone: currentProfile.phone,
+      phone_verified_at: currentProfile.phone_verified_at,
+    };
   } else if (otpCode) {
     const otpCheck = await verifyOtpCode({
       phone: normalizedPhone,
@@ -272,24 +431,36 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
   let userId: string | null = null;
   let coopId: string | null = null;
 
-  const allowedCoopTypes = ['agriculture', 'dairy', 'multipurpose', 'handicraft', 'consumer', 'savings_credit_producer', 'other'];
-  const validCoopType = allowedCoopTypes.includes(String(cooperativeType || '')) ? String(cooperativeType) : 'multipurpose';
+  const fallbackProfileNameEn = cleanRepName || resolvedNames.nameEn || resolvedNames.nameNe;
+  const fallbackProfileNameNe = cleanRepName || resolvedNames.nameNe || resolvedNames.nameEn;
+  const effectiveSignupPassword = hasExplicitPassword
+    ? String(password)
+    : crypto.randomBytes(24).toString('base64url');
+
+  const mergedOrgMetadata = {
+    ...(orgMetadata && typeof orgMetadata === 'object' ? orgMetadata : {}),
+    onboardingFlow: 'name_phone_otp',
+    categoryConfirmed: hasExplicitType,
+    coreProfileCompleted: Boolean(hasExplicitType && cleanProvince && cleanDistrict && cleanMunicipality && cleanRepName),
+  };
 
   try {
     if (isUpgradingBuyer && authUser && previousBuyerProfile) {
       userId = authUser.id;
-      const nextPhone = previousBuyerProfile.phone || normalizedPhone;
+      const nextPhone = normalizedPhone || previousBuyerProfile.phone;
       const nextEmail = previousBuyerProfile.email || cleanEmail;
+      const upgradedFullName = cleanRepName || previousBuyerProfile.full_name || fallbackProfileNameEn;
+      const upgradedFullNameNe = cleanRepName || previousBuyerProfile.full_name_ne || fallbackProfileNameNe;
 
       const { error: upgradeProfErr } = await sb
         .from('profiles')
         .update({
           role: 'cooperative_admin',
-          full_name: String(authorizedRepName).trim(),
-          full_name_ne: String(authorizedRepName).trim(),
+          full_name: upgradedFullName,
+          full_name_ne: upgradedFullNameNe,
           phone: nextPhone,
           email: nextEmail,
-          ...(otpVerifiedAt && nextPhone === normalizedPhone ? { phone_verified_at: otpVerifiedAt } : {}),
+          ...(otpVerifiedAt ? { phone_verified_at: otpVerifiedAt } : {}),
         })
         .eq('id', userId)
         .eq('role', 'buyer');
@@ -300,19 +471,19 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
 
       await sb.auth.admin.updateUserById(userId, {
         user_metadata: {
-          full_name: String(authorizedRepName).trim(),
+          full_name: upgradedFullName,
           role: 'cooperative_admin',
         },
         ...(otpVerifiedAt ? { phone_confirm: true } : {}),
-        ...(body.__verifiedByRegisteredPhoneOtp ? { password: String(password) } : {}),
+        ...(hasExplicitPassword && otpVerifiedAt ? { password: String(password) } : {}),
       });
     } else {
       const createdUser = await createSupabaseAuthUser({
         email: cleanEmail,
         phone: normalizedPhone,
-        password: String(password),
-        fullName: String(authorizedRepName).trim(),
-        fullNameNe: String(authorizedRepName).trim(),
+        password: effectiveSignupPassword,
+        fullName: fallbackProfileNameEn,
+        fullNameNe: fallbackProfileNameNe,
         role: 'cooperative_admin',
         phoneVerifiedAt: otpVerifiedAt,
       });
@@ -324,25 +495,31 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       .insert({
         owner_user_id: userId,
         slug: uniqueSlug,
-        name_ne: String(nameNe).trim(),
-        name_en: String(nameEn).trim(),
+        name_ne: resolvedNames.nameNe,
+        name_en: resolvedNames.nameEn,
         registration_number: cleanRegNo,
-        registration_authority: String(registrationAuthority).trim(),
-        registration_date_ad: String(registrationDateAd),
-        registration_date_bs: registrationDateBs ? String(registrationDateBs) : null,
+        registration_authority: cleanRegAuth,
+        registration_date_ad: cleanRegDateAd,
+        registration_date_bs: registrationDateBs ? String(registrationDateBs).trim() : null,
         cooperative_type: validCoopType,
         pan_vat_number: panVatNumber ? String(panVatNumber).trim() : null,
-        province: String(province),
-        district: String(district),
-        municipality: String(municipality).trim(),
-        ward_number: String(wardNumber).trim(),
-        tole_address: String(toleAddress).trim(),
+        province: cleanProvince,
+        district: cleanDistrict,
+        municipality: cleanMunicipality,
+        ward_number: cleanWardNumber,
+        tole_address: cleanToleAddress,
         contact_email: cleanEmail,
         contact_phone: normalizedPhone,
-        authorized_rep_name: String(authorizedRepName).trim(),
-        authorized_rep_designation: String(authorizedRepDesignation).trim(),
+        whatsapp_number: normalizedWhatsapp || normalizedPhone,
+        website_url: safeWebsiteUrl,
+        facebook_url: safeFacebookUrl,
+        production_capacity: productionCapacity ? String(productionCapacity).trim().slice(0, 300) : null,
+        products_summary: productsSummary ? String(productsSummary).trim().slice(0, 600) : null,
+        org_metadata_json: mergedOrgMetadata,
+        authorized_rep_name: cleanRepName,
+        authorized_rep_designation: cleanRepDesignation,
         logo_url: savedLogoUrl,
-        requested_store_name: String(requestedStoreName).trim(),
+        requested_store_name: resolvedNames.requestedStoreName,
         status: initialStatus,
         otp_verified_at: otpVerifiedAt,
       })
@@ -374,7 +551,7 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
           ? 'Upgraded from buyer account & OTP verified'
           : 'Upgraded from buyer account awaiting OTP verification'
         : initialStatus === 'pending_review'
-        ? 'OTP verified during registration'
+        ? 'OTP verified during fast onboarding'
         : 'Registered awaiting OTP verification',
       changed_by: userId,
     });
@@ -382,50 +559,58 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     const defaultSections = [
       { id: 'hero', type: 'hero', visible: true, title_ne: 'हाम्रा उत्पादनहरू', title_en: 'Our Products' },
       { id: 'featured_products', type: 'featured_products', visible: true, title_ne: 'विशेष उत्पादनहरू', title_en: 'Featured Products' },
-      { id: 'about', type: 'about', visible: true, title_ne: 'सहकारी परिचय', title_en: 'About Us' },
+      { id: 'about', type: 'about', visible: true, title_ne: 'हाम्रो परिचय', title_en: 'About Us' },
       { id: 'notice', type: 'notice', visible: true, title_ne: 'सूचना', title_en: 'Notices' },
     ];
 
+    const muniWard = cleanMunicipality
+      ? cleanWardNumber
+        ? `${cleanMunicipality}-${cleanWardNumber}`
+        : cleanMunicipality
+      : '';
+    const storeAddressText = [muniWard, cleanDistrict].filter(Boolean).join(', ');
+    const pickupAddressText = [cleanToleAddress, muniWard, cleanDistrict].filter(Boolean).join(', ');
+
     await sb.from('stores').insert({
       cooperative_id: coopId,
-      store_name_ne: String(requestedStoreName).trim(),
-      store_name_en: String(requestedStoreName).trim(),
+      store_name_ne: resolvedNames.requestedStoreName || resolvedNames.nameNe,
+      store_name_en: resolvedNames.nameEn,
       logo_url: savedLogoUrl || '/images/hero-nepal-cooperative.jpg',
       banner_url: '/images/hero-nepal-cooperative.jpg',
       contact_phone: normalizedPhone,
       contact_email: cleanEmail,
-      address_text: `${municipality}-${wardNumber}, ${district}`,
+      address_text: storeAddressText,
       sections_json: defaultSections,
       is_published: false,
     });
 
     await sb.from('delivery_configs').insert({
       cooperative_id: coopId,
-      delivery_areas_json: [district, 'काठमाडौँ उपत्यका'],
+      delivery_areas_json: cleanDistrict ? [cleanDistrict, 'काठमाडौँ उपत्यका'] : ['काठमाडौँ उपत्यका'],
       default_fee_npr: 120,
       free_delivery_threshold_npr: 2500,
       minimum_order_npr: 300,
       pickup_enabled: true,
-      pickup_address_ne: `${toleAddress}, ${municipality}-${wardNumber}, ${district}`,
+      pickup_address_ne: pickupAddressText,
     });
 
-    const cleanCoopNameNe = String(nameNe).trim();
-    const cleanCoopNameEn = String(nameEn).trim();
-    const cleanDistrict = String(district).trim();
+    const cleanCoopNameNe = resolvedNames.nameNe;
+    const cleanCoopNameEn = resolvedNames.nameEn;
+    const districtSuffix = cleanDistrict ? ` (${cleanDistrict})` : '';
     await notifySuperAdmins({
       type: initialStatus === 'pending_review' ? 'coop_pending_review' : 'coop_registered',
       titleNe:
         initialStatus === 'pending_review'
-          ? 'नयाँ सहकारी स्वीकृति अनुरोध'
-          : 'नयाँ सहकारी दर्ता (OTP बाँकी)',
+          ? 'नयाँ संस्था स्वीकृति अनुरोध'
+          : 'नयाँ संस्था दर्ता (OTP बाँकी)',
       titleEn:
         initialStatus === 'pending_review'
-          ? 'New Cooperative Approval Request'
-          : 'New Cooperative Registered (OTP Pending)',
-      bodyNe: `${cleanCoopNameNe} (${cleanDistrict}) दर्ता भएको छ${initialStatus === 'pending_review' ? ' र समीक्षाको लागि प्रतीक्षारत छ।' : ' (मोबाइल OTP प्रतीक्षारत)।'}`,
-      bodyEn: `${cleanCoopNameEn} (${cleanDistrict}) registered (${initialStatus}).`,
+          ? 'New Organization Approval Request'
+          : 'New Organization Registered (OTP Pending)',
+      bodyNe: `${cleanCoopNameNe}${districtSuffix} दर्ता भएको छ${initialStatus === 'pending_review' ? ' र समीक्षाको लागि प्रतीक्षारत छ।' : ' (मोबाइल OTP प्रतीक्षारत)।'}`,
+      bodyEn: `${cleanCoopNameEn}${districtSuffix} registered (${initialStatus}).`,
       actionUrl: '/super-admin?tab=cooperatives',
-      smsText: `Sahakari Bazar Alert: New Coop ${cleanCoopNameEn} (${normalizedPhone}) registered.`,
+      smsText: `National Common Marketplace Alert: New Organization ${cleanCoopNameEn} (${normalizedPhone}) registered.`,
       smsPurpose: 'admin_alert_coop_registered',
       cooperativeId: coopId,
     });
@@ -437,7 +622,12 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       action: isUpgradingBuyer ? 'buyer_upgraded_to_cooperative' : 'cooperative_registered',
       entityType: 'cooperative',
       entityId: coopId,
-      metadata: { status: initialStatus, registrationNumber: cleanRegNo, upgradedFromBuyer: isUpgradingBuyer },
+      metadata: {
+        status: initialStatus,
+        registrationNumber: cleanRegNo,
+        upgradedFromBuyer: isUpgradingBuyer,
+        onboardingFlow: 'name_phone_otp',
+      },
       ipAddress: req.ip,
     });
 

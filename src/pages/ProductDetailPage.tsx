@@ -3,24 +3,46 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChefHat,
+  Globe,
   Heart,
+  Loader2,
   MapPin,
+  MessageSquare,
   Minus,
   PackageCheck,
+  Phone,
   Plus,
+  Quote,
+  Scale,
+  Send,
+  Share2,
   ShieldAlert,
   ShoppingBag,
+  Sparkles,
   Store,
   Truck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
-import { labelFor, STATUS_LABELS, t } from '../lib/i18n';
+import { COOP_TYPES, labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductAiDetails, type ProductRecord } from '../components/ProductCard';
+import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
+
+function safeUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 interface ProductDetailResponse {
   product: ProductRecord & {
@@ -53,11 +75,19 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   const [error, setError] = useState('');
   const [savedInWishlist, setSavedInWishlist] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [qaQuestion, setQaQuestion] = useState('');
+  const [qaAnswer, setQaAnswer] = useState('');
+  const [qaError, setQaError] = useState('');
+  const [qaLoading, setQaLoading] = useState(false);
+  const [b2bModalMode, setB2bModalMode] = useState<B2BActionMode | null>(null);
 
   useEffect(() => {
     setError('');
     setQty(1);
     setData(null);
+    setQaQuestion('');
+    setQaAnswer('');
+    setQaError('');
     apiFetch<ProductDetailResponse>(`/api/public/products/${slug}`).then((res) => {
       if (res.ok) {
         setData(res.data);
@@ -85,7 +115,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     const p = data.product;
     const seoTitle =
       (lang === 'ne' ? p.seo_title_ne : p.seo_title_en) ||
-      `${lang === 'ne' ? p.name_ne : p.name_en} | सहकारी बजार`;
+      `${lang === 'ne' ? p.name_ne : p.name_en} | ${lang === 'ne' ? 'राष्ट्रिय साझा बजार' : 'National Common Marketplace'}`;
     const seoDesc =
       (lang === 'ne' ? p.seo_meta_description_ne : p.seo_meta_description_en) ||
       (lang === 'ne' ? p.short_description_ne || p.description_ne : p.short_description_en || p.description_en) ||
@@ -98,7 +128,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-lg font-semibold text-[#0F172A]">{error}</p>
+        <p className="text-lg font-semibold text-[#0C2A1E]">{error}</p>
         <div className="flex justify-center gap-3">
           <Button variant="outline" onClick={() => window.history.back()}>
             {lang === 'ne' ? 'पछाडि फर्कनुहोस्' : 'Go Back'}
@@ -112,7 +142,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   }
 
   if (!data) {
-    return <div className="max-w-7xl mx-auto px-4 py-12 h-96 bg-[#F3F1EC] rounded-xl animate-pulse" />;
+    return <div className="max-w-7xl mx-auto px-4 py-12 h-96 bg-[#E8EFEA] rounded-xl animate-pulse" />;
   }
 
   const { product, images, deliveryConfig, related } = data;
@@ -197,6 +227,48 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     );
   };
 
+  const handleShareWhatsApp = async () => {
+    const url = window.location.href;
+    const storeLabel = lang === 'ne' ? product.store_name_ne : product.store_name_en;
+    const text =
+      lang === 'ne'
+        ? `${title} — ${formatNPR(effectivePrice, 'ne')} (${storeLabel})\nराष्ट्रिय साझा बजारमा हेर्नुहोस्:\n${url}`
+        : `${title} — ${formatNPR(effectivePrice, 'en')} (${storeLabel})\nView on National Common Marketplace:\n${url}`;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    try {
+      await navigator.clipboard?.writeText(text);
+      toast.success(lang === 'ne' ? 'लिंक र सन्देश कपी गरियो — WhatsApp खुल्दैछ।' : 'Promo message copied.');
+    } catch {
+      // Ignore clipboard failure
+    }
+    const a = document.createElement('a');
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+  };
+
+  const handleAskProduct = async (questionText?: string) => {
+    const q = (questionText ?? qaQuestion).trim();
+    if (q.length < 3) {
+      setQaError(lang === 'ne' ? 'कृपया कम्तीमा ३ अक्षरको प्रश्न लेख्नुहोस्।' : 'Please enter at least 3 characters.');
+      return;
+    }
+    if (questionText) setQaQuestion(q);
+    setQaLoading(true);
+    setQaError('');
+    const res = await apiFetch<{ answer: string }>(`/api/public/products/${encodeURIComponent(slug)}/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question: q, language: lang }),
+    });
+    setQaLoading(false);
+    if (!res.ok) {
+      setQaError(res.error || (lang === 'ne' ? 'उत्तर तयार गर्न सकिएन।' : 'Unable to answer right now.'));
+      return;
+    }
+    setQaAnswer(res.data.answer || '');
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12">
       {/* Back + Breadcrumbs */}
@@ -204,30 +276,30 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 text-sm text-[#57534E] hover:text-[#0F172A] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm text-[#284035] hover:text-[#0C2A1E] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{lang === 'ne' ? 'पछाडि फर्कनुहोस्' : 'Back'}</span>
         </button>
 
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#78716C]">
-          <button type="button" onClick={() => navigate('/')} className="hover:text-[#0F172A] cursor-pointer">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#496257]">
+          <button type="button" onClick={() => navigate('/')} className="hover:text-[#0C2A1E] cursor-pointer">
             {lang === 'ne' ? 'गृहपृष्ठ' : 'Home'}
           </button>
           <span>/</span>
-          <button type="button" onClick={() => navigate('/marketplace')} className="hover:text-[#0F172A] cursor-pointer">
+          <button type="button" onClick={() => navigate('/marketplace')} className="hover:text-[#0C2A1E] cursor-pointer">
             {t('navMarketplace', lang)}
           </button>
           <span>/</span>
           <button
             type="button"
             onClick={() => navigate(`/store/${product.cooperative_slug}`)}
-            className="hover:text-[#B91C1C] cursor-pointer truncate max-w-[160px]"
+            className="hover:text-[#0F6B46] cursor-pointer truncate max-w-[160px]"
           >
             {lang === 'ne' ? product.store_name_ne : product.store_name_en}
           </button>
           <span>/</span>
-          <span className="text-[#0F172A] font-medium truncate max-w-[180px]">{title}</span>
+          <span className="text-[#0C2A1E] font-medium truncate max-w-[180px]">{title}</span>
         </nav>
       </div>
 
@@ -235,7 +307,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Gallery Left */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="aspect-[4/3] rounded-xl overflow-hidden border border-[#E5E2DC] bg-white">
+          <div className="aspect-[4/3] rounded-xl overflow-hidden border border-[#D2DFD7] bg-white">
             <SafeImage
               src={activeImage}
               alt={title}
@@ -253,7 +325,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                   type="button"
                   onClick={() => setActiveImage(img.image_url)}
                   className={`w-20 h-16 rounded-lg overflow-hidden border shrink-0 cursor-pointer ${
-                    activeImage === img.image_url ? 'border-[#B91C1C] ring-1 ring-[#B91C1C]' : 'border-[#E5E2DC]'
+                    activeImage === img.image_url ? 'border-[#0F6B46] ring-1 ring-[#0F6B46]' : 'border-[#D2DFD7]'
                   }`}
                 >
                   <SafeImage
@@ -271,18 +343,26 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         </div>
 
         {/* Sticky Purchase Module Right */}
-        <div className="lg:col-span-5 bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-5 lg:sticky lg:top-24">
+        <div className="lg:col-span-5 bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-5 lg:sticky lg:top-24">
           <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => navigate(`/store/${product.cooperative_slug}`)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
-            >
-              <Store className="w-3.5 h-3.5" />
-              <span>{lang === 'ne' ? product.store_name_ne : product.store_name_en}</span>
-            </button>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">{title}</h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716C] font-mono">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <button
+                type="button"
+                onClick={() => navigate(`/store/${product.cooperative_slug}`)}
+                className="inline-flex items-center gap-1.5 font-medium text-[#0F6B46] hover:underline cursor-pointer"
+              >
+                <Store className="w-3.5 h-3.5" />
+                <span>{lang === 'ne' ? product.store_name_ne : product.store_name_en}</span>
+              </button>
+              {product.cooperative_type && (
+                <>
+                  <span className="text-[#496257]">·</span>
+                  <span className="text-[#284035]">{labelFor(COOP_TYPES, product.cooperative_type, lang)}</span>
+                </>
+              )}
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">{title}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#496257] font-mono">
               <span>SKU: {product.sku}</span>
               {product.origin_district && (
                 <>
@@ -301,38 +381,68 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-[#E5E2DC] flex items-baseline gap-3 tabular-nums">
-            <span className="text-2xl font-bold text-[#0F172A]">{formatNPR(effectivePrice, lang)}</span>
+          <div className="pt-3 border-t border-[#D2DFD7] flex items-baseline gap-3 tabular-nums">
+            <span className="text-2xl font-bold text-[#0C2A1E]">{formatNPR(effectivePrice, lang)}</span>
             {hasDiscount && (
-              <span className="text-sm text-[#78716C] line-through">{formatNPR(product.price_npr, lang)}</span>
+              <span className="text-sm text-[#496257] line-through">{formatNPR(product.price_npr, lang)}</span>
             )}
-            <span className="text-xs text-[#57534E]">/ {lang === 'ne' ? product.unit_label_ne : product.unit_label_en}</span>
+            <span className="text-xs text-[#284035]">/ {lang === 'ne' ? product.unit_label_ne : product.unit_label_en}</span>
           </div>
 
           {shortDesc ? (
-            <p className="text-sm font-medium text-[#0F172A] leading-relaxed">{shortDesc}</p>
+            <p className="text-sm font-medium text-[#0C2A1E] leading-relaxed">{shortDesc}</p>
           ) : null}
 
-          <p className="text-sm text-[#57534E] leading-relaxed whitespace-pre-line">{fullDesc}</p>
+          <p className="text-sm text-[#284035] leading-relaxed whitespace-pre-line">{fullDesc}</p>
 
-          <div className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC]">
-            <span className={canBuy ? 'text-[#15803D] font-medium' : 'text-[#DC2626] font-medium'}>
+          <div className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+            <span className={canBuy ? 'text-[#0F6B46] font-medium' : 'text-[#DC2626] font-medium'}>
               {labelFor(STATUS_LABELS, canBuy ? avail : avail === 'discontinued' ? 'discontinued' : 'out_of_stock', lang)}
             </span>
-            <span className="tabular-nums text-[#57534E]">
+            <span className="tabular-nums text-[#284035]">
               {lang === 'ne'
                 ? `मौज्दात: ${toNepaliDigits(product.stock_quantity)}`
                 : `Available: ${product.stock_quantity}`}
             </span>
           </div>
 
+          {(product.min_order_qty || product.supply_capacity || product.production_location || product.listing_type === 'service') && (
+            <div className="grid grid-cols-2 gap-2 text-xs bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
+              <div>
+                <span className="text-[#496257] block">{lang === 'ne' ? 'सूची प्रकार' : 'Listing Type'}</span>
+                <span className="font-medium text-[#0C2A1E]">
+                  {product.listing_type === 'service' ? (lang === 'ne' ? 'सेवा' : 'Service') : lang === 'ne' ? 'उत्पादन' : 'Product'}
+                </span>
+              </div>
+              <div className="tabular-nums">
+                <span className="text-[#496257] block">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty'}</span>
+                <span className="font-medium text-[#0C2A1E]">
+                  {lang === 'ne' ? toNepaliDigits(product.min_order_qty || 1) : product.min_order_qty || 1}{' '}
+                  {lang === 'ne' ? product.unit_label_ne : product.unit_label_en}
+                </span>
+              </div>
+              {product.supply_capacity && (
+                <div>
+                  <span className="text-[#496257] block">{lang === 'ne' ? 'आपूर्ति क्षमता' : 'Supply Capacity'}</span>
+                  <span className="font-medium text-[#0C2A1E]">{product.supply_capacity}</span>
+                </div>
+              )}
+              {product.production_location && (
+                <div>
+                  <span className="text-[#496257] block">{lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}</span>
+                  <span className="font-medium text-[#0C2A1E]">{product.production_location}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center border border-[#E5E2DC] rounded-lg h-11">
+            <div className="inline-flex items-center border border-[#D2DFD7] rounded-lg h-11">
               <button
                 type="button"
                 disabled={!canBuy || qty <= 1}
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="w-10 h-full inline-flex items-center justify-center hover:bg-[#F3F1EC] disabled:opacity-40 cursor-pointer"
+                className="w-10 h-full inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 cursor-pointer"
                 aria-label="Decrease quantity"
               >
                 <Minus className="w-4 h-4" />
@@ -344,7 +454,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 type="button"
                 disabled={!canBuy || qty >= product.stock_quantity}
                 onClick={() => setQty((q) => Math.min(product.stock_quantity, q + 1))}
-                className="w-10 h-full inline-flex items-center justify-center hover:bg-[#F3F1EC] disabled:opacity-40 cursor-pointer"
+                className="w-10 h-full inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 cursor-pointer"
                 aria-label="Increase quantity"
               >
                 <Plus className="w-4 h-4" />
@@ -367,11 +477,79 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             >
               <Heart className={`w-4 h-4 ${savedInWishlist ? 'fill-[#B91C1C]' : ''}`} />
             </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={handleShareWhatsApp}
+              aria-label={lang === 'ne' ? 'WhatsApp मा सेयर गर्नुहोस्' : 'Share on WhatsApp'}
+              title={lang === 'ne' ? 'WhatsApp / लिंक सेयर' : 'Share on WhatsApp'}
+            >
+              <Share2 className="w-4 h-4 text-[#0F6B46]" />
+            </Button>
           </div>
 
+          {product.b2b_enabled !== false && (
+            <div className="pt-3 border-t border-[#D2DFD7] space-y-2">
+              <p className="text-xs font-semibold text-[#0C2A1E]">
+                {lang === 'ne' ? 'थोक व्यापार तथा प्रत्यक्ष वार्ता (B2B)' : 'Wholesale, Quotation & Direct Negotiation'}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setB2bModalMode('quotation')}>
+                  <Quote className="w-3.5 h-3.5" />
+                  {lang === 'ne' ? 'कोटेशन माग्नुहोस्' : 'Request Quote'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setB2bModalMode('bulk_order')}>
+                  <PackageCheck className="w-3.5 h-3.5" />
+                  {lang === 'ne' ? 'थोक अर्डर' : 'Bulk Order'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setB2bModalMode('negotiation')}>
+                  <Scale className="w-3.5 h-3.5" />
+                  {lang === 'ne' ? 'मूल्य मोलमोलाइ' : 'Negotiate Price'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setB2bModalMode('chat')}>
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  {lang === 'ne' ? '१:१ च्याट' : '1:1 Chat'}
+                </Button>
+              </div>
+              {(product.cooperative_phone || product.cooperative_whatsapp || product.cooperative_website) && (
+                <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#284035]">
+                  {product.cooperative_phone && (
+                    <a href={`tel:${product.cooperative_phone}`} className="inline-flex items-center gap-1 hover:text-[#0C2A1E]">
+                      <Phone className="w-3 h-3" />
+                      {product.cooperative_phone}
+                    </a>
+                  )}
+                  {product.cooperative_whatsapp && (
+                    <a
+                      href={`https://wa.me/${product.cooperative_whatsapp.replace(/[^\d]/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#0F6B46] hover:underline"
+                    >
+                      WhatsApp
+                    </a>
+                  )}
+                  {safeUrl(product.cooperative_website) && (
+                    <a
+                      href={safeUrl(product.cooperative_website)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#0C2A1E] hover:underline"
+                    >
+                      <Globe className="w-3 h-3" />
+                      {lang === 'ne' ? 'वेबसाइट' : 'Website'}
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {deliveryConfig && (
-            <div className="pt-4 border-t border-[#E5E2DC] space-y-1.5 text-xs text-[#57534E]">
-              <p className="font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
+            <div className="pt-4 border-t border-[#D2DFD7] space-y-1.5 text-xs text-[#284035]">
+              <p className="font-semibold text-[#0C2A1E] inline-flex items-center gap-1.5">
                 <Truck className="w-4 h-4" />
                 {lang === 'ne' ? 'डेलिभरी तथा भुक्तानी' : 'Delivery & Payment'}
               </p>
@@ -394,12 +572,12 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       {hasRichDetails && (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {details.highlights && details.highlights.length > 0 && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-3">
-              <h2 className="font-semibold text-base text-[#0F172A] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-3">
+              <h2 className="font-semibold text-base text-[#0C2A1E] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#0F6B46]" />
                 {lang === 'ne' ? 'मुख्य विशेषताहरू' : 'Key Highlights'}
               </h2>
-              <ul className="space-y-2 text-sm text-[#57534E] list-disc pl-5">
+              <ul className="space-y-2 text-sm text-[#284035] list-disc pl-5">
                 {details.highlights.map((h, i) => (
                   <li key={i}>{h}</li>
                 ))}
@@ -408,11 +586,11 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
 
           {details.uses_and_benefits && details.uses_and_benefits.length > 0 && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-3">
-              <h2 className="font-semibold text-base text-[#0F172A]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-3">
+              <h2 className="font-semibold text-base text-[#0C2A1E]">
                 {lang === 'ne' ? 'प्रयोग र फाइदाहरू' : 'Uses & Practical Benefits'}
               </h2>
-              <ul className="space-y-2 text-sm text-[#57534E] list-disc pl-5">
+              <ul className="space-y-2 text-sm text-[#284035] list-disc pl-5">
                 {details.uses_and_benefits.map((u, i) => (
                   <li key={i}>{u}</li>
                 ))}
@@ -421,15 +599,15 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
 
           {details.known_specifications && details.known_specifications.length > 0 && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-3">
-              <h2 className="font-semibold text-base text-[#0F172A]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-3">
+              <h2 className="font-semibold text-base text-[#0C2A1E]">
                 {lang === 'ne' ? 'उत्पादन विवरण (Specifications)' : 'Product Specifications'}
               </h2>
-              <dl className="divide-y divide-[#F3F1EC] text-sm">
+              <dl className="divide-y divide-[#E8EFEA] text-sm">
                 {details.known_specifications.map((s, i) => (
                   <div key={i} className="py-2 flex justify-between gap-4">
-                    <dt className="text-[#57534E]">{s.label}</dt>
-                    <dd className="font-medium text-[#0F172A] text-right">{s.value}</dd>
+                    <dt className="text-[#284035]">{s.label}</dt>
+                    <dd className="font-medium text-[#0C2A1E] text-right">{s.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -437,13 +615,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
 
           {details.ingredients_or_materials && details.ingredients_or_materials.length > 0 && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-3">
-              <h2 className="font-semibold text-base text-[#0F172A]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-3">
+              <h2 className="font-semibold text-base text-[#0C2A1E]">
                 {lang === 'ne' ? 'कच्चा पदार्थ / सामग्री' : 'Ingredients / Raw Materials'}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {details.ingredients_or_materials.map((ing, i) => (
-                  <span key={i} className="text-xs px-3 py-1 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC] text-[#0F172A]">
+                  <span key={i} className="text-xs px-3 py-1 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] text-[#0C2A1E]">
                     {ing}
                   </span>
                 ))}
@@ -452,39 +630,39 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
 
           {(details.preparation_or_usage || details.storage_instructions || details.handling_instructions || details.packaging_suggestions) && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-3 lg:col-span-2">
-              <h2 className="font-semibold text-base text-[#0F172A] flex items-center gap-2">
-                <PackageCheck className="w-4 h-4 text-[#B91C1C]" />
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-3 lg:col-span-2">
+              <h2 className="font-semibold text-base text-[#0C2A1E] flex items-center gap-2">
+                <PackageCheck className="w-4 h-4 text-[#0F6B46]" />
                 {lang === 'ne' ? 'प्रयोग, भण्डारण तथा ह्यान्डलिङ जानकारी' : 'Usage, Storage & Handling Guidance'}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-[#57534E]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-[#284035]">
                 {details.preparation_or_usage && (
-                  <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC]">
-                    <p className="text-xs font-semibold text-[#0F172A] mb-1">
+                  <div className="p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+                    <p className="text-xs font-semibold text-[#0C2A1E] mb-1">
                       {lang === 'ne' ? 'तयारी र प्रयोग विधि' : 'Preparation & Usage'}
                     </p>
                     <p>{details.preparation_or_usage}</p>
                   </div>
                 )}
                 {details.storage_instructions && (
-                  <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC]">
-                    <p className="text-xs font-semibold text-[#0F172A] mb-1">
+                  <div className="p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+                    <p className="text-xs font-semibold text-[#0C2A1E] mb-1">
                       {lang === 'ne' ? 'भण्डारण र संरक्षण' : 'Storage & Preservation'}
                     </p>
                     <p>{details.storage_instructions}</p>
                   </div>
                 )}
                 {details.handling_instructions && (
-                  <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC]">
-                    <p className="text-xs font-semibold text-[#0F172A] mb-1">
+                  <div className="p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+                    <p className="text-xs font-semibold text-[#0C2A1E] mb-1">
                       {lang === 'ne' ? 'ढुवानी तथा ह्यान्डलिङ' : 'Handling Instructions'}
                     </p>
                     <p>{details.handling_instructions}</p>
                   </div>
                 )}
                 {details.packaging_suggestions && (
-                  <div className="p-3 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC]">
-                    <p className="text-xs font-semibold text-[#0F172A] mb-1">
+                  <div className="p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
+                    <p className="text-xs font-semibold text-[#0C2A1E] mb-1">
                       {lang === 'ne' ? 'प्याकेजिङ जानकारी' : 'Packaging & Presentation'}
                     </p>
                     <p>{details.packaging_suggestions}</p>
@@ -504,23 +682,23 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
 
           {details.recipe_suggestions && details.recipe_suggestions.length > 0 && (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4 lg:col-span-2">
-              <h2 className="font-semibold text-base text-[#0F172A] flex items-center gap-2">
-                <ChefHat className="w-4 h-4 text-[#B91C1C]" />
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 lg:col-span-2">
+              <h2 className="font-semibold text-base text-[#0C2A1E] flex items-center gap-2">
+                <ChefHat className="w-4 h-4 text-[#0F6B46]" />
                 {lang === 'ne' ? 'परम्परागत परिकार / रेसिपी सुझाव' : 'Suggested Recipes'}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {details.recipe_suggestions.map((rec, i) => (
-                  <div key={i} className="p-4 rounded-lg bg-[#FAF9F6] border border-[#E5E2DC] space-y-2 text-xs">
-                    <h3 className="font-semibold text-sm text-[#0F172A]">{rec.title}</h3>
+                  <div key={i} className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-2 text-xs">
+                    <h3 className="font-semibold text-sm text-[#0C2A1E]">{rec.title}</h3>
                     {rec.ingredients.length > 0 && (
-                      <p className="text-[#57534E]">
-                        <strong className="text-[#0F172A]">{lang === 'ne' ? 'सामग्री: ' : 'Ingredients: '}</strong>
+                      <p className="text-[#284035]">
+                        <strong className="text-[#0C2A1E]">{lang === 'ne' ? 'सामग्री: ' : 'Ingredients: '}</strong>
                         {rec.ingredients.join(', ')}
                       </p>
                     )}
                     {rec.steps.length > 0 && (
-                      <ol className="list-decimal pl-4 space-y-1 text-[#57534E]">
+                      <ol className="list-decimal pl-4 space-y-1 text-[#284035]">
                         {rec.steps.map((st, si) => (
                           <li key={si}>{st}</li>
                         ))}
@@ -534,10 +712,84 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         </section>
       )}
 
+      {/* Grounded Product AI Q&A */}
+      <section className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-[#0F6B46]" />
+            <h2 className="font-semibold text-base text-[#0C2A1E]">
+              {lang === 'ne' ? 'उत्पादन बारे सोध्नुहोस् (AI सहायक)' : 'Ask About This Product (AI Q&A)'}
+            </h2>
+          </div>
+          <span className="text-xs text-[#496257] inline-flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-[#0F6B46]" />
+            {lang === 'ne' ? 'उपलब्ध प्रमाणित विवरणमा आधारित' : 'Grounded in verified listing details'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(lang === 'ne'
+            ? [
+                'यो कसरी प्रयोग र भण्डारण गर्ने?',
+                'डेलिभरी शुल्क र क्षेत्र कस्तो छ?',
+                'यसमा के के सामग्री वा विशेषता छन्?',
+              ]
+            : [
+                'How should I use and store this?',
+                'What are the delivery fee and areas?',
+                'What ingredients or materials does it have?',
+              ]
+          ).map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              disabled={qaLoading}
+              onClick={() => handleAskProduct(preset)}
+              className="text-xs px-3 py-1.5 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] text-[#0C2A1E] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAskProduct();
+          }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <input
+            type="text"
+            value={qaQuestion}
+            onChange={(e) => setQaQuestion(e.target.value)}
+            maxLength={280}
+            placeholder={
+              lang === 'ne'
+                ? 'तौल, प्रयोग, डेलिभरी वा भण्डारण सम्बन्धी प्रश्न लेख्नुहोस्...'
+                : 'Ask about usage, storage, weight, or delivery...'
+            }
+            className="flex-1 h-10 px-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] text-sm text-[#0C2A1E] focus:outline-none focus:bg-white focus:border-[#0C2A1E]"
+          />
+          <Button type="submit" disabled={qaLoading || qaQuestion.trim().length < 3}>
+            {qaLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {lang === 'ne' ? 'उत्तर हेर्नुहोस्' : 'Ask AI'}
+          </Button>
+        </form>
+
+        {qaError && <p className="text-xs text-[#B91C1C]">{qaError}</p>}
+
+        {qaAnswer && (
+          <div className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] text-sm text-[#0C2A1E] leading-relaxed whitespace-pre-line">
+            {qaAnswer}
+          </div>
+        )}
+      </section>
+
       {related.length > 0 && (
         <section className="space-y-5">
-          <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-            {lang === 'ne' ? 'यसै सहकारीका अन्य उत्पादनहरू' : 'More from this Cooperative'}
+          <h2 className="font-display text-2xl font-bold text-[#0C2A1E]">
+            {lang === 'ne' ? 'यसै संस्था / उत्पादकका अन्य वस्तु तथा सेवाहरू' : 'More from this Organization / Producer'}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {related.map((r) => (
@@ -546,6 +798,21 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           </div>
         </section>
       )}
+
+      <B2BQuickActionModal
+        open={Boolean(b2bModalMode)}
+        initialMode={b2bModalMode || 'quotation'}
+        cooperativeId={product.cooperative_id}
+        cooperativeNameNe={product.cooperative_name_ne}
+        cooperativeNameEn={product.cooperative_name_en}
+        productId={product.id}
+        productTitleNe={product.name_ne}
+        productTitleEn={product.name_en}
+        defaultUnitPriceNpr={effectivePrice}
+        defaultMoq={product.min_order_qty || 10}
+        defaultUnitLabel={lang === 'ne' ? product.unit_label_ne : product.unit_label_en}
+        onClose={() => setB2bModalMode(null)}
+      />
     </div>
   );
 }

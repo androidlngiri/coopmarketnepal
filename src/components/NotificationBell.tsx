@@ -153,15 +153,15 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
           compact ? 'h-8 w-8' : 'h-9 w-9'
         } ${
           open
-            ? 'border-[#0F172A] bg-[#F3F1EC] text-[#0F172A]'
-            : 'border-[#E5E2DC] bg-white text-[#0F172A] hover:bg-[#F3F1EC]'
+            ? 'border-[#0F6B46] bg-[#E8EFEA] text-[#0C2A1E]'
+            : 'border-[#D2DFD7] bg-white text-[#0C2A1E] hover:bg-[#E8EFEA]'
         }`}
       >
-        <Bell className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${hasUrgent ? 'text-[#B91C1C]' : ''}`} />
+        <Bell className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${hasUrgent ? 'text-[#DC2626]' : ''}`} />
         {totalCount > 0 && (
           <span
-            className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center tabular-nums leading-none ${
-              hasUrgent ? 'bg-[#B91C1C]' : 'bg-[#0F172A]'
+            className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold text-white flex items-center justify-center tabular-nums leading-none ${
+              hasUrgent ? 'bg-[#DC2626]' : 'bg-[#0F6B46]'
             }`}
           >
             {totalCount > 99
@@ -176,11 +176,11 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
       </button>
 
       {open && (
-        <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-11 z-50 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] flex flex-col bg-white border border-[#E5E2DC] rounded-xl shadow-lg overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E5E2DC] bg-[#FAF9F6] flex items-center justify-between gap-2">
+        <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-11 z-50 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] flex flex-col bg-white border border-[#D2DFD7] rounded-xl shadow-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-[#B91C1C] shrink-0" />
-              <span className="text-xs font-bold text-[#0F172A] truncate">
+              <Sparkles className="w-4 h-4 text-[#0F6B46] shrink-0" />
+              <span className="text-xs font-bold text-[#0C2A1E] truncate">
                 {lang === 'ne' ? 'स्मार्ट अलर्ट र सूचनाहरू' : 'Smart Alerts & Notifications'}
               </span>
             </div>
@@ -188,7 +188,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B91C1C] hover:underline cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F6B46] hover:underline cursor-pointer shrink-0"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>{lang === 'ne' ? 'सबै पढिएको' : 'Mark all read'}</span>
@@ -196,17 +196,17 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
             )}
           </div>
 
-          <div className="overflow-y-auto divide-y divide-[#F3F1EC]">
+          <div className="overflow-y-auto divide-y divide-[#E8EFEA]">
             {loading && data.smartAlerts.length === 0 && data.notifications.length === 0 && (
-              <div className="p-6 text-center text-xs text-[#78716C]">
+              <div className="p-6 text-center text-xs text-[#496257]">
                 {lang === 'ne' ? 'सूचना लोड हुँदैछ...' : 'Loading notifications...'}
               </div>
             )}
 
             {/* Early Catch Smart Alerts */}
             {data.smartAlerts.length > 0 && (
-              <div className="p-3 bg-[#FAF9F6]/70 space-y-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#78716C] px-1">
+              <div className="p-3 bg-[#F4F7F5]/70 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#496257] px-1">
                   {lang === 'ne' ? 'तत्काल ध्यान दिनुपर्ने (Early Catch)' : 'Early Catch Action Alerts'}
                 </p>
                 {data.smartAlerts.map((alert) => {
@@ -215,15 +215,15 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                       ? 'border-red-200 bg-red-50/70 text-red-950'
                       : alert.severity === 'warning'
                       ? 'border-amber-200 bg-amber-50/80 text-amber-950'
-                      : 'border-emerald-200 bg-emerald-50/70 text-emerald-950';
+                      : 'border-[#C6DAEE] bg-[#EBF2FA] text-[#153A66]';
                   const IconComp =
                     alert.severity === 'urgent' || alert.severity === 'warning' ? AlertTriangle : Info;
                   const iconColor =
                     alert.severity === 'urgent'
-                      ? 'text-[#B91C1C]'
+                      ? 'text-[#DC2626]'
                       : alert.severity === 'warning'
                       ? 'text-amber-700'
-                      : 'text-[#15803D]';
+                      : 'text-[#1D4E89]';
                   return (
                     <button
                       key={alert.id}
@@ -237,7 +237,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                           <p className="text-xs font-semibold leading-snug">
                             {lang === 'ne' ? alert.title_ne : alert.title_en}
                           </p>
-                          <p className="text-[11px] opacity-80 leading-snug mt-0.5">
+                          <p className="text-xs opacity-80 leading-snug mt-0.5">
                             {lang === 'ne' ? alert.body_ne : alert.body_en}
                           </p>
                         </div>
@@ -253,7 +253,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
             {data.notifications.length === 0 ? (
               data.smartAlerts.length === 0 &&
               !loading && (
-                <div className="p-8 text-center text-xs text-[#78716C] space-y-1">
+                <div className="p-8 text-center text-xs text-[#496257] space-y-1">
                   <Bell className="w-6 h-6 mx-auto opacity-30" />
                   <p>{lang === 'ne' ? 'अहिले नयाँ सूचना छैन। सब ठीक छ!' : 'All caught up! No new notifications.'}</p>
                 </div>
@@ -264,25 +264,25 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                   key={n.id}
                   type="button"
                   onClick={() => handleClickNotification(n)}
-                  className={`w-full text-left px-4 py-3 hover:bg-[#FAF9F6] transition-colors flex items-start gap-2.5 cursor-pointer ${
-                    !n.is_read ? 'bg-[#B91C1C]/[0.03]' : ''
+                  className={`w-full text-left px-4 py-3 hover:bg-[#F4F7F5] transition-colors flex items-start gap-2.5 cursor-pointer ${
+                    !n.is_read ? 'bg-[#0F6B46]/[0.05]' : ''
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                      !n.is_read ? 'bg-[#B91C1C]' : 'bg-transparent'
+                      !n.is_read ? 'bg-[#0F6B46]' : 'bg-transparent'
                     }`}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-xs truncate ${!n.is_read ? 'font-semibold text-[#0F172A]' : 'font-medium text-[#44403C]'}`}>
+                      <p className={`text-xs truncate ${!n.is_read ? 'font-semibold text-[#0C2A1E]' : 'font-medium text-[#2C4339]'}`}>
                         {lang === 'ne' ? n.title_ne : n.title_en}
                       </p>
-                      <span className="text-[10px] text-[#78716C] shrink-0">
+                      <span className="text-xs text-[#496257] shrink-0">
                         {formatDateBS(n.created_at, lang)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#57534E] leading-snug mt-0.5">
+                    <p className="text-xs text-[#284035] leading-snug mt-0.5">
                       {lang === 'ne' ? n.body_ne : n.body_en}
                     </p>
                   </div>

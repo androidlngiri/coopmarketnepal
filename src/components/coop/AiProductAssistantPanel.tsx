@@ -153,17 +153,17 @@ export function AiProductAssistantPanel({
   };
 
   return (
-    <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF9F6] p-4 space-y-3">
+    <div className="rounded-xl border border-[#B6C8BE] bg-[#F4F7F5] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#B91C1C]/10 text-[#B91C1C] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0F6B46]/10 text-[#0F6B46] flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">
+            <h3 className="text-sm font-bold text-[#0C2A1E]">
               {lang === 'ne' ? 'AI उत्पादन विवरण सहायक (Gemini)' : 'AI Product Assistant (Gemini)'}
             </h3>
-            <p className="text-[11px] text-[#57534E]">
+            <p className="text-xs text-[#284035]">
               {lang === 'ne'
                 ? 'उत्पादनको नाम मात्र राखेर विवरण, विशेषता, प्रयोग विधि, भण्डारण र SEO स्वतः भर्नुहोस्।'
                 : 'Enter product name to auto-draft descriptions, highlights, care instructions, and SEO.'}
@@ -176,7 +176,7 @@ export function AiProductAssistantPanel({
             className={`px-2.5 py-1 rounded-md border font-semibold tabular-nums ${
               quotaExhausted
                 ? 'bg-red-50 border-red-200 text-[#B91C1C]'
-                : 'bg-white border-[#E5E2DC] text-[#0F172A]'
+                : 'bg-white border-[#D2DFD7] text-[#0C2A1E]'
             }`}
           >
             {lang === 'ne'
@@ -194,12 +194,12 @@ export function AiProductAssistantPanel({
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-lg border border-[#E5E2DC] bg-white p-0.5 text-xs">
+        <div className="flex items-center rounded-lg border border-[#D2DFD7] bg-white p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setAiLang('ne')}
             className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-              aiLang === 'ne' ? 'bg-[#0F172A] text-white' : 'text-[#57534E]'
+              aiLang === 'ne' ? 'bg-[#0C2E22] text-white' : 'text-[#284035]'
             }`}
           >
             नेपाली (Default)
@@ -208,7 +208,7 @@ export function AiProductAssistantPanel({
             type="button"
             onClick={() => setAiLang('en')}
             className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-              aiLang === 'en' ? 'bg-[#0F172A] text-white' : 'text-[#57534E]'
+              aiLang === 'en' ? 'bg-[#0C2E22] text-white' : 'text-[#284035]'
             }`}
           >
             English
@@ -234,7 +234,7 @@ export function AiProductAssistantPanel({
         <button
           type="button"
           onClick={() => setShowAdvancedHints((v) => !v)}
-          className="text-xs text-[#57534E] hover:text-[#0F172A] underline cursor-pointer ml-1"
+          className="text-xs text-[#284035] hover:text-[#0C2A1E] underline cursor-pointer ml-1"
         >
           {showAdvancedHints
             ? lang === 'ne'
@@ -246,7 +246,7 @@ export function AiProductAssistantPanel({
         </button>
 
         {modelName && (
-          <span className="ml-auto text-[11px] font-mono text-[#78716C]">{modelName}</span>
+          <span className="ml-auto text-xs font-mono text-[#496257]">{modelName}</span>
         )}
       </div>
 
@@ -259,7 +259,7 @@ export function AiProductAssistantPanel({
             className="bg-white text-xs h-9"
           />
           <Textarea
-            placeholder={lang === 'ne' ? 'सहकारी वा उत्पादन सम्बन्धी अतिरिक्त नोट' : 'Additional cooperative or harvest notes'}
+            placeholder={lang === 'ne' ? 'संस्था वा उत्पादन सम्बन्धी अतिरिक्त नोट' : 'Additional organization or harvest notes'}
             value={existingNotes}
             onChange={(e) => setExistingNotes(e.target.value)}
             className="bg-white text-xs min-h-[38px]"
@@ -274,7 +274,7 @@ export function AiProductAssistantPanel({
             <p className="font-semibold">
               {lang === 'ne' ? 'AI कुञ्जी सर्भरमा सेट गरिएको छैन (म्यानुअल प्रविष्टि उपलब्ध छ)' : 'Gemini API Key Not Configured (Manual Entry Active)'}
             </p>
-            <p className="text-[11px] mt-0.5">
+            <p className="text-xs mt-0.5">
               {lang === 'ne'
                 ? 'तपाईं सामान्य रूपमा सबै उत्पादन र विस्तृत विवरण म्यानुअल रूपमा भरेर सुरक्षित वा प्रकाशित गर्न सक्नुहुन्छ।'
                 : 'You can fill and publish all product fields manually without interruption.'}
@@ -288,8 +288,8 @@ export function AiProductAssistantPanel({
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             {lang === 'ne'
-              ? `तपाईंको सहकारीको आजको (${quota?.dateKtm || 'नेपाल समय'}) ${toNepaliDigits(limit)} निःशुल्क AI उत्पादन सीमा पूरा भएको छ। इतिहासबाट पहिलेका नतिजा पुनः प्रयोग गर्न वा म्यानुअल रूपमा विवरण भर्न सक्नुहुन्छ।`
-              : `Your cooperative has reached today's free limit of ${limit} AI generations (Asia/Kathmandu). You may reuse previous results from History or continue manually.`}
+              ? `तपाईंको संस्थाको आजको (${quota?.dateKtm || 'नेपाल समय'}) ${toNepaliDigits(limit)} निःशुल्क AI उत्पादन सीमा पूरा भएको छ। इतिहासबाट पहिलेका नतिजा पुनः प्रयोग गर्न वा म्यानुअल रूपमा विवरण भर्न सक्नुहुन्छ।`
+              : `Your organization has reached today's free limit of ${limit} AI generations (Asia/Kathmandu). You may reuse previous results from History or continue manually.`}
           </span>
         </div>
       )}
@@ -306,10 +306,10 @@ export function AiProductAssistantPanel({
           <p className="font-semibold flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-amber-700" />
             {lang === 'ne'
-              ? 'प्रकाशित गर्नुअघि सहकारीले अनिवार्य जाँच र पुष्टि गर्नुपर्ने बुँदाहरू:'
-              : 'Cooperative Verification Checklist (Confirm before publishing):'}
+              ? 'प्रकाशित गर्नुअघि संस्थाले अनिवार्य जाँच र पुष्टि गर्नुपर्ने बुँदाहरू:'
+              : 'Seller Verification Checklist (Confirm before publishing):'}
           </p>
-          <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
+          <ul className="list-disc pl-5 space-y-0.5 text-xs">
             {needsConfirmation.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
@@ -318,9 +318,9 @@ export function AiProductAssistantPanel({
       )}
 
       {showHistory && history.length > 0 && (
-        <div className="bg-white border border-[#E5E2DC] rounded-lg p-3 space-y-2 max-h-56 overflow-y-auto">
-          <p className="text-xs font-semibold text-[#0F172A]">
-            {lang === 'ne' ? 'सहकारीको हालैका AI सिर्जना इतिहास' : 'Cooperative Recent AI Generations'}
+        <div className="bg-white border border-[#D2DFD7] rounded-lg p-3 space-y-2 max-h-56 overflow-y-auto">
+          <p className="text-xs font-semibold text-[#0C2A1E]">
+            {lang === 'ne' ? 'संस्थाको हालैका AI सिर्जना इतिहास' : 'Organization Recent AI Generations'}
           </p>
           {history.map((h) => {
             const payload = h.generated_payload_json;
@@ -330,13 +330,13 @@ export function AiProductAssistantPanel({
             return (
               <div
                 key={h.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#F3F1EC] last:border-b-0 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#E8EFEA] last:border-b-0 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-[#0F172A] truncate">
-                    {h.product_name_input} <span className="font-mono text-[10px] text-[#78716C]">({h.language})</span>
+                  <p className="font-medium text-[#0C2A1E] truncate">
+                    {h.product_name_input} <span className="font-mono text-xs text-[#496257]">({h.language})</span>
                   </p>
-                  <p className="text-[11px] text-[#57534E]">
+                  <p className="text-xs text-[#284035]">
                     {h.generation_date_ktm} · {h.status} {h.counts_toward_quota ? '· Quota Used' : '· Not Counted'}
                   </p>
                 </div>

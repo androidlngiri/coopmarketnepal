@@ -1,10 +1,17 @@
 import { GoogleGenAI, ThinkingLevel, Type, type Schema } from '@google/genai';
+import { ALL_ORG_TYPE_VALUES, isValidOrgType } from '../shared/organization-types.ts';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const FAST_GEMINI_MODEL = 'gemini-3.1-flash-lite';
 
 export function getGeminiModel(): string {
   const configured = process.env.GEMINI_MODEL?.trim();
   return configured && configured.length > 0 ? configured : DEFAULT_GEMINI_MODEL;
+}
+
+export function getFastGeminiModel(): string {
+  const configured = process.env.GEMINI_FAST_MODEL?.trim();
+  return configured && configured.length > 0 ? configured : FAST_GEMINI_MODEL;
 }
 
 function getThinkingLevelForModel(model: string): ThinkingLevel {
@@ -364,16 +371,31 @@ async function runStructuredGeminiPrompt<T>(params: {
   userPrompt: string;
   responseSchema: Schema;
   timeoutMs?: number;
+  modelOverride?: string;
+  inlineImage?: { mimeType: string; data: string };
 }): Promise<{ parsed: T; model: string; promptTokens: number | null; outputTokens: number | null }> {
-  const { ai, model } = createGeminiClient();
+  const { ai, model: defaultModel } = createGeminiClient();
+  const model = params.modelOverride || defaultModel;
   const timeoutMs = params.timeoutMs ?? 45_000;
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const contents = params.inlineImage
+    ? [
+        {
+          inlineData: {
+            mimeType: params.inlineImage.mimeType,
+            data: params.inlineImage.data,
+          },
+        },
+        params.userPrompt,
+      ]
+    : params.userPrompt;
 
   try {
     const response = await Promise.race([
       ai.models.generateContent({
         model,
-        contents: params.userPrompt,
+        contents,
         config: {
           systemInstruction: params.systemInstruction,
           responseMimeType: 'application/json',
@@ -438,7 +460,7 @@ export async function generateProductWithGemini(input: AiGenerateProductInput): 
     .map((c) => `- ${c.slug} (${c.name_ne} / ${c.name_en})`)
     .join('\n');
 
-  const systemInstruction = `You are a careful product merchandising specialist for "Sahakari Bazar Nepal" (सहकारी बजार), an e-commerce platform for community cooperatives across Nepal.
+  const systemInstruction = `You are a careful product and service merchandising specialist for "National Common Marketplace for Cooperatives, Producers, Farmers and Groups" (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार) across Nepal.
 
 STRICT ACCURACY & SAFETY RULES:
 1. NEVER invent, guess, or assume:
@@ -563,7 +585,7 @@ const coopPrefillSchema: Schema = {
     },
     cooperative_type: {
       type: Type.STRING,
-      description: 'One of: agriculture, dairy, multipurpose, handicraft, consumer, savings_credit_producer, other.',
+      description: `One of: ${ALL_ORG_TYPE_VALUES.join(', ')}.`,
     },
     pan_vat_number: {
       type: Type.STRING,
@@ -686,7 +708,7 @@ Return ONLY a single valid JSON object (no markdown commentary) with these exact
   "registration_authority": "Registration authority in Nepali (from web if found, else appropriate Nepali authority e.g. स्थानीय तह सहकारी शाखा / डिभिजन सहकारी कार्यालय)",
   "registration_date_ad": "YYYY-MM-DD AD ONLY if explicitly found online or in hint, else empty string",
   "registration_date_bs": "YYYY-MM-DD BS ASCII digits ONLY if explicitly found online or in hint, else empty string",
-  "cooperative_type": "ONE OF: agriculture, dairy, multipurpose, handicraft, consumer, savings_credit_producer, other",
+  "cooperative_type": "ONE OF: ${ALL_ORG_TYPE_VALUES.join(', ')}",
   "pan_vat_number": "PAN/VAT ONLY if explicitly found online or in hint, else empty string",
   "province": "Exact Nepali province key from the province list below",
   "district": "Exact Nepali district name from that province in the list below",
@@ -696,7 +718,7 @@ Return ONLY a single valid JSON object (no markdown commentary) with these exact
   "contact_email": "Official email ONLY if explicitly found online or in hint, else empty string",
   "contact_phone": "Official Nepal phone/mobile ONLY if explicitly found online or in hint, else empty string",
   "authorized_rep_name": "Chairperson/Manager name in Nepali ONLY if explicitly found online or in hint, else empty string",
-  "authorized_rep_designation": "Designation in Nepali e.g. अध्यक्ष or व्यवस्थापक",
+  "authorized_rep_designation": "Designation in Nepali e.g. अध्यक्ष or व्यवस्थापक or संयोजक",
   "requested_store_name": "Customer-facing store name in Nepali",
   "requested_slug": "lowercase a-z 0-9 hyphen slug",
   "research_summary": "1-2 concise sentences in ${language === 'en' ? 'English' : 'Nepali'} summarizing what public details were found online vs what needs manual verification"
@@ -704,7 +726,7 @@ Return ONLY a single valid JSON object (no markdown commentary) with these exact
 
 STRICT ACCURACY RULES:
 - NEVER invent, guess, or fabricate registration_number, registration_date_ad, registration_date_bs, pan_vat_number, ward_number, contact_email, contact_phone, or authorized_rep_name; use "" if not verified in search results or user hint.
-- Note: "Bahudeshya" / "बहुउद्देश्यीय" => "multipurpose", "Krishi" / "कृषि" => "agriculture", "Dugdha" / "दुग्ध" => "dairy".
+- Map organization type accurately (e.g., महिला उत्पादक समूह -> womens_producer_group, कृषक समूह -> farmers_group, बीउ उत्पादक -> seed_producer_group, दुग्ध उत्पादक -> dairy_producer_group, फलफूल तरकारी -> fruits_veg_producer_group, घरेलु तथा साना उद्योग -> cottage_small_industry, कृषि फर्म -> agro_farm_individual, उत्पादक सहकारी -> producer_cooperative, बजारीकरण सहकारी -> marketing_cooperative, बहुउद्देश्यीय -> multipurpose, कृषि सहकारी -> agriculture).
 - Use EXACT Nepali province and district names from:\n${locationGuide}`,
         config: {
           systemInstruction:
@@ -795,7 +817,7 @@ export async function prefillCooperativeRegistrationWithGemini(input: {
 RULES:
 - Translate/transliterate faithfully between Nepali Devanagari and English for name_ne, name_en, requested_store_name.
 - NEVER invent registration_number, registration_date_ad, registration_date_bs, pan_vat_number, ward_number, contact_email, contact_phone, or authorized_rep_name (return "" if not in input).
-- Pick cooperative_type ONLY from: agriculture, dairy, multipurpose, handicraft, consumer, savings_credit_producer, other.
+- Pick cooperative_type ONLY from: ${ALL_ORG_TYPE_VALUES.join(', ')}.
 - Pick EXACT Nepali province and district from:\n${locationGuide}
 - Clean lowercase hyphenated requested_slug (a-z, 0-9, hyphens).`,
       userPrompt: `Preferred UI language: ${input.language}\nUser Cooperative Hint:\n${input.hint}`,
@@ -809,8 +831,8 @@ RULES:
     throw new GeminiAssistantError('AI_INVALID_OUTPUT', 'AI बाट मान्य JSON विवरण प्राप्त भएन।', 502);
   }
 
-  const allowedTypes = ['agriculture', 'dairy', 'multipurpose', 'handicraft', 'consumer', 'savings_credit_producer', 'other'];
-  const coopType = allowedTypes.includes(String(parsed.cooperative_type || '')) ? String(parsed.cooperative_type) : 'multipurpose';
+  const rawType = String(parsed.cooperative_type || '').trim();
+  const coopType = isValidOrgType(rawType) ? rawType : 'multipurpose';
 
   const { province, district } = resolveProvinceAndDistrict(
     String(parsed.province || ''),
@@ -928,7 +950,7 @@ export async function prefillStoreBuilderWithGemini(input: {
   hint?: string;
   language: 'ne' | 'en';
 }): Promise<AiStorePrefillResult> {
-  const systemInstruction = `You write warm, trustworthy, bilingual Nepali & English storefront copy for a registered cooperative store on Sahakari Bazar Nepal.
+  const systemInstruction = `You write warm, trustworthy, bilingual Nepali & English storefront copy for a registered cooperative, producer, farmer, or enterprise organization on National Common Marketplace for Cooperatives, Producers, Farmers and Groups (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार).
 Keep taglines under 12 words, intro/mission/vision concise (1-2 sentences each), notice clear and helpful (e.g. ordering & dispatch timing guidance without inventing fake phone numbers or guarantees), and never fabricate certifications or statistics.`;
 
   const userPrompt = [
@@ -1003,7 +1025,7 @@ export async function prefillDashboardDraftWithGemini(input: {
   district: string;
   language: 'ne' | 'en';
 }): Promise<AiDashboardDraftResult> {
-  const systemInstruction = `You generate concise, practical cooperative seller drafts for Sahakari Bazar Nepal.
+  const systemInstruction = `You generate concise, practical seller drafts for organizations on National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
 - Never invent real bank account numbers, phone numbers, or fake order IDs (use clear placeholders like "[खाता नम्बर राख्नुहोस्]" if needed).
 - Tailor strictly to kind="${input.kind}".`;
 
@@ -1034,4 +1056,774 @@ export async function prefillDashboardDraftWithGemini(input: {
     message: parsed.message ? String(parsed.message).trim() : undefined,
   };
 }
+
+export function parseSafeBase64ImageDataUrl(dataUrl: string): { mimeType: string; data: string } {
+  const trimmed = String(dataUrl || '').trim();
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(trimmed);
+  if (!match) {
+    throw new GeminiAssistantError(
+      'AI_INVALID_OUTPUT',
+      'अमान्य छवि ढाँचा। कृपया PNG, JPG वा WebP फोटो अपलोड गर्नुहोस्।',
+      400
+    );
+  }
+  const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  const base64Data = match[2];
+  const estimatedBytes = Math.floor((base64Data.length * 3) / 4);
+  if (estimatedBytes > 4 * 1024 * 1024) {
+    throw new GeminiAssistantError(
+      'AI_INVALID_OUTPUT',
+      'फोटो ४ MB भन्दा सानो हुनुपर्छ।',
+      400
+    );
+  }
+  return { mimeType, data: base64Data };
+}
+
+// 1. Multimodal Vision: Product Photo -> Structured Listing Draft
+export async function extractProductFromImageWithGemini(input: {
+  imageDataUrl: string;
+  language: 'ne' | 'en';
+  cooperativeName?: string;
+  cooperativeDistrict?: string;
+  hint?: string;
+  globalCategories: GlobalCategoryChoice[];
+}): Promise<{ data: AiGeneratedProductData; model: string }> {
+  const inlineImage = parseSafeBase64ImageDataUrl(input.imageDataUrl);
+  const primaryLangLabel =
+    input.language === 'en'
+      ? 'English primary (still populate *_ne fields accurately in Nepali Devanagari)'
+      : 'Nepali Devanagari primary (still populate *_en fields accurately in English)';
+
+  const categoryListText = input.globalCategories
+    .map((c) => `- ${c.slug} (${c.name_ne} / ${c.name_en})`)
+    .join('\n');
+
+  const systemInstruction = `You inspect a producer, farmer, or cooperative product photo for National Common Marketplace for Cooperatives, Producers, Farmers and Groups and draft an accurate product listing.
+STRICT VISION ACCURACY RULES:
+1. Read visible label text (product name, net weight/volume, ingredients, district/producer) ONLY if clearly printed on the label in the image.
+2. NEVER invent certifications (Organic/अर्गानिक, ISO, DFTQC), dates, weights, or ingredients that are NOT visible in the photo or hint.
+3. Put everything the seller must double-check (price, stock quantity, net weight if unclear, batch/expiry dates) in "needs_confirmation".
+4. Choose exact slug from globalCategories or "" if none fit.
+5. Output primary copy in ${primaryLangLabel}.`;
+
+  const userPrompt = [
+    'Analyze this product image and extract/draft a cooperative product listing.',
+    input.cooperativeName ? `Cooperative: ${input.cooperativeName}` : null,
+    input.cooperativeDistrict ? `District: ${input.cooperativeDistrict}` : null,
+    input.hint ? `Seller Note: ${input.hint}` : null,
+    `\nAvailable Global Categories:\n${categoryListText}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const { parsed, model } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+    systemInstruction,
+    userPrompt,
+    responseSchema: productResponseSchema,
+    inlineImage,
+    timeoutMs: 35_000,
+  });
+
+  return {
+    data: normalizeAiPayload(parsed, input.globalCategories),
+    model,
+  };
+}
+
+// 2. Multimodal Vision: Registration Certificate / PAN Document OCR
+export interface AiDocumentOcrResult {
+  name_ne: string;
+  name_en: string;
+  registration_number: string;
+  registration_authority: string;
+  registration_date_ad: string;
+  registration_date_bs: string;
+  pan_vat_number: string;
+  province: string;
+  district: string;
+  municipality: string;
+  ward_number: string;
+  tole_address: string;
+  authorized_rep_name: string;
+  authorized_rep_designation: string;
+  extracted_notes: string;
+}
+
+const documentOcrSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    name_ne: { type: Type.STRING },
+    name_en: { type: Type.STRING },
+    registration_number: { type: Type.STRING },
+    registration_authority: { type: Type.STRING },
+    registration_date_ad: { type: Type.STRING },
+    registration_date_bs: { type: Type.STRING },
+    pan_vat_number: { type: Type.STRING },
+    province: { type: Type.STRING },
+    district: { type: Type.STRING },
+    municipality: { type: Type.STRING },
+    ward_number: { type: Type.STRING },
+    tole_address: { type: Type.STRING },
+    authorized_rep_name: { type: Type.STRING },
+    authorized_rep_designation: { type: Type.STRING },
+    extracted_notes: { type: Type.STRING },
+  },
+  required: [
+    'name_ne',
+    'name_en',
+    'registration_number',
+    'registration_authority',
+    'registration_date_ad',
+    'registration_date_bs',
+    'pan_vat_number',
+    'province',
+    'district',
+    'municipality',
+    'ward_number',
+    'tole_address',
+    'authorized_rep_name',
+    'authorized_rep_designation',
+    'extracted_notes',
+  ],
+};
+
+export async function extractCooperativeDocumentOcrWithGemini(input: {
+  imageDataUrl: string;
+  language: 'ne' | 'en';
+}): Promise<AiDocumentOcrResult> {
+  const inlineImage = parseSafeBase64ImageDataUrl(input.imageDataUrl);
+  const locationGuide = Object.entries(NEPAL_PROVINCE_DISTRICTS)
+    .map(([p, ds]) => `${p}: ${ds.join(', ')}`)
+    .join('\n');
+
+  const systemInstruction = `You perform strict OCR extraction from a Nepali Cooperative Registration Certificate or PAN/VAT document image.
+STRICT RULES:
+1. Extract ONLY fields visibly printed/stamped in the image. Use empty string "" for any unreadable or absent field. NEVER guess or invent registration numbers, PANs, dates, wards, or names.
+2. Convert Nepali digits in registration_date_bs / registration_date_ad / ward_number to ASCII digits (e.g. "2078-05-12", ward "5"). Leave date empty "" if format is uncertain.
+3. Match province and district to exact Nepali keys below when clearly identifiable from the certificate:\n${locationGuide}
+4. Write a concise 1-sentence "extracted_notes" in ${input.language === 'en' ? 'English' : 'Nepali'} summarizing what was read from the document.`;
+
+  const { parsed } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+    systemInstruction,
+    userPrompt: 'Read all clearly printed fields from this cooperative registration or PAN certificate image.',
+    responseSchema: documentOcrSchema,
+    inlineImage,
+    timeoutMs: 30_000,
+  });
+
+  const { province, district } = resolveProvinceAndDistrict(
+    String(parsed.province || ''),
+    String(parsed.district || '')
+  );
+  const rawDateAd = String(parsed.registration_date_ad || '').trim();
+  const rawDateBs = String(parsed.registration_date_bs || '').trim();
+
+  return {
+    name_ne: String(parsed.name_ne || '').trim(),
+    name_en: String(parsed.name_en || '').trim(),
+    registration_number: String(parsed.registration_number || '').trim(),
+    registration_authority: String(parsed.registration_authority || '').trim(),
+    registration_date_ad: /^\d{4}-\d{2}-\d{2}$/.test(rawDateAd) ? rawDateAd : '',
+    registration_date_bs: /^\d{4}-\d{2}-\d{2}$/.test(rawDateBs) ? rawDateBs : '',
+    pan_vat_number: String(parsed.pan_vat_number || '').replace(/[^0-9A-Za-z-]/g, '').trim(),
+    province,
+    district,
+    municipality: String(parsed.municipality || '').trim(),
+    ward_number: String(parsed.ward_number || '').replace(/[^0-9]/g, '').slice(0, 3),
+    tole_address: String(parsed.tole_address || '').trim(),
+    authorized_rep_name: String(parsed.authorized_rep_name || '').trim(),
+    authorized_rep_designation: String(parsed.authorized_rep_designation || '').trim(),
+    extracted_notes: String(parsed.extracted_notes || '').trim(),
+  };
+}
+
+// 3. Cooperative AI Copilot Planner (Strict Preview-Before-Apply, Multi-Tenant Safe)
+export type CopilotActionType =
+  | 'update_product_price'
+  | 'bulk_discount'
+  | 'clear_bulk_discount'
+  | 'adjust_stock'
+  | 'set_low_stock_threshold'
+  | 'update_product_status'
+  | 'update_order_status'
+  | 'verify_order_payment'
+  | 'create_promotion'
+  | 'update_delivery_config'
+  | 'update_store_notice';
+
+export interface CopilotPlannedActionRaw {
+  actionType: CopilotActionType;
+  summary: string;
+  productId?: string;
+  categoryId?: string;
+  orderId?: string;
+  newPriceNpr?: number;
+  newDiscountPriceNpr?: number | null;
+  discountPercent?: number;
+  stockDelta?: number;
+  stockNote?: string;
+  lowStockThreshold?: number;
+  productStatus?: 'published' | 'draft' | 'archived';
+  availabilityStatus?: 'in_stock' | 'out_of_stock' | 'preorder' | 'discontinued';
+  isFeatured?: boolean;
+  orderStatus?: string;
+  orderNote?: string;
+  promoCode?: string;
+  promoTitleNe?: string;
+  promoTitleEn?: string;
+  promoDiscountType?: 'percentage' | 'flat';
+  promoDiscountValue?: number;
+  promoMinOrderNpr?: number;
+  defaultFeeNpr?: number;
+  freeDeliveryThresholdNpr?: number;
+  minimumOrderNpr?: number;
+  deliveryInstructionsNe?: string;
+  noticeNe?: string;
+  noticeEn?: string;
+}
+
+const copilotPlanSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    reply: {
+      type: Type.STRING,
+      description: 'Helpful natural response in requested UI language explaining answer or proposed changes.',
+    },
+    proposedActions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          actionType: {
+            type: Type.STRING,
+            description:
+              'One of: update_product_price, bulk_discount, clear_bulk_discount, adjust_stock, set_low_stock_threshold, update_product_status, update_order_status, verify_order_payment, create_promotion, update_delivery_config, update_store_notice',
+          },
+          summary: { type: Type.STRING, description: 'Clear 1-line summary in UI language for confirmation card.' },
+          productId: { type: Type.STRING },
+          categoryId: { type: Type.STRING },
+          orderId: { type: Type.STRING },
+          newPriceNpr: { type: Type.NUMBER },
+          newDiscountPriceNpr: { type: Type.NUMBER, nullable: true },
+          discountPercent: { type: Type.NUMBER },
+          stockDelta: { type: Type.INTEGER },
+          stockNote: { type: Type.STRING },
+          lowStockThreshold: { type: Type.INTEGER },
+          productStatus: { type: Type.STRING },
+          availabilityStatus: { type: Type.STRING },
+          isFeatured: { type: Type.BOOLEAN },
+          orderStatus: { type: Type.STRING },
+          orderNote: { type: Type.STRING },
+          promoCode: { type: Type.STRING },
+          promoTitleNe: { type: Type.STRING },
+          promoTitleEn: { type: Type.STRING },
+          promoDiscountType: { type: Type.STRING },
+          promoDiscountValue: { type: Type.NUMBER },
+          promoMinOrderNpr: { type: Type.NUMBER },
+          defaultFeeNpr: { type: Type.NUMBER },
+          freeDeliveryThresholdNpr: { type: Type.NUMBER },
+          minimumOrderNpr: { type: Type.NUMBER },
+          deliveryInstructionsNe: { type: Type.STRING },
+          noticeNe: { type: Type.STRING },
+          noticeEn: { type: Type.STRING },
+        },
+        required: ['actionType', 'summary'],
+      },
+    },
+  },
+  required: ['reply', 'proposedActions'],
+};
+
+export async function planCoopCopilotWithGemini(input: {
+  message: string;
+  history: Array<{ role: 'user' | 'assistant'; text: string }>;
+  language: 'ne' | 'en';
+  coopSnapshot: Record<string, unknown>;
+}): Promise<{ reply: string; proposedActions: CopilotPlannedActionRaw[]; model: string }> {
+  const systemInstruction = `You are the Store Operations Copilot for National Common Marketplace for Cooperatives, Producers, Farmers and Groups (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार).
+You understand Devanagari Nepali, Romanized Nepali (e.g. "sabai ma 10% chhut deu", "bhau 450 gara", "stock 20 thapa", "aaja ko bikri kati bhayo"), and English.
+
+RULES:
+1. Answer read-only questions (sales totals, pending orders, low stock items, active coupons, prices) directly in "reply" using ONLY numbers and items present in the cooperative snapshot below, and return proposedActions: [].
+2. For ANY store mutation request (price/discount/stock/product status/order status/payment verify/promo creation/delivery settings/store notice), DO NOT claim it is already saved — propose structured actions in "proposedActions" so the store owner can review & click "Confirm & Apply".
+3. Use ONLY exact UUIDs ("productId", "categoryId", "orderId") found in the cooperative snapshot. Never invent IDs or prices.
+4. Allowed orderStatus: pending, confirmed, processing, ready_for_dispatch, shipped, delivered, cancelled, returned, refunded. Note: changing order status notifies customer via SMS.
+5. Allowed productStatus: published, draft, archived. Allowed availabilityStatus: in_stock, out_of_stock, preorder, discontinued.
+6. For "bulk_discount", set "discountPercent" (1..80) and optional "categoryId" (omit or "" for all active products).
+7. Always respond in ${input.language === 'en' ? 'English' : 'clear, polite Nepali Devanagari'}. Keep replies concise (2-5 sentences or bullet points).`;
+
+  const historyText = input.history
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`)
+    .join('\n');
+
+  const userPrompt = [
+    `COOPERATIVE LIVE SNAPSHOT (JSON):\n${JSON.stringify(input.coopSnapshot)}`,
+    historyText ? `\nRECENT CHAT HISTORY:\n${historyText}` : null,
+    `\nCURRENT SELLER MESSAGE:\n${input.message}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<{
+    reply: string;
+    proposedActions: CopilotPlannedActionRaw[];
+  }>({
+    systemInstruction,
+    userPrompt,
+    responseSchema: copilotPlanSchema,
+    modelOverride: model,
+    timeoutMs: 25_000,
+  });
+
+  return {
+    reply: String(parsed.reply || '').trim(),
+    proposedActions: Array.isArray(parsed.proposedActions) ? parsed.proposedActions.slice(0, 20) : [],
+    model,
+  };
+}
+
+// 4. Smart Public Search Intent Parser (Romanized Nepali + Conversational -> Keywords/Price/Category)
+export interface SmartSearchIntent {
+  keywords: string[];
+  maxPriceNpr: number | null;
+  categorySlug: string | null;
+  districtHint: string | null;
+  discountedOnly: boolean;
+  interpretation: string;
+}
+
+const smartSearchSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    keywords: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: '2 to 6 bilingual Nepali Devanagari + English root search keywords.',
+    },
+    maxPriceNpr: { type: Type.NUMBER, nullable: true },
+    categorySlug: { type: Type.STRING, nullable: true },
+    districtHint: { type: Type.STRING, nullable: true },
+    discountedOnly: { type: Type.BOOLEAN },
+    interpretation: { type: Type.STRING },
+  },
+  required: ['keywords', 'discountedOnly', 'interpretation'],
+};
+
+export async function parseSmartSearchIntentWithGemini(input: {
+  query: string;
+  language: 'ne' | 'en';
+  categories: Array<{ slug: string; name_ne: string; name_en: string }>;
+}): Promise<SmartSearchIntent> {
+  const catText = input.categories.map((c) => `${c.slug} (${c.name_ne} / ${c.name_en})`).join(', ');
+  const systemInstruction = `You convert Nepali, Romanized Nepali, or English marketplace search queries into structured filters for National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+Examples:
+- "jumla ko marsi" -> keywords: ["मार्सी", "marsi", "चामल", "rice", "जुम्ला", "jumla"], districtHint: "जुम्ला"
+- "500 bhanda sasto mah" -> keywords: ["मह", "honey", "maha"], maxPriceNpr: 500
+- "discount bhako ghee" -> keywords: ["घिउ", "ghee"], discountedOnly: true
+Use categorySlug ONLY from: [${catText}] or null.`;
+
+  const { parsed } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+    systemInstruction,
+    userPrompt: `UI Language: ${input.language}\nBuyer Query: "${input.query}"`,
+    responseSchema: smartSearchSchema,
+    modelOverride: getFastGeminiModel(),
+    timeoutMs: 8_000,
+  });
+
+  const validSlugs = new Set(input.categories.map((c) => c.slug));
+  const rawSlug = parsed.categorySlug ? String(parsed.categorySlug).trim() : '';
+
+  return {
+    keywords: sanitizeStringArray(parsed.keywords, 6),
+    maxPriceNpr:
+      parsed.maxPriceNpr !== null && parsed.maxPriceNpr !== undefined && Number(parsed.maxPriceNpr) > 0
+        ? Number(parsed.maxPriceNpr)
+        : null,
+    categorySlug: validSlugs.has(rawSlug) ? rawSlug : null,
+    districtHint: parsed.districtHint ? String(parsed.districtHint).trim() : null,
+    discountedOnly: Boolean(parsed.discountedOnly),
+    interpretation: String(parsed.interpretation || '').trim(),
+  };
+}
+
+// 5. Buyer Product Q&A Grounded in Real DB Fields
+const productQaSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    answer: { type: Type.STRING },
+  },
+  required: ['answer'],
+};
+
+export async function answerProductQuestionWithGemini(input: {
+  question: string;
+  language: 'ne' | 'en';
+  productFacts: Record<string, unknown>;
+}): Promise<{ answer: string; model: string }> {
+  const systemInstruction = `You answer buyer questions about a specific product or service on National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+STRICT GROUNDING RULES:
+1. Answer ONLY using facts explicitly provided in PRODUCT_FACTS JSON (name, price, unit, stock, district, cooperative, descriptions, ingredients/materials, usage, storage, recipes, delivery fees/areas).
+2. If the buyer asks about something NOT in PRODUCT_FACTS (e.g., medical cure claims, unverified lab certifications, exact expiry date when absent), politely state that that detail is not listed and suggest contacting the cooperative directly.
+3. Respond concisely in 2-4 helpful sentences in ${input.language === 'en' ? 'English' : 'natural Nepali Devanagari'}.`;
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<{ answer: string }>({
+    systemInstruction,
+    userPrompt: `PRODUCT_FACTS:\n${JSON.stringify(input.productFacts)}\n\nBUYER QUESTION:\n${input.question}`,
+    responseSchema: productQaSchema,
+    modelOverride: model,
+    timeoutMs: 15_000,
+  });
+
+  return { answer: String(parsed.answer || '').trim(), model };
+}
+
+// 6. Cooperative Business Advisor Insights (Overview Tab)
+export interface CoopBusinessInsights {
+  headline: string;
+  summary: string;
+  actionItems: string[];
+}
+
+const coopInsightsSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    headline: { type: Type.STRING },
+    summary: { type: Type.STRING },
+    actionItems: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: ['headline', 'summary', 'actionItems'],
+};
+
+export async function generateCoopBusinessInsightsWithGemini(input: {
+  language: 'ne' | 'en';
+  metricsSnapshot: Record<string, unknown>;
+}): Promise<{ insights: CoopBusinessInsights; model: string }> {
+  const systemInstruction = `You are a practical marketplace e-commerce and B2B advisor for National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+Analyze the store's real metrics, 14-day sales trend, low-stock items, and pending orders to give 1 short headline, a 2-sentence performance summary, and 3 concrete action items (e.g. restocking top low-stock SKUs, processing pending orders, or launching a targeted promo).
+Respond strictly in ${input.language === 'en' ? 'English' : 'Nepali Devanagari'} using ONLY the provided numbers.`;
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<CoopBusinessInsights>({
+    systemInstruction,
+    userPrompt: `STORE METRICS SNAPSHOT:\n${JSON.stringify(input.metricsSnapshot)}`,
+    responseSchema: coopInsightsSchema,
+    modelOverride: model,
+    timeoutMs: 18_000,
+  });
+
+  return {
+    insights: {
+      headline: String(parsed.headline || '').trim(),
+      summary: String(parsed.summary || '').trim(),
+      actionItems: sanitizeStringArray(parsed.actionItems, 4),
+    },
+    model,
+  };
+}
+
+// 7. Super Admin Cooperative Registration Pre-Check Summary
+export interface AdminCoopAiReview {
+  riskLevel: 'low' | 'medium' | 'high';
+  summary: string;
+  checks: string[];
+  missingOrAttention: string[];
+}
+
+const adminReviewSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    riskLevel: { type: Type.STRING, description: 'low, medium, or high' },
+    summary: { type: Type.STRING },
+    checks: { type: Type.ARRAY, items: { type: Type.STRING } },
+    missingOrAttention: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: ['riskLevel', 'summary', 'checks', 'missingOrAttention'],
+};
+
+export async function reviewCooperativeApplicationWithGemini(input: {
+  language: 'ne' | 'en';
+  applicationData: Record<string, unknown>;
+}): Promise<{ review: AdminCoopAiReview; model: string }> {
+  const systemInstruction = `You assist the Super Admin of National Common Marketplace for Cooperatives, Producers, Farmers and Groups by reviewing an organization registration record for completeness and consistency.
+Check: bilingual name alignment, Nepal province/district/municipality consistency, registration number/authority/date presence, PAN format, OTP verification status, and uploaded document presence.
+Never invent external facts. Output concise bullets in ${input.language === 'en' ? 'English' : 'Nepali Devanagari'}.`;
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<AdminCoopAiReview>({
+    systemInstruction,
+    userPrompt: `COOPERATIVE APPLICATION:\n${JSON.stringify(input.applicationData)}`,
+    responseSchema: adminReviewSchema,
+    modelOverride: model,
+    timeoutMs: 18_000,
+  });
+
+  const risk = parsed.riskLevel === 'high' ? 'high' : parsed.riskLevel === 'medium' ? 'medium' : 'low';
+  return {
+    review: {
+      riskLevel: risk,
+      summary: String(parsed.summary || '').trim(),
+      checks: sanitizeStringArray(parsed.checks, 5),
+      missingOrAttention: sanitizeStringArray(parsed.missingOrAttention, 5),
+    },
+    model,
+  };
+}
+
+// 8. Super Admin Ready-to-Send Nepali Outreach Email + WhatsApp Draft Generator
+export interface OutreachDraftResult {
+  subject: string;
+  emailBody: string;
+  whatsappMessage: string;
+  model: string;
+}
+
+const outreachDraftSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    subject: { type: Type.STRING, description: 'Concise, polite email subject in Nepali Devanagari (or English if requested).' },
+    emailBody: { type: Type.STRING, description: 'Ready-to-send formal outreach email body in polite Nepali Devanagari.' },
+    whatsappMessage: { type: Type.STRING, description: 'Short friendly WhatsApp outreach message under 450 characters.' },
+  },
+  required: ['subject', 'emailBody', 'whatsappMessage'],
+};
+
+export async function generateNepaliOutreachEmailWithGemini(input: {
+  topic: string;
+  purpose: string;
+  recipientSummary: string;
+  language?: 'ne' | 'en';
+}): Promise<OutreachDraftResult> {
+  const lang = input.language === 'en' ? 'en' : 'ne';
+  const systemInstruction = `You draft official outreach messages for the Super Admin of "सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार (National Common Marketplace for Cooperatives, Producers, Farmers and Groups)" in Nepal.
+RULES:
+1. Write respectful, practical, action-oriented communication strictly in ${lang === 'en' ? 'clear English' : 'natural formal Nepali Devanagari'}.
+2. Tailor tone to Nepali cooperatives, farmers' groups, women producer groups, cottage industries, and agro farms.
+3. Keep placeholders minimal (e.g., [संस्थाको नाम]) only if multiple organizations are targeted; if a single organization name is provided in RECIPIENT_CONTEXT, address them directly.
+4. Provide a ready-to-send email subject, complete email body with proper Nepali salutation and sign-off, and a crisp WhatsApp companion message.`;
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<{
+    subject: string;
+    emailBody: string;
+    whatsappMessage: string;
+  }>({
+    systemInstruction,
+    userPrompt: `PURPOSE: ${input.purpose}\nTOPIC/INSTRUCTIONS: ${input.topic}\nRECIPIENT_CONTEXT: ${input.recipientSummary}`,
+    responseSchema: outreachDraftSchema,
+    modelOverride: model,
+    timeoutMs: 18_000,
+  });
+
+  return {
+    subject: String(parsed.subject || '').trim(),
+    emailBody: String(parsed.emailBody || '').trim(),
+    whatsappMessage: String(parsed.whatsappMessage || '').trim(),
+    model,
+  };
+}
+
+// 9. Fast Bilingual Organization Name Translation / Transliteration (Onboarding Step 1)
+export interface BilingualOrgNameResult {
+  name_ne: string;
+  name_en: string;
+  requested_store_name: string;
+  suggested_slug: string;
+  sourceScript: 'devanagari' | 'latin' | 'mixed';
+  aiTranslated: boolean;
+}
+
+const DEVANAGARI_CHAR_MAP: Record<string, string> = {
+  अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au',
+  क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'ng',
+  च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'yn',
+  ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n',
+  त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n',
+  प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm',
+  य: 'y', र: 'r', ल: 'l', व: 'w', श: 'sh', ष: 'sh', स: 's', ह: 'h',
+  क्ष: 'ksh', त्र: 'tr', ज्ञ: 'gy',
+  'ा': 'a', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri',
+  'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ं': 'n', 'ँ': 'n', 'ः': 'h', '्': '',
+  '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+};
+
+const DEVANAGARI_CONSONANTS = new Set([
+  'क','ख','ग','घ','ङ','च','छ','ज','झ','ञ','ट','ठ','ड','ढ','ण','त','थ','द','ध','न',
+  'प','फ','ब','भ','म','य','र','ल','व','श','ष','स','ह',
+]);
+const DEVANAGARI_MATRAS = new Set(['ा','ि','ी','ु','ू','ृ','े','ै','ो','ौ','्']);
+
+export function transliterateDevanagariToLatin(input: string): string {
+  const chars = Array.from(input.trim());
+  let out = '';
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i];
+    const next = chars[i + 1] || '';
+    const mapped = DEVANAGARI_CHAR_MAP[ch];
+    if (mapped !== undefined) {
+      out += mapped;
+      if (DEVANAGARI_CONSONANTS.has(ch) && !DEVANAGARI_MATRAS.has(next) && next !== '' && next !== ' ') {
+        out += 'a';
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function detectScriptKind(text: string): 'devanagari' | 'latin' | 'mixed' {
+  const devCount = (text.match(/[\u0900-\u097F]/g) || []).length;
+  const latCount = (text.match(/[A-Za-z]/g) || []).length;
+  if (devCount > 0 && latCount === 0) return 'devanagari';
+  if (latCount > 0 && devCount === 0) return 'latin';
+  return devCount >= latCount ? 'devanagari' : 'mixed';
+}
+
+function buildSafeSlug(input: string, fallbackPrefix = 'org'): string {
+  const cleaned = input
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 44);
+  return cleaned || `${fallbackPrefix}-${Date.now().toString(36).slice(-4)}`;
+}
+
+export function buildFallbackBilingualOrgName(rawName: string): BilingualOrgNameResult {
+  const clean = String(rawName || '').trim();
+  const sourceScript = detectScriptKind(clean);
+  if (sourceScript === 'devanagari') {
+    const romanized = transliterateDevanagariToLatin(clean)
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+    const nameEn = romanized || clean;
+    return {
+      name_ne: clean,
+      name_en: nameEn,
+      requested_store_name: clean,
+      suggested_slug: buildSafeSlug(nameEn),
+      sourceScript,
+      aiTranslated: false,
+    };
+  }
+  return {
+    name_ne: clean,
+    name_en: clean,
+    requested_store_name: clean,
+    suggested_slug: buildSafeSlug(clean),
+    sourceScript,
+    aiTranslated: false,
+  };
+}
+
+const bilingualNameSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    name_ne: { type: Type.STRING, description: 'Natural Nepali Devanagari name of the organization/cooperative/group.' },
+    name_en: { type: Type.STRING, description: 'Clear English name of the organization/cooperative/group.' },
+    requested_store_name: { type: Type.STRING, description: 'Clean storefront display name matching the user input script.' },
+    suggested_slug: { type: Type.STRING, description: 'Lowercase hyphenated URL slug using only a-z, 0-9, and hyphens.' },
+  },
+  required: ['name_ne', 'name_en', 'requested_store_name', 'suggested_slug'],
+};
+
+export async function translateOrganizationNameWithGemini(input: {
+  name: string;
+  cooperativeType?: string;
+  district?: string;
+}): Promise<BilingualOrgNameResult> {
+  const cleanName = String(input.name || '').trim();
+  const fallback = buildFallbackBilingualOrgName(cleanName);
+  if (!cleanName || !isGeminiConfigured()) {
+    return fallback;
+  }
+
+  try {
+    const { parsed } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+      systemInstruction: `You translate/transliterate Nepali organization, cooperative, farmer group, women's group, and local enterprise names accurately between Nepali Devanagari and English.
+RULES:
+1. Preserve the proper noun closely (transliterate brand/place names cleanly, and translate institutional suffixes naturally: e.g. "कृषि सहकारी" <-> "Agriculture Cooperative", "महिला उत्पादक समूह" <-> "Women's Producer Group", "कृषक समूह" <-> "Farmers' Group", "फार्म" <-> "Agro Farm").
+2. "name_ne" MUST be in Nepali Devanagari script.
+3. "name_en" MUST be in English Latin script.
+4. "suggested_slug" MUST be lowercase a-z, 0-9, hyphens only, under 44 chars.`,
+      userPrompt: [
+        `Organization Name: ${cleanName}`,
+        input.cooperativeType ? `Category: ${input.cooperativeType}` : null,
+        input.district ? `District: ${input.district}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      responseSchema: bilingualNameSchema,
+      modelOverride: getFastGeminiModel(),
+      timeoutMs: 8_000,
+    });
+
+    const nameNe = String(parsed.name_ne || '').trim() || fallback.name_ne;
+    const nameEn = String(parsed.name_en || '').trim() || fallback.name_en;
+    const storeName = String(parsed.requested_store_name || '').trim() || (fallback.sourceScript === 'devanagari' ? nameNe : nameEn);
+    const slug = buildSafeSlug(String(parsed.suggested_slug || nameEn));
+
+    return {
+      name_ne: nameNe,
+      name_en: nameEn,
+      requested_store_name: storeName,
+      suggested_slug: slug,
+      sourceScript: fallback.sourceScript,
+      aiTranslated: true,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function resolveBilingualOrgNames(input: {
+  primaryName?: string;
+  nameNe?: string;
+  nameEn?: string;
+  requestedStoreName?: string;
+  requestedSlug?: string;
+  cooperativeType?: string;
+  district?: string;
+}): Promise<{
+  nameNe: string;
+  nameEn: string;
+  requestedStoreName: string;
+  requestedSlug: string;
+}> {
+  const cleanNe = String(input.nameNe || '').trim();
+  const cleanEn = String(input.nameEn || '').trim();
+  const seed = String(input.primaryName || cleanNe || cleanEn).trim();
+
+  if (cleanNe && cleanEn) {
+    return {
+      nameNe: cleanNe,
+      nameEn: cleanEn,
+      requestedStoreName: String(input.requestedStoreName || '').trim() || cleanNe,
+      requestedSlug: buildSafeSlug(String(input.requestedSlug || cleanEn)),
+    };
+  }
+
+  const translated = await translateOrganizationNameWithGemini({
+    name: seed,
+    cooperativeType: input.cooperativeType,
+    district: input.district,
+  });
+
+  const finalNe = cleanNe || translated.name_ne;
+  const finalEn = cleanEn || translated.name_en;
+  return {
+    nameNe: finalNe,
+    nameEn: finalEn,
+    requestedStoreName: String(input.requestedStoreName || '').trim() || translated.requested_store_name || finalNe,
+    requestedSlug: buildSafeSlug(String(input.requestedSlug || translated.suggested_slug || finalEn)),
+  };
+}
+
+
+
 

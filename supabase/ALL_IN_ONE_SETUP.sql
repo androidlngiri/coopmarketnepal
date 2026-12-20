@@ -109,9 +109,9 @@ CREATE TABLE IF NOT EXISTS public.cooperatives (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_cooperatives_status ON public.cooperatives(status);
-CREATE INDEX idx_cooperatives_province_district ON public.cooperatives(province, district);
-CREATE INDEX idx_cooperatives_slug ON public.cooperatives(slug);
+CREATE INDEX IF NOT EXISTS idx_cooperatives_status ON public.cooperatives(status);
+CREATE INDEX IF NOT EXISTS idx_cooperatives_province_district ON public.cooperatives(province, district);
+CREATE INDEX IF NOT EXISTS idx_cooperatives_slug ON public.cooperatives(slug);
 
 CREATE TABLE IF NOT EXISTS public.cooperative_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS public.cooperative_documents (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_coop_docs_coop ON public.cooperative_documents(cooperative_id);
+CREATE INDEX IF NOT EXISTS idx_coop_docs_coop ON public.cooperative_documents(cooperative_id);
 
 CREATE TABLE IF NOT EXISTS public.cooperative_status_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS public.cooperative_staff (
   UNIQUE (cooperative_id, user_id)
 );
 
-CREATE INDEX idx_coop_staff_user ON public.cooperative_staff(user_id);
+CREATE INDEX IF NOT EXISTS idx_coop_staff_user ON public.cooperative_staff(user_id);
 
 -- ----------------------------------------------------------------------------
 -- 5. Cooperative Subscriptions & Billing
@@ -179,7 +179,7 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_subscriptions_coop_status ON public.subscriptions(cooperative_id, status);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_coop_status ON public.subscriptions(cooperative_id, status);
 
 CREATE TABLE IF NOT EXISTS public.subscription_payments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -300,9 +300,9 @@ CREATE TABLE IF NOT EXISTS public.products (
   UNIQUE (cooperative_id, sku)
 );
 
-CREATE INDEX idx_products_coop_status ON public.products(cooperative_id, status);
-CREATE INDEX idx_products_category ON public.products(global_category_id);
-CREATE INDEX idx_products_slug ON public.products(slug);
+CREATE INDEX IF NOT EXISTS idx_products_coop_status ON public.products(cooperative_id, status);
+CREATE INDEX IF NOT EXISTS idx_products_category ON public.products(global_category_id);
+CREATE INDEX IF NOT EXISTS idx_products_slug ON public.products(slug);
 
 CREATE TABLE IF NOT EXISTS public.product_images (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -329,7 +329,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_movements (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_inventory_product ON public.inventory_movements(product_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_inventory_product ON public.inventory_movements(product_id, created_at DESC);
 
 -- ----------------------------------------------------------------------------
 -- 8. Buyers, Addresses, Wishlists & Carts
@@ -433,9 +433,9 @@ CREATE TABLE IF NOT EXISTS public.orders (
   UNIQUE (cooperative_id, idempotency_key)
 );
 
-CREATE INDEX idx_orders_coop_created ON public.orders(cooperative_id, created_at DESC);
-CREATE INDEX idx_orders_buyer ON public.orders(buyer_user_id);
-CREATE INDEX idx_orders_number ON public.orders(order_number);
+CREATE INDEX IF NOT EXISTS idx_orders_coop_created ON public.orders(cooperative_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_buyer ON public.orders(buyer_user_id);
+CREATE INDEX IF NOT EXISTS idx_orders_number ON public.orders(order_number);
 
 CREATE TABLE IF NOT EXISTS public.order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -627,132 +627,172 @@ ALTER TABLE public.support_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
 
 -- Profiles
+DROP POLICY IF EXISTS "profiles_self_read" ON public.profiles;
 CREATE POLICY "profiles_self_read" ON public.profiles FOR SELECT
   USING (id = auth.uid() OR public.is_super_admin());
+DROP POLICY IF EXISTS "profiles_self_update" ON public.profiles;
 CREATE POLICY "profiles_self_update" ON public.profiles FOR UPDATE
   USING (id = auth.uid())
   WITH CHECK (id = auth.uid() AND role = (SELECT role FROM public.profiles WHERE id = auth.uid()));
+DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
 CREATE POLICY "profiles_admin_all" ON public.profiles FOR ALL
   USING (public.is_super_admin());
 
 -- Subscription Plans (public read active plans, super_admin write)
+DROP POLICY IF EXISTS "plans_public_read" ON public.subscription_plans;
 CREATE POLICY "plans_public_read" ON public.subscription_plans FOR SELECT
   USING (is_active = TRUE OR public.is_super_admin());
+DROP POLICY IF EXISTS "plans_admin_write" ON public.subscription_plans;
 CREATE POLICY "plans_admin_write" ON public.subscription_plans FOR ALL
   USING (public.is_super_admin());
 
 -- Cooperatives (public sees ONLY approved cooperatives; members see own; super_admin sees all)
+DROP POLICY IF EXISTS "coops_public_approved" ON public.cooperatives;
 CREATE POLICY "coops_public_approved" ON public.cooperatives FOR SELECT
   USING (status = 'approved' OR public.is_coop_member(id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "coops_owner_insert" ON public.cooperatives;
 CREATE POLICY "coops_owner_insert" ON public.cooperatives FOR INSERT
   WITH CHECK (owner_user_id = auth.uid());
+DROP POLICY IF EXISTS "coops_member_update" ON public.cooperatives;
 CREATE POLICY "coops_member_update" ON public.cooperatives FOR UPDATE
   USING (public.has_coop_permission(id, 'manage_settings') OR public.is_super_admin());
 
 -- Cooperative Documents (tenant-isolated + super_admin)
+DROP POLICY IF EXISTS "coop_docs_tenant_read" ON public.cooperative_documents;
 CREATE POLICY "coop_docs_tenant_read" ON public.cooperative_documents FOR SELECT
   USING (public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "coop_docs_tenant_insert" ON public.cooperative_documents;
 CREATE POLICY "coop_docs_tenant_insert" ON public.cooperative_documents FOR INSERT
   WITH CHECK (public.is_coop_member(cooperative_id));
+DROP POLICY IF EXISTS "coop_docs_admin_all" ON public.cooperative_documents;
 CREATE POLICY "coop_docs_admin_all" ON public.cooperative_documents FOR ALL
   USING (public.is_super_admin());
 
 -- Cooperative Staff
+DROP POLICY IF EXISTS "coop_staff_tenant_read" ON public.cooperative_staff;
 CREATE POLICY "coop_staff_tenant_read" ON public.cooperative_staff FOR SELECT
   USING (public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "coop_staff_manage" ON public.cooperative_staff;
 CREATE POLICY "coop_staff_manage" ON public.cooperative_staff FOR ALL
   USING (public.has_coop_permission(cooperative_id, 'manage_staff') OR public.is_super_admin());
 
 -- Stores (public reads published stores of approved coops; tenant manages own)
+DROP POLICY IF EXISTS "stores_public_read" ON public.stores;
 CREATE POLICY "stores_public_read" ON public.stores FOR SELECT
   USING (
     (is_published = TRUE AND EXISTS (SELECT 1 FROM public.cooperatives c WHERE c.id = cooperative_id AND c.status = 'approved'))
     OR public.is_coop_member(cooperative_id)
     OR public.is_super_admin()
   );
+DROP POLICY IF EXISTS "stores_tenant_manage" ON public.stores;
 CREATE POLICY "stores_tenant_manage" ON public.stores FOR ALL
   USING (public.has_coop_permission(cooperative_id, 'manage_store') OR public.is_super_admin());
 
 -- Global Categories
+DROP POLICY IF EXISTS "global_cats_public_read" ON public.global_categories;
 CREATE POLICY "global_cats_public_read" ON public.global_categories FOR SELECT
   USING (is_active = TRUE OR public.is_super_admin());
+DROP POLICY IF EXISTS "global_cats_admin_write" ON public.global_categories;
 CREATE POLICY "global_cats_admin_write" ON public.global_categories FOR ALL
   USING (public.is_super_admin());
 
 -- Cooperative Categories
+DROP POLICY IF EXISTS "coop_cats_read" ON public.cooperative_categories;
 CREATE POLICY "coop_cats_read" ON public.cooperative_categories FOR SELECT
   USING (is_active = TRUE OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "coop_cats_manage" ON public.cooperative_categories;
 CREATE POLICY "coop_cats_manage" ON public.cooperative_categories FOR ALL
   USING (public.has_coop_permission(cooperative_id, 'manage_products') OR public.is_super_admin());
 
 -- Products (public reads published non-prohibited products of approved coops)
+DROP POLICY IF EXISTS "products_public_read" ON public.products;
 CREATE POLICY "products_public_read" ON public.products FOR SELECT
   USING (
     (status = 'published' AND is_prohibited = FALSE AND EXISTS (SELECT 1 FROM public.cooperatives c WHERE c.id = cooperative_id AND c.status = 'approved'))
     OR public.is_coop_member(cooperative_id)
     OR public.is_super_admin()
   );
+DROP POLICY IF EXISTS "products_tenant_manage" ON public.products;
 CREATE POLICY "products_tenant_manage" ON public.products FOR ALL
   USING (public.has_coop_permission(cooperative_id, 'manage_products') OR public.is_super_admin());
 
 -- Product Images & Inventory Movements
+DROP POLICY IF EXISTS "product_images_read" ON public.product_images;
 CREATE POLICY "product_images_read" ON public.product_images FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "product_images_tenant_manage" ON public.product_images;
 CREATE POLICY "product_images_tenant_manage" ON public.product_images FOR ALL
   USING (public.has_coop_permission(cooperative_id, 'manage_products') OR public.is_super_admin());
 
+DROP POLICY IF EXISTS "inventory_tenant_read" ON public.inventory_movements;
 CREATE POLICY "inventory_tenant_read" ON public.inventory_movements FOR SELECT
   USING (public.has_coop_permission(cooperative_id, 'manage_inventory') OR public.is_super_admin());
+DROP POLICY IF EXISTS "inventory_tenant_insert" ON public.inventory_movements;
 CREATE POLICY "inventory_tenant_insert" ON public.inventory_movements FOR INSERT
   WITH CHECK (public.has_coop_permission(cooperative_id, 'manage_inventory') OR public.is_super_admin());
 
 -- Buyer Private Data
+DROP POLICY IF EXISTS "buyer_addresses_own" ON public.buyer_addresses;
 CREATE POLICY "buyer_addresses_own" ON public.buyer_addresses FOR ALL
   USING (user_id = auth.uid() OR public.is_super_admin());
+DROP POLICY IF EXISTS "wishlists_own" ON public.wishlists;
 CREATE POLICY "wishlists_own" ON public.wishlists FOR ALL
   USING (user_id = auth.uid());
 
 -- Orders, Order Items & Payments (strictly tenant-isolated + buyer own; guest uses RPC with token)
+DROP POLICY IF EXISTS "orders_tenant_or_buyer_read" ON public.orders;
 CREATE POLICY "orders_tenant_or_buyer_read" ON public.orders FOR SELECT
   USING (
     buyer_user_id = auth.uid()
     OR public.has_coop_permission(cooperative_id, 'manage_orders')
     OR public.is_super_admin()
   );
+DROP POLICY IF EXISTS "orders_tenant_update" ON public.orders;
 CREATE POLICY "orders_tenant_update" ON public.orders FOR UPDATE
   USING (public.has_coop_permission(cooperative_id, 'manage_orders') OR public.is_super_admin());
 
+DROP POLICY IF EXISTS "order_items_read" ON public.order_items;
 CREATE POLICY "order_items_read" ON public.order_items FOR SELECT
   USING (
     EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id AND (o.buyer_user_id = auth.uid() OR public.has_coop_permission(o.cooperative_id, 'manage_orders')))
     OR public.is_super_admin()
   );
 
+DROP POLICY IF EXISTS "payments_read" ON public.payments;
 CREATE POLICY "payments_read" ON public.payments FOR SELECT
   USING (public.has_coop_permission(cooperative_id, 'manage_orders') OR public.is_super_admin());
 
 -- Subscriptions & Payments
+DROP POLICY IF EXISTS "subscriptions_tenant_read" ON public.subscriptions;
 CREATE POLICY "subscriptions_tenant_read" ON public.subscriptions FOR SELECT
   USING (public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "subscriptions_admin_write" ON public.subscriptions;
 CREATE POLICY "subscriptions_admin_write" ON public.subscriptions FOR ALL
   USING (public.is_super_admin());
 
+DROP POLICY IF EXISTS "sub_payments_tenant" ON public.subscription_payments;
 CREATE POLICY "sub_payments_tenant" ON public.subscription_payments FOR SELECT
   USING (public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "sub_payments_insert" ON public.subscription_payments;
 CREATE POLICY "sub_payments_insert" ON public.subscription_payments FOR INSERT
   WITH CHECK (public.is_coop_member(cooperative_id));
 
 -- Notifications, Audit Logs, Support Tickets, Platform Settings
+DROP POLICY IF EXISTS "notifications_read" ON public.notifications;
 CREATE POLICY "notifications_read" ON public.notifications FOR SELECT
   USING (recipient_user_id = auth.uid() OR (cooperative_id IS NOT NULL AND public.is_coop_member(cooperative_id)) OR public.is_super_admin());
 
+DROP POLICY IF EXISTS "audit_logs_admin_read" ON public.audit_logs;
 CREATE POLICY "audit_logs_admin_read" ON public.audit_logs FOR SELECT
   USING (public.is_super_admin());
 
+DROP POLICY IF EXISTS "tickets_tenant_or_admin" ON public.support_tickets;
 CREATE POLICY "tickets_tenant_or_admin" ON public.support_tickets FOR ALL
   USING (user_id = auth.uid() OR (cooperative_id IS NOT NULL AND public.is_coop_member(cooperative_id)) OR public.is_super_admin());
 
+DROP POLICY IF EXISTS "platform_settings_public_read" ON public.platform_settings;
 CREATE POLICY "platform_settings_public_read" ON public.platform_settings FOR SELECT
   USING (key IN ('branding', 'legal_about', 'legal_faq', 'legal_terms', 'legal_privacy', 'announcements'));
+DROP POLICY IF EXISTS "platform_settings_admin_all" ON public.platform_settings;
 CREATE POLICY "platform_settings_admin_all" ON public.platform_settings FOR ALL
   USING (public.is_super_admin());
 
@@ -790,10 +830,12 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Public read for logos, banners, and product images
+DROP POLICY IF EXISTS "public_read_store_assets" ON storage.objects;
 CREATE POLICY "public_read_store_assets" ON storage.objects FOR SELECT
   USING (bucket_id IN ('cooperative-logos', 'store-banners', 'product-images'));
 
 -- Tenant-scoped upload: folder prefix must match cooperative_id that user belongs to
+DROP POLICY IF EXISTS "tenant_upload_assets" ON storage.objects;
 CREATE POLICY "tenant_upload_assets" ON storage.objects FOR INSERT
   WITH CHECK (
     bucket_id IN ('cooperative-logos', 'store-banners', 'product-images', 'cooperative-documents')
@@ -802,6 +844,7 @@ CREATE POLICY "tenant_upload_assets" ON storage.objects FOR INSERT
   );
 
 -- Private cooperative documents readable only by owning cooperative or super_admin
+DROP POLICY IF EXISTS "private_read_coop_docs" ON storage.objects;
 CREATE POLICY "private_read_coop_docs" ON storage.objects FOR SELECT
   USING (
     bucket_id = 'cooperative-documents'
@@ -2025,6 +2068,46 @@ DROP POLICY IF EXISTS "cleanup_audit_logs_super_admin_read" ON public.cleanup_au
 CREATE POLICY "cleanup_audit_logs_super_admin_read" ON public.cleanup_audit_logs FOR SELECT
   USING (public.is_super_admin());
 
+CREATE OR REPLACE FUNCTION public.get_admin_overview_metrics()
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'coopCounts', (
+      SELECT jsonb_build_object(
+        'total', COUNT(*),
+        'approved', COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0),
+        'pending', COALESCE(SUM(CASE WHEN status IN ('pending_review', 'pending_otp') THEN 1 ELSE 0 END), 0),
+        'suspended', COALESCE(SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END), 0),
+        'rejected', COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0)
+      ) FROM public.cooperatives WHERE deleted_at IS NULL
+    ),
+    'subCounts', (
+      SELECT jsonb_build_object(
+        'active_subs', COALESCE(SUM(CASE WHEN status IN ('trial', 'active') AND ends_at > NOW() THEN 1 ELSE 0 END), 0),
+        'expired_subs', COALESCE(SUM(CASE WHEN status = 'expired' OR ends_at <= NOW() THEN 1 ELSE 0 END), 0)
+      ) FROM public.subscriptions
+    ),
+    'marketplaceStats', jsonb_build_object(
+      'total_products', (SELECT COUNT(*) FROM public.products WHERE status <> 'archived' AND deleted_at IS NULL),
+      'total_orders', (SELECT COUNT(*) FROM public.orders),
+      'guest_orders', (SELECT COUNT(*) FROM public.orders WHERE is_guest = TRUE),
+      'registered_buyers', (SELECT COUNT(*) FROM public.profiles WHERE role = 'buyer'),
+      'gmv_npr', (SELECT COALESCE(SUM(total_npr), 0) FROM public.orders WHERE status NOT IN ('cancelled', 'refunded')),
+      'sub_revenue_npr', (SELECT COALESCE(SUM(amount_npr), 0) FROM public.subscription_payments WHERE status = 'verified')
+    ),
+    'mrrNpr', ROUND(COALESCE((
+      SELECT SUM(CASE WHEN s.billing_cycle = 'annual' THEN sp.annual_price_npr / 12.0 ELSE sp.monthly_price_npr END)
+      FROM public.subscriptions s
+      JOIN public.subscription_plans sp ON sp.id = s.plan_id
+      WHERE s.status = 'active' AND s.ends_at > NOW()
+    ), 0))
+  );
+$$;
+
 -- ============================================================================
 -- Sahakari Bazar (सहकारी बजार) — Idempotent Production Seed Data
 -- ============================================================================
@@ -2047,4 +2130,938 @@ VALUES
   ('indigenous-himalayan', 'रैथाने तथा हिमाली उत्पादन', 'Indigenous & Himalayan', 5),
   ('daily-essentials', 'दैनिक उपभोग्य वस्तु', 'Daily Essentials', 6)
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================================
+-- Migration 0008: P0 Security & Reliability Hardening
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.api_rate_limits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bucket_key TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_rate_limits_bucket_created
+  ON public.api_rate_limits(bucket_key, created_at DESC);
+
+ALTER TABLE public.api_rate_limits ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "api_rate_limits_admin_read" ON public.api_rate_limits;
+CREATE POLICY "api_rate_limits_admin_read" ON public.api_rate_limits FOR SELECT
+  USING (public.is_super_admin());
+
+CREATE OR REPLACE FUNCTION public.check_api_rate_limit(
+  p_bucket_key TEXT,
+  p_max_requests INTEGER,
+  p_window_seconds INTEGER
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_cutoff TIMESTAMPTZ := NOW() - make_interval(secs => GREATEST(1, p_window_seconds));
+  v_count INTEGER;
+BEGIN
+  DELETE FROM public.api_rate_limits
+  WHERE bucket_key = p_bucket_key
+    AND created_at < v_cutoff;
+
+  SELECT COUNT(*)::INT INTO v_count
+  FROM public.api_rate_limits
+  WHERE bucket_key = p_bucket_key
+    AND created_at >= v_cutoff;
+
+  IF v_count >= p_max_requests THEN
+    RETURN jsonb_build_object('allowed', FALSE, 'count', v_count, 'limit', p_max_requests);
+  END IF;
+
+  INSERT INTO public.api_rate_limits (bucket_key) VALUES (p_bucket_key);
+
+  RETURN jsonb_build_object('allowed', TRUE, 'count', v_count + 1, 'limit', p_max_requests);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.place_multi_coop_checkout(p_payload JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_idem_key TEXT := NULLIF(LEFT(COALESCE(p_payload->>'idempotencyKey', ''), 64), '');
+  v_existing JSONB;
+  v_checkout_group_id UUID := gen_random_uuid();
+  v_buyer_user_id UUID := NULLIF(p_payload->>'buyerUserId', '')::UUID;
+  v_customer_name TEXT := BTRIM(COALESCE(p_payload->>'customerName', ''));
+  v_customer_phone TEXT := BTRIM(COALESCE(p_payload->>'customerPhone', ''));
+  v_customer_email TEXT := NULLIF(BTRIM(COALESCE(p_payload->>'customerEmail', '')), '');
+  v_province TEXT := NULLIF(p_payload->>'deliveryProvince', '');
+  v_district TEXT := NULLIF(p_payload->>'deliveryDistrict', '');
+  v_municipality TEXT := NULLIF(p_payload->>'deliveryMunicipality', '');
+  v_ward TEXT := NULLIF(p_payload->>'deliveryWard', '');
+  v_address TEXT := NULLIF(p_payload->>'deliveryAddress', '');
+  v_note TEXT := NULLIF(p_payload->>'deliveryNote', '');
+  v_payment_method TEXT := COALESCE(p_payload->>'paymentMethod', 'cod');
+  v_payment_ref TEXT := NULLIF(BTRIM(COALESCE(p_payload->>'paymentReference', '')), '');
+  v_initial_payment_status TEXT;
+  v_coop_rec RECORD;
+  v_item JSONB;
+  v_prod RECORD;
+  v_deliv RECORD;
+  v_promo RECORD;
+  v_sub_id UUID;
+  v_qty INTEGER;
+  v_unit_price NUMERIC(12, 2);
+  v_line_total NUMERIC(12, 2);
+  v_subtotal NUMERIC(12, 2);
+  v_discount NUMERIC(12, 2);
+  v_after_discount NUMERIC(12, 2);
+  v_delivery_fee NUMERIC(12, 2);
+  v_total NUMERIC(12, 2);
+  v_promo_code TEXT;
+  v_delivery_mode TEXT;
+  v_order_id UUID;
+  v_suffix TEXT;
+  v_order_number TEXT;
+  v_invoice_number TEXT;
+  v_guest_token TEXT;
+  v_new_qty INTEGER;
+  v_created_orders JSONB := '[]'::jsonb;
+BEGIN
+  IF v_idem_key IS NOT NULL THEN
+    SELECT jsonb_agg(jsonb_build_object(
+      'checkout_group_id', checkout_group_id,
+      'order_number', order_number,
+      'guest_access_token', guest_access_token,
+      'total_npr', total_npr,
+      'cooperative_id', cooperative_id
+    )) INTO v_existing
+    FROM public.orders
+    WHERE idempotency_key = v_idem_key
+      AND buyer_user_id IS NOT DISTINCT FROM v_buyer_user_id
+      AND customer_phone = v_customer_phone;
+
+    IF v_existing IS NOT NULL AND jsonb_array_length(v_existing) > 0 THEN
+      RETURN jsonb_build_object('duplicatePrevented', TRUE, 'orders', v_existing);
+    END IF;
+  END IF;
+
+  IF p_payload->'groups' IS NULL OR jsonb_array_length(p_payload->'groups') = 0 THEN
+    RAISE EXCEPTION 'कार्ट खाली छ।';
+  END IF;
+
+  IF v_payment_method <> 'cod' AND (v_payment_ref IS NULL OR LENGTH(v_payment_ref) < 4) THEN
+    RAISE EXCEPTION 'अनलाइन/बैंक भुक्तानीका लागि मान्य ट्रान्जेक्सन रिफरेन्स आवश्यक छ।';
+  END IF;
+
+  v_initial_payment_status := CASE
+    WHEN v_payment_method <> 'cod' AND v_payment_ref IS NOT NULL THEN 'submitted'
+    ELSE 'pending'
+  END;
+
+  FOR v_coop_rec IN
+    SELECT
+      (g->>'cooperativeId')::UUID AS cooperative_id,
+      COALESCE(g->>'deliveryMode', 'delivery') AS delivery_mode,
+      NULLIF(UPPER(BTRIM(COALESCE(g->>'promoCode', ''))), '') AS promo_code,
+      g->'items' AS items
+    FROM jsonb_array_elements(p_payload->'groups') AS g
+  LOOP
+    SELECT c.id, c.status, c.deleted_at, c.name_ne, c.name_en, s.store_name_ne, s.store_name_en, s.is_published
+    INTO v_prod
+    FROM public.cooperatives c
+    JOIN public.stores s ON s.cooperative_id = c.id
+    WHERE c.id = v_coop_rec.cooperative_id;
+
+    IF NOT FOUND OR v_prod.deleted_at IS NOT NULL OR v_prod.status <> 'approved' OR NOT v_prod.is_published THEN
+      RAISE EXCEPTION 'सहकारी पसल स्वीकृत वा प्रकाशित छैन।';
+    END IF;
+
+    SELECT id INTO v_sub_id
+    FROM public.subscriptions
+    WHERE cooperative_id = v_coop_rec.cooperative_id
+      AND status IN ('trial', 'active')
+      AND ends_at > NOW()
+    LIMIT 1;
+
+    IF v_sub_id IS NULL THEN
+      RAISE EXCEPTION '% को सदस्यता अवधि सक्रिय छैन।', v_prod.name_ne;
+    END IF;
+
+    SELECT * INTO v_deliv FROM public.delivery_configs WHERE cooperative_id = v_coop_rec.cooperative_id;
+
+    v_delivery_mode := CASE
+      WHEN v_coop_rec.delivery_mode = 'pickup' AND COALESCE(v_deliv.pickup_enabled, FALSE) THEN 'pickup'
+      ELSE 'delivery'
+    END;
+
+    IF v_delivery_mode = 'delivery' AND (v_province IS NULL OR v_district IS NULL OR v_address IS NULL) THEN
+      RAISE EXCEPTION 'डेलिभरीको लागि प्रदेश, जिल्ला र ठेगाना आवश्यक छ।';
+    END IF;
+
+    v_order_id := gen_random_uuid();
+    v_suffix := UPPER(SUBSTRING(REPLACE(gen_random_uuid()::TEXT, '-', '') FROM 1 FOR 6));
+    v_order_number := 'SB-' || EXTRACT(YEAR FROM TIMEZONE('Asia/Kathmandu', NOW()))::INT || '-' || v_suffix;
+    v_invoice_number := 'INV-' || EXTRACT(YEAR FROM TIMEZONE('Asia/Kathmandu', NOW()))::INT || '-' || v_suffix;
+    v_guest_token := ENCODE(extensions.gen_random_bytes(24), 'hex');
+    v_subtotal := 0;
+
+    FOR v_item IN SELECT * FROM jsonb_array_elements(v_coop_rec.items)
+    LOOP
+      v_qty := FLOOR((v_item->>'quantity')::NUMERIC)::INT;
+      IF v_qty < 1 OR v_qty > 500 THEN
+        RAISE EXCEPTION 'अमान्य उत्पादन परिमाण।';
+      END IF;
+
+      SELECT id, cooperative_id, sku, name_ne, name_en, unit_label_ne, price_npr, discount_price_npr,
+             stock_quantity, low_stock_threshold, status, is_prohibited, deleted_at
+      INTO v_prod
+      FROM public.products
+      WHERE id = (v_item->>'productId')::UUID
+        AND cooperative_id = v_coop_rec.cooperative_id
+      FOR UPDATE;
+
+      IF NOT FOUND OR v_prod.deleted_at IS NOT NULL OR v_prod.status <> 'published' OR v_prod.is_prohibited THEN
+        RAISE EXCEPTION 'उत्पादन हाल उपलब्ध छैन।';
+      END IF;
+
+      IF v_prod.stock_quantity < v_qty THEN
+        RAISE EXCEPTION '"%" को स्टक अपुग छ (उपलब्ध: %)।', v_prod.name_ne, v_prod.stock_quantity;
+      END IF;
+
+      v_unit_price := CASE
+        WHEN v_prod.discount_price_npr IS NOT NULL AND v_prod.discount_price_npr > 0 AND v_prod.discount_price_npr < v_prod.price_npr
+          THEN v_prod.discount_price_npr
+        ELSE v_prod.price_npr
+      END;
+      v_line_total := ROUND(v_unit_price * v_qty, 2);
+      v_subtotal := ROUND(v_subtotal + v_line_total, 2);
+    END LOOP;
+
+    IF COALESCE(v_deliv.minimum_order_npr, 0) > 0 AND v_subtotal < v_deliv.minimum_order_npr THEN
+      RAISE EXCEPTION 'न्यूनतम अर्डर रकम रु. % छ।', v_deliv.minimum_order_npr;
+    END IF;
+
+    v_discount := 0;
+    v_promo_code := NULL;
+    IF v_coop_rec.promo_code IS NOT NULL THEN
+      SELECT * INTO v_promo
+      FROM public.promotions
+      WHERE cooperative_id = v_coop_rec.cooperative_id
+        AND UPPER(code) = v_coop_rec.promo_code
+        AND is_active = TRUE
+        AND starts_at <= NOW()
+        AND ends_at >= NOW()
+        AND (max_uses IS NULL OR used_count < max_uses)
+      FOR UPDATE;
+
+      IF FOUND AND v_subtotal >= v_promo.min_order_npr THEN
+        v_promo_code := v_coop_rec.promo_code;
+        v_discount := CASE
+          WHEN v_promo.discount_type = 'percentage' THEN ROUND((v_subtotal * LEAST(100, v_promo.discount_value)) / 100.0, 2)
+          ELSE LEAST(v_subtotal, v_promo.discount_value)
+        END;
+        UPDATE public.promotions SET used_count = used_count + 1 WHERE id = v_promo.id;
+      END IF;
+    END IF;
+
+    v_after_discount := GREATEST(0, v_subtotal - v_discount);
+    IF v_delivery_mode = 'pickup' THEN
+      v_delivery_fee := 0;
+    ELSIF COALESCE(v_deliv.free_delivery_threshold_npr, 0) > 0 AND v_after_discount >= v_deliv.free_delivery_threshold_npr THEN
+      v_delivery_fee := 0;
+    ELSE
+      v_delivery_fee := COALESCE(v_deliv.default_fee_npr, 0);
+    END IF;
+    v_total := ROUND(v_after_discount + v_delivery_fee, 2);
+
+    INSERT INTO public.orders (
+      id, checkout_group_id, order_number, invoice_number, cooperative_id,
+      buyer_user_id, is_guest, guest_access_token, idempotency_key,
+      customer_name, customer_phone, customer_email,
+      delivery_mode, delivery_province, delivery_district, delivery_municipality,
+      delivery_ward, delivery_address, delivery_note,
+      subtotal_npr, discount_npr, delivery_fee_npr, total_npr, promo_code,
+      status, payment_method, payment_status
+    ) VALUES (
+      v_order_id, v_checkout_group_id, v_order_number, v_invoice_number, v_coop_rec.cooperative_id,
+      v_buyer_user_id, (v_buyer_user_id IS NULL), v_guest_token, v_idem_key,
+      v_customer_name, v_customer_phone, v_customer_email,
+      v_delivery_mode, v_province, v_district, v_municipality,
+      v_ward, v_address, v_note,
+      v_subtotal, v_discount, v_delivery_fee, v_total, v_promo_code,
+      'pending', v_payment_method, v_initial_payment_status
+    );
+
+    FOR v_item IN SELECT * FROM jsonb_array_elements(v_coop_rec.items)
+    LOOP
+      v_qty := FLOOR((v_item->>'quantity')::NUMERIC)::INT;
+      SELECT id, sku, name_ne, name_en, unit_label_ne, price_npr, discount_price_npr,
+             stock_quantity, low_stock_threshold
+      INTO v_prod
+      FROM public.products
+      WHERE id = (v_item->>'productId')::UUID;
+
+      v_unit_price := CASE
+        WHEN v_prod.discount_price_npr IS NOT NULL AND v_prod.discount_price_npr > 0 AND v_prod.discount_price_npr < v_prod.price_npr
+          THEN v_prod.discount_price_npr
+        ELSE v_prod.price_npr
+      END;
+      v_line_total := ROUND(v_unit_price * v_qty, 2);
+      v_new_qty := v_prod.stock_quantity - v_qty;
+
+      UPDATE public.products
+      SET stock_quantity = v_new_qty,
+          availability_status = CASE WHEN v_new_qty = 0 THEN 'out_of_stock' ELSE 'in_stock' END,
+          updated_at = NOW()
+      WHERE id = v_prod.id;
+
+      INSERT INTO public.order_items (
+        order_id, cooperative_id, product_id, product_name_ne, product_name_en,
+        sku, unit_label, unit_price_npr, quantity, line_total_npr
+      ) VALUES (
+        v_order_id, v_coop_rec.cooperative_id, v_prod.id, v_prod.name_ne, v_prod.name_en,
+        v_prod.sku, v_prod.unit_label_ne, v_unit_price, v_qty, v_line_total
+      );
+
+      INSERT INTO public.inventory_movements (
+        cooperative_id, product_id, movement_type, quantity_delta,
+        previous_quantity, new_quantity, reference_id, note, created_by
+      ) VALUES (
+        v_coop_rec.cooperative_id, v_prod.id, 'order_deduction', -v_qty,
+        v_prod.stock_quantity, v_new_qty, v_order_number, 'Order ' || v_order_number, v_buyer_user_id
+      );
+
+      IF v_new_qty <= v_prod.low_stock_threshold THEN
+        INSERT INTO public.notifications (
+          cooperative_id, type, title_ne, title_en, body_ne, body_en, action_url
+        ) VALUES (
+          v_coop_rec.cooperative_id, 'low_stock',
+          'कम स्टक चेतावनी', 'Low Stock Alert',
+          v_prod.name_ne || ' को मौज्दात ' || v_new_qty || ' मात्र बाँकी छ।',
+          v_prod.name_en || ' is down to ' || v_new_qty || ' units.',
+          '/cooperative'
+        );
+      END IF;
+    END LOOP;
+
+    INSERT INTO public.order_status_history (order_id, from_status, to_status, note, changed_by)
+    VALUES (v_order_id, NULL, 'pending', 'Order placed', v_buyer_user_id);
+
+    INSERT INTO public.payments (order_id, cooperative_id, method, amount_npr, status, transaction_reference)
+    VALUES (v_order_id, v_coop_rec.cooperative_id, v_payment_method, v_total, v_initial_payment_status, v_payment_ref);
+
+    SELECT store_name_ne, store_name_en INTO v_prod
+    FROM public.stores WHERE cooperative_id = v_coop_rec.cooperative_id;
+
+    INSERT INTO public.notifications (
+      cooperative_id, type, title_ne, title_en, body_ne, body_en, action_url
+    ) VALUES (
+      v_coop_rec.cooperative_id, 'new_order',
+      'नयाँ अर्डर प्राप्त भयो', 'New Order Received',
+      'अर्डर ' || v_order_number || ' — रु. ' || v_total || ' (' || v_customer_name || ')',
+      'Order ' || v_order_number || ' — NPR ' || v_total || ' from ' || v_customer_name,
+      '/cooperative'
+    );
+
+    v_created_orders := v_created_orders || jsonb_build_array(jsonb_build_object(
+      'id', v_order_id,
+      'orderNumber', v_order_number,
+      'invoiceNumber', v_invoice_number,
+      'guestAccessToken', v_guest_token,
+      'cooperativeNameNe', v_prod.store_name_ne,
+      'cooperativeNameEn', v_prod.store_name_en,
+      'totalNpr', v_total,
+      'paymentMethod', v_payment_method
+    ));
+  END LOOP;
+
+  RETURN jsonb_build_object('duplicatePrevented', FALSE, 'orders', v_created_orders);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.update_coop_order_status(
+  p_cooperative_id UUID,
+  p_order_id UUID,
+  p_status TEXT,
+  p_payment_status TEXT,
+  p_note TEXT,
+  p_actor_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_order RECORD;
+  v_item RECORD;
+  v_prod RECORD;
+  v_new_qty INTEGER;
+BEGIN
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE id = p_order_id AND cooperative_id = p_cooperative_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'अर्डर फेला परेन।';
+  END IF;
+
+  IF p_status IS NOT NULL AND p_status <> '' AND p_status <> v_order.status THEN
+    IF v_order.status IN ('cancelled', 'returned', 'refunded') THEN
+      IF NOT (v_order.status = 'returned' AND p_status = 'refunded') THEN
+        RAISE EXCEPTION 'रद्द वा फिर्ता भइसकेको अर्डरको स्थिति पुनः सक्रिय गर्न मिल्दैन।';
+      END IF;
+    END IF;
+
+    IF v_order.status = 'delivered' AND p_status = 'cancelled' THEN
+      RAISE EXCEPTION 'डेलिभरी भइसकेको अर्डर रद्द गर्न मिल्दैन। फिर्ता (Returned) प्रयोग गर्नुहोस्।';
+    END IF;
+
+    UPDATE public.orders
+    SET status = p_status, updated_at = NOW()
+    WHERE id = v_order.id AND cooperative_id = p_cooperative_id;
+
+    INSERT INTO public.order_status_history (order_id, from_status, to_status, note, changed_by)
+    VALUES (v_order.id, v_order.status, p_status, NULLIF(p_note, ''), p_actor_user_id);
+
+    IF p_status IN ('cancelled', 'returned') AND v_order.status NOT IN ('cancelled', 'returned', 'refunded') THEN
+      FOR v_item IN
+        SELECT product_id, quantity FROM public.order_items
+        WHERE order_id = v_order.id AND cooperative_id = p_cooperative_id
+      LOOP
+        SELECT stock_quantity INTO v_prod
+        FROM public.products WHERE id = v_item.product_id FOR UPDATE;
+
+        v_new_qty := v_prod.stock_quantity + v_item.quantity;
+        UPDATE public.products
+        SET stock_quantity = v_new_qty, availability_status = 'in_stock', updated_at = NOW()
+        WHERE id = v_item.product_id;
+
+        INSERT INTO public.inventory_movements (
+          cooperative_id, product_id, movement_type, quantity_delta,
+          previous_quantity, new_quantity, reference_id, note, created_by
+        ) VALUES (
+          p_cooperative_id, v_item.product_id, 'order_restock', v_item.quantity,
+          v_prod.stock_quantity, v_new_qty, v_order.order_number,
+          'Restocked on order ' || p_status, p_actor_user_id
+        );
+      END LOOP;
+    END IF;
+  END IF;
+
+  IF p_payment_status IS NOT NULL AND p_payment_status IN ('pending', 'submitted', 'verified', 'failed', 'refunded') THEN
+    UPDATE public.orders
+    SET payment_status = p_payment_status, updated_at = NOW()
+    WHERE id = v_order.id AND cooperative_id = p_cooperative_id;
+
+    UPDATE public.payments
+    SET status = p_payment_status, verified_by = p_actor_user_id, verified_at = NOW()
+    WHERE order_id = v_order.id AND cooperative_id = p_cooperative_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'order_number', v_order.order_number,
+    'customer_phone', v_order.customer_phone
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.verify_subscription_payment(
+  p_payment_id UUID,
+  p_decision TEXT,
+  p_actor_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_payment RECORD;
+  v_status TEXT;
+  v_days INTEGER;
+BEGIN
+  IF p_decision NOT IN ('verified', 'rejected') THEN
+    RAISE EXCEPTION 'अमान्य प्रमाणीकरण निर्णय।';
+  END IF;
+
+  SELECT * INTO v_payment FROM public.subscription_payments WHERE id = p_payment_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'भुक्तानी फेला परेन।';
+  END IF;
+
+  IF v_payment.status <> 'pending' THEN
+    RAISE EXCEPTION 'यो भुक्तानी पहिले नै "%" को रूपमा प्रक्रिया भइसकेको छ।', v_payment.status;
+  END IF;
+
+  v_status := p_decision;
+
+  UPDATE public.subscription_payments
+  SET status = v_status, verified_by = p_actor_user_id, verified_at = NOW()
+  WHERE id = v_payment.id;
+
+  IF v_status = 'verified' THEN
+    v_days := CASE WHEN v_payment.billing_cycle = 'annual' THEN 365 ELSE 30 END;
+    UPDATE public.subscriptions
+    SET status = 'cancelled', updated_at = NOW()
+    WHERE cooperative_id = v_payment.cooperative_id AND status IN ('trial', 'active');
+
+    INSERT INTO public.subscriptions (cooperative_id, plan_id, billing_cycle, status, starts_at, ends_at, assigned_by)
+    VALUES (v_payment.cooperative_id, v_payment.plan_id, v_payment.billing_cycle, 'active', NOW(), NOW() + make_interval(days => v_days), p_actor_user_id);
+  END IF;
+
+  RETURN jsonb_build_object('ok', TRUE);
+END;
+$$;
+
+-- ============================================================================
+-- Migration 0009: Organization Categories Expansion, Super Admin Outreach,
+--                 B2B Quotations, Bulk Orders, Direct Negotiations & 1:1 Chat
+-- ============================================================================
+
+ALTER TABLE public.cooperatives
+  DROP CONSTRAINT IF EXISTS cooperatives_cooperative_type_check;
+
+ALTER TABLE public.cooperatives
+  ADD CONSTRAINT cooperatives_cooperative_type_check CHECK (
+    cooperative_type IN (
+      'producer_cooperative',
+      'marketing_cooperative',
+      'agriculture',
+      'multipurpose',
+      'farmers_group',
+      'womens_producer_group',
+      'womens_entrepreneur_group',
+      'seed_producer_group',
+      'dairy',
+      'dairy_producer_group',
+      'fruits_veg_producer_group',
+      'local_manufacturer',
+      'cottage_small_industry',
+      'agro_farm_individual',
+      'product_collector_marketing_group',
+      'handicraft',
+      'consumer',
+      'savings_credit_producer',
+      'other'
+    )
+  );
+
+ALTER TABLE public.cooperatives
+  ALTER COLUMN registration_number DROP NOT NULL,
+  ALTER COLUMN registration_authority DROP NOT NULL,
+  ALTER COLUMN registration_date_ad DROP NOT NULL;
+
+ALTER TABLE public.cooperatives
+  ADD COLUMN IF NOT EXISTS website_url TEXT,
+  ADD COLUMN IF NOT EXISTS facebook_url TEXT,
+  ADD COLUMN IF NOT EXISTS whatsapp_number TEXT,
+  ADD COLUMN IF NOT EXISTS production_capacity TEXT,
+  ADD COLUMN IF NOT EXISTS products_summary TEXT,
+  ADD COLUMN IF NOT EXISTS org_metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+CREATE INDEX IF NOT EXISTS idx_cooperatives_type_district_status
+  ON public.cooperatives(cooperative_type, district, status);
+
+ALTER TABLE public.products
+  ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'product',
+  ADD COLUMN IF NOT EXISTS min_order_qty INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS supply_capacity TEXT,
+  ADD COLUMN IF NOT EXISTS production_location TEXT,
+  ADD COLUMN IF NOT EXISTS b2b_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE public.products
+  DROP CONSTRAINT IF EXISTS products_listing_type_check;
+ALTER TABLE public.products
+  ADD CONSTRAINT products_listing_type_check CHECK (listing_type IN ('product', 'service'));
+
+ALTER TABLE public.products
+  DROP CONSTRAINT IF EXISTS products_min_order_qty_check;
+ALTER TABLE public.products
+  ADD CONSTRAINT products_min_order_qty_check CHECK (min_order_qty >= 1);
+
+CREATE INDEX IF NOT EXISTS idx_products_b2b_listing
+  ON public.products(listing_type, b2b_enabled, status, deleted_at);
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('b2b-chat-attachments', 'b2b-chat-attachments', FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.organization_outreach_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  cooperative_id UUID REFERENCES public.cooperatives(id) ON DELETE SET NULL,
+  recipient_name TEXT NOT NULL,
+  recipient_type TEXT,
+  recipient_phone TEXT,
+  recipient_whatsapp TEXT,
+  recipient_email TEXT,
+  recipient_facebook_url TEXT,
+  channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'messenger', 'phone')),
+  language TEXT NOT NULL DEFAULT 'ne' CHECK (language IN ('ne', 'en')),
+  subject TEXT,
+  message_body TEXT NOT NULL,
+  filters_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  delivery_status TEXT NOT NULL DEFAULT 'prepared'
+    CHECK (delivery_status IN ('draft', 'prepared', 'opened', 'sent', 'delivered', 'failed')),
+  status_notes TEXT,
+  ai_generated BOOLEAN NOT NULL DEFAULT FALSE,
+  sent_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  sent_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_outreach_logs_coop_created
+  ON public.organization_outreach_logs(cooperative_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outreach_logs_channel_status
+  ON public.organization_outreach_logs(channel, delivery_status, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_outreach_logs_updated_at ON public.organization_outreach_logs;
+CREATE TRIGGER trg_outreach_logs_updated_at
+  BEFORE UPDATE ON public.organization_outreach_logs
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE TABLE IF NOT EXISTS public.quotations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  quote_number TEXT NOT NULL UNIQUE,
+  buyer_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  cooperative_id UUID NOT NULL REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  requested_qty NUMERIC(12, 2) NOT NULL CHECK (requested_qty > 0),
+  unit_label TEXT NOT NULL DEFAULT 'kg',
+  target_unit_price_npr NUMERIC(12, 2) CHECK (target_unit_price_npr IS NULL OR target_unit_price_npr >= 0),
+  quality_requirements TEXT,
+  delivery_province TEXT,
+  delivery_district TEXT,
+  delivery_address TEXT,
+  expected_delivery_date DATE,
+  buyer_notes TEXT,
+  status TEXT NOT NULL DEFAULT 'requested'
+    CHECK (status IN ('requested', 'quoted', 'revised', 'accepted', 'rejected', 'expired', 'converted')),
+  accepted_response_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.quotation_responses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  quotation_id UUID NOT NULL REFERENCES public.quotations(id) ON DELETE CASCADE,
+  cooperative_id UUID NOT NULL REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+  responder_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  unit_price_npr NUMERIC(12, 2) NOT NULL CHECK (unit_price_npr > 0),
+  offered_qty NUMERIC(12, 2) NOT NULL CHECK (offered_qty > 0),
+  transportation_cost_npr NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (transportation_cost_npr >= 0),
+  total_estimated_npr NUMERIC(14, 2) NOT NULL CHECK (total_estimated_npr >= 0),
+  delivery_schedule TEXT NOT NULL,
+  payment_terms TEXT,
+  validity_days INTEGER NOT NULL DEFAULT 15 CHECK (validity_days >= 1),
+  commercial_terms TEXT,
+  notes TEXT,
+  status TEXT NOT NULL DEFAULT 'submitted'
+    CHECK (status IN ('submitted', 'revised', 'accepted', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_quotations_buyer ON public.quotations(buyer_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_quotations_coop ON public.quotations(cooperative_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_quotation_responses_quote ON public.quotation_responses(quotation_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_quotations_updated_at ON public.quotations;
+CREATE TRIGGER trg_quotations_updated_at
+  BEFORE UPDATE ON public.quotations
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_quotation_responses_updated_at ON public.quotation_responses;
+CREATE TRIGGER trg_quotation_responses_updated_at
+  BEFORE UPDATE ON public.quotation_responses
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE TABLE IF NOT EXISTS public.negotiations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  negotiation_number TEXT NOT NULL UNIQUE,
+  buyer_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  cooperative_id UUID NOT NULL REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  quotation_id UUID REFERENCES public.quotations(id) ON DELETE SET NULL,
+  subject TEXT NOT NULL,
+  unit_label TEXT NOT NULL DEFAULT 'kg',
+  initial_price_npr NUMERIC(12, 2) NOT NULL CHECK (initial_price_npr >= 0),
+  current_price_npr NUMERIC(12, 2) NOT NULL CHECK (current_price_npr >= 0),
+  quantity NUMERIC(12, 2) NOT NULL CHECK (quantity > 0),
+  commercial_terms TEXT,
+  agreed_price_npr NUMERIC(12, 2),
+  agreed_quantity NUMERIC(12, 2),
+  agreed_commercial_terms TEXT,
+  last_offer_by TEXT CHECK (last_offer_by IN ('buyer', 'seller')),
+  status TEXT NOT NULL DEFAULT 'open'
+    CHECK (status IN ('open', 'countered', 'agreed', 'rejected', 'closed')),
+  agreed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.negotiation_offers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  negotiation_id UUID NOT NULL REFERENCES public.negotiations(id) ON DELETE CASCADE,
+  sender_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  sender_side TEXT NOT NULL CHECK (sender_side IN ('buyer', 'seller')),
+  offered_unit_price_npr NUMERIC(12, 2) NOT NULL CHECK (offered_unit_price_npr > 0),
+  offered_quantity NUMERIC(12, 2) NOT NULL CHECK (offered_quantity > 0),
+  delivery_terms TEXT,
+  payment_terms TEXT,
+  transport_terms TEXT,
+  message TEXT,
+  offer_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (offer_status IN ('pending', 'countered', 'accepted', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_negotiations_buyer ON public.negotiations(buyer_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_negotiations_coop ON public.negotiations(cooperative_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_negotiation_offers_thread ON public.negotiation_offers(negotiation_id, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_negotiations_updated_at ON public.negotiations;
+CREATE TRIGGER trg_negotiations_updated_at
+  BEFORE UPDATE ON public.negotiations
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE TABLE IF NOT EXISTS public.bulk_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bulk_order_number TEXT NOT NULL UNIQUE,
+  buyer_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  cooperative_id UUID NOT NULL REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  quotation_id UUID REFERENCES public.quotations(id) ON DELETE SET NULL,
+  negotiation_id UUID REFERENCES public.negotiations(id) ON DELETE SET NULL,
+  item_title TEXT NOT NULL,
+  quantity NUMERIC(12, 2) NOT NULL CHECK (quantity > 0),
+  unit_label TEXT NOT NULL DEFAULT 'kg',
+  proposed_unit_price_npr NUMERIC(12, 2) NOT NULL CHECK (proposed_unit_price_npr >= 0),
+  agreed_unit_price_npr NUMERIC(12, 2) CHECK (agreed_unit_price_npr IS NULL OR agreed_unit_price_npr >= 0),
+  transport_cost_npr NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (transport_cost_npr >= 0),
+  total_npr NUMERIC(14, 2) NOT NULL DEFAULT 0 CHECK (total_npr >= 0),
+  quality_requirements TEXT,
+  delivery_province TEXT NOT NULL,
+  delivery_district TEXT NOT NULL,
+  delivery_address TEXT NOT NULL,
+  expected_delivery_date DATE,
+  buyer_contact_name TEXT,
+  buyer_contact_phone TEXT,
+  tracking_reference TEXT,
+  delivery_tracking_notes TEXT,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN (
+      'pending',
+      'seller_revised',
+      'buyer_revised',
+      'accepted',
+      'rejected',
+      'in_production',
+      'dispatched',
+      'delivered',
+      'cancelled'
+    )),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.bulk_order_proposals (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bulk_order_id UUID NOT NULL REFERENCES public.bulk_orders(id) ON DELETE CASCADE,
+  actor_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  actor_side TEXT NOT NULL CHECK (actor_side IN ('buyer', 'seller')),
+  proposed_qty NUMERIC(12, 2) NOT NULL CHECK (proposed_qty > 0),
+  proposed_unit_price_npr NUMERIC(12, 2) NOT NULL CHECK (proposed_unit_price_npr >= 0),
+  proposed_transport_cost_npr NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (proposed_transport_cost_npr >= 0),
+  proposed_delivery_date DATE,
+  quality_notes TEXT,
+  message TEXT,
+  decision TEXT NOT NULL DEFAULT 'revised'
+    CHECK (decision IN ('submitted', 'revised', 'accepted', 'rejected', 'status_update')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bulk_orders_buyer ON public.bulk_orders(buyer_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bulk_orders_coop ON public.bulk_orders(cooperative_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bulk_order_proposals_order ON public.bulk_order_proposals(bulk_order_id, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_bulk_orders_updated_at ON public.bulk_orders;
+CREATE TRIGGER trg_bulk_orders_updated_at
+  BEFORE UPDATE ON public.bulk_orders
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE TABLE IF NOT EXISTS public.b2b_conversations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  cooperative_id UUID NOT NULL REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  quotation_id UUID REFERENCES public.quotations(id) ON DELETE SET NULL,
+  negotiation_id UUID REFERENCES public.negotiations(id) ON DELETE SET NULL,
+  bulk_order_id UUID REFERENCES public.bulk_orders(id) ON DELETE SET NULL,
+  subject TEXT NOT NULL DEFAULT 'Direct B2B Inquiry',
+  last_message_preview TEXT,
+  last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  buyer_unread_count INTEGER NOT NULL DEFAULT 0,
+  seller_unread_count INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.b2b_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID NOT NULL REFERENCES public.b2b_conversations(id) ON DELETE CASCADE,
+  sender_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  sender_side TEXT NOT NULL CHECK (sender_side IN ('buyer', 'seller')),
+  message_type TEXT NOT NULL DEFAULT 'text'
+    CHECK (message_type IN ('text', 'image', 'document', 'product_card', 'system')),
+  message_text TEXT NOT NULL DEFAULT '',
+  attachment_url TEXT,
+  attachment_name TEXT,
+  attachment_mime TEXT,
+  attachment_size_bytes INTEGER,
+  linked_product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_b2b_conversations_buyer ON public.b2b_conversations(buyer_user_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_b2b_conversations_coop ON public.b2b_conversations(cooperative_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_b2b_messages_conv ON public.b2b_messages(conversation_id, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_b2b_conversations_updated_at ON public.b2b_conversations;
+CREATE TRIGGER trg_b2b_conversations_updated_at
+  BEFORE UPDATE ON public.b2b_conversations
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.organization_outreach_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quotations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quotation_responses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.negotiations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.negotiation_offers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bulk_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bulk_order_proposals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.b2b_conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.b2b_messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "outreach_super_admin_all" ON public.organization_outreach_logs;
+CREATE POLICY "outreach_super_admin_all" ON public.organization_outreach_logs
+  FOR ALL USING (public.is_super_admin());
+
+DROP POLICY IF EXISTS "quotations_participant_select" ON public.quotations;
+CREATE POLICY "quotations_participant_select" ON public.quotations FOR SELECT
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "quotations_buyer_insert" ON public.quotations;
+CREATE POLICY "quotations_buyer_insert" ON public.quotations FOR INSERT
+  WITH CHECK (buyer_user_id = auth.uid());
+DROP POLICY IF EXISTS "quotations_participant_update" ON public.quotations;
+CREATE POLICY "quotations_participant_update" ON public.quotations FOR UPDATE
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "quote_resp_participant_select" ON public.quotation_responses;
+CREATE POLICY "quote_resp_participant_select" ON public.quotation_responses FOR SELECT
+  USING (
+    EXISTS (SELECT 1 FROM public.quotations q WHERE q.id = quotation_id AND q.buyer_user_id = auth.uid())
+    OR public.is_coop_member(cooperative_id)
+    OR public.is_super_admin()
+  );
+DROP POLICY IF EXISTS "quote_resp_coop_insert" ON public.quotation_responses;
+CREATE POLICY "quote_resp_coop_insert" ON public.quotation_responses FOR INSERT
+  WITH CHECK (public.is_coop_member(cooperative_id));
+
+DROP POLICY IF EXISTS "negotiations_participant_select" ON public.negotiations;
+CREATE POLICY "negotiations_participant_select" ON public.negotiations FOR SELECT
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "negotiations_buyer_insert" ON public.negotiations;
+CREATE POLICY "negotiations_buyer_insert" ON public.negotiations FOR INSERT
+  WITH CHECK (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id));
+DROP POLICY IF EXISTS "negotiations_participant_update" ON public.negotiations;
+CREATE POLICY "negotiations_participant_update" ON public.negotiations FOR UPDATE
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "neg_offers_participant_select" ON public.negotiation_offers;
+CREATE POLICY "neg_offers_participant_select" ON public.negotiation_offers FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.negotiations n
+      WHERE n.id = negotiation_id
+        AND (n.buyer_user_id = auth.uid() OR public.is_coop_member(n.cooperative_id) OR public.is_super_admin())
+    )
+  );
+DROP POLICY IF EXISTS "neg_offers_participant_insert" ON public.negotiation_offers;
+CREATE POLICY "neg_offers_participant_insert" ON public.negotiation_offers FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.negotiations n
+      WHERE n.id = negotiation_id
+        AND (n.buyer_user_id = auth.uid() OR public.is_coop_member(n.cooperative_id))
+    )
+  );
+
+DROP POLICY IF EXISTS "bulk_orders_participant_select" ON public.bulk_orders;
+CREATE POLICY "bulk_orders_participant_select" ON public.bulk_orders FOR SELECT
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "bulk_orders_buyer_insert" ON public.bulk_orders;
+CREATE POLICY "bulk_orders_buyer_insert" ON public.bulk_orders FOR INSERT
+  WITH CHECK (buyer_user_id = auth.uid());
+DROP POLICY IF EXISTS "bulk_orders_participant_update" ON public.bulk_orders;
+CREATE POLICY "bulk_orders_participant_update" ON public.bulk_orders FOR UPDATE
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "bulk_proposals_participant_select" ON public.bulk_order_proposals;
+CREATE POLICY "bulk_proposals_participant_select" ON public.bulk_order_proposals FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.bulk_orders bo
+      WHERE bo.id = bulk_order_id
+        AND (bo.buyer_user_id = auth.uid() OR public.is_coop_member(bo.cooperative_id) OR public.is_super_admin())
+    )
+  );
+DROP POLICY IF EXISTS "bulk_proposals_participant_insert" ON public.bulk_order_proposals;
+CREATE POLICY "bulk_proposals_participant_insert" ON public.bulk_order_proposals FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.bulk_orders bo
+      WHERE bo.id = bulk_order_id
+        AND (bo.buyer_user_id = auth.uid() OR public.is_coop_member(bo.cooperative_id))
+    )
+  );
+
+DROP POLICY IF EXISTS "b2b_conv_participant_select" ON public.b2b_conversations;
+CREATE POLICY "b2b_conv_participant_select" ON public.b2b_conversations FOR SELECT
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+DROP POLICY IF EXISTS "b2b_conv_participant_insert" ON public.b2b_conversations;
+CREATE POLICY "b2b_conv_participant_insert" ON public.b2b_conversations FOR INSERT
+  WITH CHECK (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id));
+DROP POLICY IF EXISTS "b2b_conv_participant_update" ON public.b2b_conversations;
+CREATE POLICY "b2b_conv_participant_update" ON public.b2b_conversations FOR UPDATE
+  USING (buyer_user_id = auth.uid() OR public.is_coop_member(cooperative_id) OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "b2b_msg_participant_select" ON public.b2b_messages;
+CREATE POLICY "b2b_msg_participant_select" ON public.b2b_messages FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.b2b_conversations c
+      WHERE c.id = conversation_id
+        AND (c.buyer_user_id = auth.uid() OR public.is_coop_member(c.cooperative_id) OR public.is_super_admin())
+    )
+  );
+DROP POLICY IF EXISTS "b2b_msg_participant_insert" ON public.b2b_messages;
+CREATE POLICY "b2b_msg_participant_insert" ON public.b2b_messages FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.b2b_conversations c
+      WHERE c.id = conversation_id
+        AND (c.buyer_user_id = auth.uid() OR public.is_coop_member(c.cooperative_id))
+    )
+  );
+
+
 

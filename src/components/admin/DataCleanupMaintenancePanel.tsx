@@ -211,12 +211,12 @@ const CLASSIFICATION_STYLES: Record<
   genuine_business: {
     ne: 'वास्तविक व्यवसाय (सुरक्षित)',
     en: 'Genuine Business (Protected)',
-    className: 'bg-emerald-50 text-[#15803D] border-emerald-200',
+    className: 'bg-emerald-50 text-[#0F6B46] border-emerald-200',
   },
   system_config: {
     ne: 'अनिवार्य प्रणाली सेटिङ (लक्ड)',
     en: 'System Config (Locked)',
-    className: 'bg-slate-100 text-[#0F172A] border-slate-300',
+    className: 'bg-slate-100 text-[#0C2A1E] border-slate-300',
   },
   uncertain_review: {
     ne: 'समीक्षा आवश्यक (अनिश्चित)',
@@ -494,17 +494,17 @@ export function DataCleanupMaintenancePanel() {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B91C1C]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#B91C1C]">
             {lang === 'ne' ? 'प्रणाली मर्मत र सुरक्षा' : 'System Maintenance → Data Cleanup & Maintenance'}
           </p>
-          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <h2 className="font-display text-xl font-bold text-[#0C2A1E]">
             {lang === 'ne'
               ? 'डाटा सफाई, नक्कल पहिचान, ब्याकअप र पुनर्स्थापना केन्द्र'
               : 'Data Cleanup, Duplicate Audit, Backup & Recovery Center'}
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
+          <p className="text-xs text-[#284035] mt-0.5">
             {lang === 'ne'
               ? 'वास्तविक व्यापारिक डाटा, सक्रिय सदस्यता र प्रणाली सेटिङ पूर्ण रूपमा सुरक्षित राखी केवल प्रमाणित परीक्षण/अस्थायी डाटा मात्र सफाई गर्नुहोस्।'
               : 'Multi-signal classification protects genuine business records & system configuration while safely archiving or cleaning confirmed test/demo records.'}
@@ -537,14 +537,14 @@ export function DataCleanupMaintenancePanel() {
       </div>
 
       {/* Sub-Navigation Pills */}
-      <div className="flex flex-wrap gap-1.5 bg-white border border-[#E5E2DC] rounded-xl p-2">
+      <div className="flex flex-wrap gap-1.5 bg-white border border-[#D2DFD7] rounded-xl p-2">
         {subNav.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setSubTab(item.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-              subTab === item.id ? 'bg-[#0F172A] text-white' : 'text-[#57534E] hover:bg-[#F3F1EC]'
+              subTab === item.id ? 'bg-[#0C2E22] text-white' : 'text-[#284035] hover:bg-[#E8EFEA]'
             }`}
           >
             {item.icon}
@@ -557,8 +557,8 @@ export function DataCleanupMaintenancePanel() {
       {subTab === 'overview' && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-              <p className="text-[11px] text-[#78716C]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+              <p className="text-xs text-[#496257]">
                 {lang === 'ne' ? 'पुष्टि गरिएको परीक्षण डाटा' : 'Confirmed Test Data'}
               </p>
               <p className="text-2xl font-bold text-[#B91C1C] tabular-nums mt-1">
@@ -570,41 +570,41 @@ export function DataCleanupMaintenancePanel() {
                   setClassFilter('confirmed_test');
                   setSubTab('test_demo');
                 }}
-                className="text-[11px] text-[#B91C1C] hover:underline mt-1 cursor-pointer"
+                className="text-xs text-[#B91C1C] hover:underline mt-1 cursor-pointer"
               >
                 {lang === 'ne' ? 'हेर्नुहोस् →' : 'Inspect →'}
               </button>
             </div>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-              <p className="text-[11px] text-[#78716C]">{lang === 'ne' ? 'बीज (Seed) डेमो डाटा' : 'Seeded Demo Records'}</p>
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+              <p className="text-xs text-[#496257]">{lang === 'ne' ? 'बीज (Seed) डेमो डाटा' : 'Seeded Demo Records'}</p>
               <p className="text-2xl font-bold text-amber-700 tabular-nums mt-1">
                 {lang === 'ne' ? toNepaliDigits(sum?.seed_demo || 0) : sum?.seed_demo || 0}
               </p>
               <button
                 type="button"
                 onClick={() => setSubTab('seed_data')}
-                className="text-[11px] text-amber-800 hover:underline mt-1 cursor-pointer"
+                className="text-xs text-amber-800 hover:underline mt-1 cursor-pointer"
               >
                 {lang === 'ne' ? 'बीज व्यवस्थापन →' : 'Manage Seeds →'}
               </button>
             </div>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-              <p className="text-[11px] text-[#78716C]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+              <p className="text-xs text-[#496257]">
                 {lang === 'ne' ? 'वास्तविक व्यवसाय (सुरक्षित)' : 'Genuine Business (Protected)'}
               </p>
-              <p className="text-2xl font-bold text-[#15803D] tabular-nums mt-1">
+              <p className="text-2xl font-bold text-[#0F6B46] tabular-nums mt-1">
                 {lang === 'ne' ? toNepaliDigits(sum?.genuine_business || 0) : sum?.genuine_business || 0}
               </p>
-              <p className="text-[11px] text-[#78716C] mt-1">
+              <p className="text-xs text-[#496257] mt-1">
                 {lang === 'ne' ? 'सिस्टम सेटिङ:' : 'System Config:'}{' '}
                 {lang === 'ne' ? toNepaliDigits(sum?.system_config || 0) : sum?.system_config || 0}
               </p>
             </div>
 
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-4">
-              <p className="text-[11px] text-[#78716C]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4">
+              <p className="text-xs text-[#496257]">
                 {lang === 'ne' ? 'समीक्षा आवश्यक / डुप्लिकेट' : 'Uncertain / Duplicates'}
               </p>
               <p className="text-2xl font-bold text-orange-700 tabular-nums mt-1">
@@ -615,25 +615,25 @@ export function DataCleanupMaintenancePanel() {
               <button
                 type="button"
                 onClick={() => setSubTab('duplicates')}
-                className="text-[11px] text-orange-800 hover:underline mt-1 cursor-pointer"
+                className="text-xs text-orange-800 hover:underline mt-1 cursor-pointer"
               >
                 {lang === 'ne' ? 'डुप्लिकेट जाँच →' : 'Review Duplicates →'}
               </button>
             </div>
           </div>
 
-          <div className="bg-white border border-[#E5E2DC] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E5E2DC] flex items-center justify-between">
-              <h3 className="font-semibold text-sm text-[#0F172A]">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#D2DFD7] flex items-center justify-between">
+              <h3 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'सबै Supabase तालिकाहरूको वर्गीकरण सारांश' : 'All Supabase Tables Classification Summary'}
               </h3>
-              <span className="text-[11px] text-[#78716C]">
+              <span className="text-xs text-[#496257]">
                 Storage objects: {sum?.total_storage_files || 0} (Orphaned: {sum?.orphaned_storage_files || 0})
               </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#FAF9F6] text-[#57534E] border-b border-[#E5E2DC]">
+                <thead className="bg-[#F4F7F5] text-[#284035] border-b border-[#D2DFD7]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-medium">Table</th>
                     <th className="text-right px-4 py-2.5 font-medium">Total Rows</th>
@@ -644,14 +644,14 @@ export function DataCleanupMaintenancePanel() {
                     <th className="text-right px-4 py-2.5 font-medium">Inspect</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F1EC]">
+                <tbody className="divide-y divide-[#E8EFEA]">
                   {(scan?.tableCounts || []).map((row) => (
-                    <tr key={row.table} className="hover:bg-[#FAF9F6]">
-                      <td className="px-4 py-2 font-mono text-[#0F172A]">{row.table}</td>
+                    <tr key={row.table} className="hover:bg-[#F4F7F5]">
+                      <td className="px-4 py-2 font-mono text-[#0C2A1E]">{row.table}</td>
                       <td className="px-4 py-2 text-right tabular-nums font-semibold">{row.count}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-[#B91C1C]">{row.testOrSeedCount}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-[#15803D]">{row.genuineCount}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-[#57534E]">{row.systemCount}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-[#0F6B46]">{row.genuineCount}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-[#284035]">{row.systemCount}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-orange-700">{row.uncertainCount}</td>
                       <td className="px-4 py-2 text-right">
                         {scan?.filterOptions.tables.includes(row.table) ? (
@@ -682,10 +682,10 @@ export function DataCleanupMaintenancePanel() {
       {/* 2. TEST & DEMO DATA */}
       {subTab === 'test_demo' && (
         <div className="space-y-4">
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
               <div className="relative lg:col-span-2">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-[#78716C]" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-[#496257]" />
                 <Input
                   placeholder={lang === 'ne' ? 'नाम, ID, SKU, फोन वा कारण खोज्नुहोस्...' : 'Search ID, name, phone, reason...'}
                   value={searchText}
@@ -723,21 +723,21 @@ export function DataCleanupMaintenancePanel() {
               </Select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F3F1EC] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E8EFEA] text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[#78716C]">Date range:</span>
+                <span className="text-[#496257]">Date range:</span>
                 <input
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="border border-[#E5E2DC] rounded px-2 py-1 text-xs"
+                  className="border border-[#D2DFD7] rounded px-2 py-1 text-xs"
                 />
                 <span>–</span>
                 <input
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="border border-[#E5E2DC] rounded px-2 py-1 text-xs"
+                  className="border border-[#D2DFD7] rounded px-2 py-1 text-xs"
                 />
                 <Button
                   size="sm"
@@ -785,7 +785,7 @@ export function DataCleanupMaintenancePanel() {
 
           <div className="space-y-2">
             {filteredRecords.length === 0 ? (
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-8 text-center text-xs text-[#78716C]">
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-8 text-center text-xs text-[#496257]">
                 {lang === 'ne' ? 'फिल्टर अनुसार कुनै रेकर्ड भेटिएन।' : 'No matching records found.'}
               </div>
             ) : (
@@ -802,7 +802,7 @@ export function DataCleanupMaintenancePanel() {
                   <div
                     key={key}
                     className={`bg-white border rounded-xl p-4 flex flex-wrap items-start justify-between gap-3 ${
-                      checked ? 'border-[#B91C1C] bg-red-50/20' : 'border-[#E5E2DC]'
+                      checked ? 'border-[#B91C1C] bg-red-50/20' : 'border-[#D2DFD7]'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -816,33 +816,33 @@ export function DataCleanupMaintenancePanel() {
                       />
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#F3F1EC] text-[#0F172A]">
+                          <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#E8EFEA] text-[#0C2A1E]">
                             {rec.table}
                           </span>
-                          <span className={`text-[11px] px-2 py-0.5 rounded border font-medium ${badge.className}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded border font-medium ${badge.className}`}>
                             {lang === 'ne' ? badge.ne : badge.en}
                           </span>
                           {rec.deletedAt && (
-                            <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">
+                            <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">
                               Soft-Archived
                             </span>
                           )}
                           {isProtected && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-[#57534E]">
+                            <span className="inline-flex items-center gap-1 text-xs text-[#284035]">
                               <Lock className="w-3 h-3" /> Protected
                             </span>
                           )}
                         </div>
-                        <p className="font-semibold text-sm text-[#0F172A] break-words">{rec.label}</p>
-                        <p className="text-xs text-[#57534E]">
+                        <p className="font-semibold text-sm text-[#0C2A1E] break-words">{rec.label}</p>
+                        <p className="text-xs text-[#284035]">
                           ID: <span className="font-mono">{rec.id}</span> · {rec.sublabel}
                         </p>
-                        <p className="text-[11px] text-[#78716C]">
+                        <p className="text-xs text-[#496257]">
                           {rec.cooperativeName ? `Coop: ${rec.cooperativeName} · ` : ''}
                           {rec.createdAt ? `Created: ${formatDateBS(rec.createdAt, lang)} · ` : ''}
                           Related: {rec.relatedSummary}
                         </p>
-                        <ul className="text-[11px] text-[#57534E] list-disc pl-4">
+                        <ul className="text-xs text-[#284035] list-disc pl-4">
                           {rec.reasons.map((rs, idx) => (
                             <li key={idx}>{rs}</li>
                           ))}
@@ -867,13 +867,13 @@ export function DataCleanupMaintenancePanel() {
       {/* 3. SEED DATA MANAGEMENT */}
       {subTab === 'seed_data' && (
         <div className="space-y-5">
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-semibold text-sm text-[#0F172A]">
+                <h3 className="font-semibold text-sm text-[#0C2A1E]">
                   {lang === 'ne' ? 'अस्थायी डेमो बीज डाटा (Demo Seed Cooperatives & Catalog)' : 'Demo Storefront & Catalog Seed Data'}
                 </h3>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#284035]">
                   {lang === 'ne'
                     ? 'यिनीहरू प्रारम्भिक डेमो पसल (Ilam Tea, Jumla Organics आदि) हुन्। आवश्यकता अनुसार अस्थायी रूपमा लुकाउन (Soft-Archive) वा ब्याकअपसहित हटाउन सकिन्छ।'
                     : 'Initial demo storefronts, seed accounts, and demo catalog items. Can be selectively archived or safely deleted with mandatory backup.'}
@@ -911,9 +911,9 @@ export function DataCleanupMaintenancePanel() {
               </div>
             </div>
 
-            <div className="divide-y divide-[#F3F1EC] text-xs">
+            <div className="divide-y divide-[#E8EFEA] text-xs">
               {seedDemoRecords.length === 0 ? (
-                <p className="py-6 text-center text-[#78716C]">No demo seed records present in database.</p>
+                <p className="py-6 text-center text-[#496257]">No demo seed records present in database.</p>
               ) : (
                 seedDemoRecords.map((r) => {
                   const key = `${r.table}:${r.id}`;
@@ -927,11 +927,11 @@ export function DataCleanupMaintenancePanel() {
                           className="mt-1 h-4 w-4 accent-[#B91C1C]"
                         />
                         <div>
-                          <p className="font-semibold text-[#0F172A]">
-                            <span className="font-mono text-[11px] bg-[#F3F1EC] px-1.5 py-0.5 rounded mr-1.5">{r.table}</span>
+                          <p className="font-semibold text-[#0C2A1E]">
+                            <span className="font-mono text-xs bg-[#E8EFEA] px-1.5 py-0.5 rounded mr-1.5">{r.table}</span>
                             {r.label}
                           </p>
-                          <p className="text-[#57534E]">{r.sublabel} · {r.reasons.join(' · ')}</p>
+                          <p className="text-[#284035]">{r.sublabel} · {r.reasons.join(' · ')}</p>
                         </div>
                       </label>
                       <Button size="sm" variant="ghost" onClick={() => setInspectRecord(r)}>
@@ -944,9 +944,9 @@ export function DataCleanupMaintenancePanel() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-              <ShieldCheck className="w-4 h-4 text-[#15803D]" />
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0C2A1E]">
+              <ShieldCheck className="w-4 h-4 text-[#0F6B46]" />
               <span>
                 {lang === 'ne'
                   ? 'अनिवार्य प्रणाली र कन्फिगरेसन बीज डाटा (मेटाउन नपाइने)'
@@ -955,14 +955,14 @@ export function DataCleanupMaintenancePanel() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
               {systemSeedRecords.map((r) => (
-                <div key={`${r.table}:${r.id}`} className="border border-[#E5E2DC] rounded-lg p-3 bg-[#FAF9F6] flex items-center justify-between gap-2">
+                <div key={`${r.table}:${r.id}`} className="border border-[#D2DFD7] rounded-lg p-3 bg-[#F4F7F5] flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-[#0F172A] truncate">
-                      <span className="font-mono text-[10px] text-[#78716C] mr-1">{r.table}</span>· {r.label}
+                    <p className="font-medium text-[#0C2A1E] truncate">
+                      <span className="font-mono text-xs text-[#496257] mr-1">{r.table}</span>· {r.label}
                     </p>
-                    <p className="text-[11px] text-[#57534E] truncate">{r.reasons[0]}</p>
+                    <p className="text-xs text-[#284035] truncate">{r.reasons[0]}</p>
                   </div>
-                  <Lock className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
                 </div>
               ))}
             </div>
@@ -974,31 +974,31 @@ export function DataCleanupMaintenancePanel() {
       {subTab === 'duplicates' && (
         <div className="space-y-4">
           {!scan?.duplicates || scan.duplicates.length === 0 ? (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-10 text-center space-y-2">
-              <CheckCircle2 className="w-8 h-8 mx-auto text-[#15803D]" />
-              <p className="text-sm font-semibold text-[#0F172A]">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-10 text-center space-y-2">
+              <CheckCircle2 className="w-8 h-8 mx-auto text-[#0F6B46]" />
+              <p className="text-sm font-semibold text-[#0C2A1E]">
                 {lang === 'ne' ? 'कुनै डुप्लिकेट रेकर्ड फेला परेन।' : 'No Duplicate Records Detected'}
               </p>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-xs text-[#284035]">
                 Phones, emails, cooperative names, product SKUs, and order fingerprints are currently unique.
               </p>
             </div>
           ) : (
             scan.duplicates.map((grp) => (
-              <div key={grp.key} className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+              <div key={grp.key} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F3F1EC] mr-2">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#E8EFEA] mr-2">
                       {grp.table} · {grp.duplicateType}
                     </span>
-                    <strong className="text-sm text-[#0F172A]">{grp.value}</strong>
+                    <strong className="text-sm text-[#0C2A1E]">{grp.value}</strong>
                   </div>
-                  <span className={`text-[11px] px-2 py-0.5 rounded border ${CLASSIFICATION_STYLES[grp.classification].className}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded border ${CLASSIFICATION_STYLES[grp.classification].className}`}>
                     {lang === 'ne' ? CLASSIFICATION_STYLES[grp.classification].ne : CLASSIFICATION_STYLES[grp.classification].en}
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#F3F1EC] text-xs">
+                <div className="divide-y divide-[#E8EFEA] text-xs">
                   {grp.records.map((item) => {
                     const key = `${grp.table}:${item.id}`;
                     return (
@@ -1020,17 +1020,17 @@ export function DataCleanupMaintenancePanel() {
                             className="mt-0.5 h-4 w-4 accent-[#B91C1C]"
                           />
                           <div>
-                            <p className="font-semibold text-[#0F172A]">{item.label}</p>
-                            <p className="text-[#57534E]">
+                            <p className="font-semibold text-[#0C2A1E]">{item.label}</p>
+                            <p className="text-[#284035]">
                               ID: <span className="font-mono">{item.id}</span>
                               {item.cooperativeName ? ` · Coop: ${item.cooperativeName}` : ''}
                               {item.createdAt ? ` · ${formatDateBS(item.createdAt, lang)}` : ''}
                             </p>
-                            <p className="text-[11px] text-[#78716C]">{item.reasons.join(' · ')}</p>
+                            <p className="text-xs text-[#496257]">{item.reasons.join(' · ')}</p>
                           </div>
                         </label>
                         {!item.deletable && (
-                          <span className="text-[11px] text-[#57534E] inline-flex items-center gap-1">
+                          <span className="text-xs text-[#284035] inline-flex items-center gap-1">
                             <Lock className="w-3 h-3" /> Primary / Protected
                           </span>
                         )}
@@ -1047,44 +1047,44 @@ export function DataCleanupMaintenancePanel() {
       {/* 5. HARDCODED / MOCK DATA AUDIT */}
       {subTab === 'mock_audit' && (
         <div className="space-y-5">
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="font-semibold text-sm text-[#0F172A]">
+              <h3 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'फ्रन्टएन्ड र ब्याकएन्ड स्रोत कोड मोक-डाटा अडिट' : 'Source Code Hardcoded & Mock Data Audit'}
               </h3>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-xs text-[#284035]">
                 {lang === 'ne'
                   ? 'सबै ड्यासबोर्ड तथ्याङ्क, उत्पादन कार्ड, कानूनी पृष्ठ र API प्रतिक्रियाहरू वास्तविक Supabase डाटाबेस र इन्टिग्रेसनसँग जोडिएको सुनिश्चित गरियो।'
                   : 'Verified codebase audit of hardcoded stats, image fallbacks, static CMS routes, and soft-archive filtering.'}
               </p>
             </div>
-            <div className="divide-y divide-[#F3F1EC] text-xs">
+            <div className="divide-y divide-[#E8EFEA] text-xs">
               {(scan?.codeAudit || []).map((item) => (
                 <div key={item.id} className="py-3 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <strong className="text-sm text-[#0F172A]">{item.area}</strong>
-                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200 font-medium">
+                    <strong className="text-sm text-[#0C2A1E]">{item.area}</strong>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#0F6B46] border border-emerald-200 font-medium">
                       {item.status === 'resolved' ? 'Resolved in Source Code' : 'Verified Live Query'}
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] text-[#78716C]">{item.file}</p>
-                  <p className="text-[#57534E]"><strong>Finding:</strong> {item.issue}</p>
-                  <p className="text-[#15803D]"><strong>Action:</strong> {item.resolution}</p>
+                  <p className="font-mono text-xs text-[#496257]">{item.file}</p>
+                  <p className="text-[#284035]"><strong>Finding:</strong> {item.issue}</p>
+                  <p className="text-[#0F6B46]"><strong>Action:</strong> {item.resolution}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
-            <h3 className="font-semibold text-sm text-[#0F172A]">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+            <h3 className="font-semibold text-sm text-[#0C2A1E]">
               {lang === 'ne' ? 'Supabase Storage फाइल र अनाथ (Orphan) जाँच' : 'Supabase Storage Reference Integrity'}
             </h3>
             {!scan?.storageFiles || scan.storageFiles.length === 0 ? (
-              <p className="text-xs text-[#78716C]">No uploaded files found in Supabase Storage buckets.</p>
+              <p className="text-xs text-[#496257]">No uploaded files found in Supabase Storage buckets.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#FAF9F6] border-b border-[#E5E2DC] text-[#57534E]">
+                  <thead className="bg-[#F4F7F5] border-b border-[#D2DFD7] text-[#284035]">
                     <tr>
                       <th className="text-left px-3 py-2">Bucket</th>
                       <th className="text-left px-3 py-2">Object Path</th>
@@ -1092,7 +1092,7 @@ export function DataCleanupMaintenancePanel() {
                       <th className="text-right px-3 py-2">DB Reference</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F3F1EC]">
+                  <tbody className="divide-y divide-[#E8EFEA]">
                     {scan.storageFiles.map((f) => (
                       <tr key={`${f.bucket}/${f.path}`}>
                         <td className="px-3 py-2 font-mono">{f.bucket}</td>
@@ -1100,7 +1100,7 @@ export function DataCleanupMaintenancePanel() {
                         <td className="px-3 py-2 text-right tabular-nums">{f.size}</td>
                         <td className="px-3 py-2 text-right">
                           {f.referenced ? (
-                            <span className="text-[#15803D] font-medium">Referenced</span>
+                            <span className="text-[#0F6B46] font-medium">Referenced</span>
                           ) : (
                             <span className="text-amber-700 font-medium">Orphaned</span>
                           )}
@@ -1118,12 +1118,12 @@ export function DataCleanupMaintenancePanel() {
       {/* 6. CLEANUP PREVIEW */}
       {subTab === 'preview' && (
         <div className="space-y-4">
-          <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <h3 className="font-semibold text-sm text-[#0F172A]">
+              <h3 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'सफाई पूर्वावलोकन र प्रभाव मूल्याङ्कन' : 'Pre-Execution Impact & Safety Preview'}
               </h3>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-xs text-[#284035]">
                 {lang === 'ne'
                   ? `छानिएका रेकर्ड: ${toNepaliDigits(selectedList.length)} · मोड छान्नुहोस् र ब्याकअप सहित पुष्टि गर्नुहोस्।`
                   : `Selected Targets: ${selectedList.length} · Choose Soft-Archive (recoverable) or Permanent Delete (verified backup created automatically).`}
@@ -1166,7 +1166,7 @@ export function DataCleanupMaintenancePanel() {
           </div>
 
           {!preview ? (
-            <div className="bg-white border border-[#E5E2DC] rounded-xl p-10 text-center text-xs text-[#78716C] space-y-2">
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-10 text-center text-xs text-[#496257] space-y-2">
               <Eye className="w-8 h-8 mx-auto opacity-40" />
               <p>
                 {selectedList.length === 0
@@ -1195,11 +1195,11 @@ export function DataCleanupMaintenancePanel() {
               </div>
 
               {Object.keys(preview.dependentSummary).length > 0 && (
-                <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 text-xs space-y-2">
-                  <p className="font-semibold text-[#0F172A]">Dependent Child Records Impacted:</p>
+                <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-2">
+                  <p className="font-semibold text-[#0C2A1E]">Dependent Child Records Impacted:</p>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(preview.dependentSummary).map(([tbl, cnt]) => (
-                      <span key={tbl} className="px-2.5 py-1 rounded bg-[#FAF9F6] border border-[#E5E2DC] font-mono">
+                      <span key={tbl} className="px-2.5 py-1 rounded bg-[#F4F7F5] border border-[#D2DFD7] font-mono">
                         {tbl}: <strong>{cnt}</strong>
                       </span>
                     ))}
@@ -1208,51 +1208,51 @@ export function DataCleanupMaintenancePanel() {
               )}
 
               {preview.storageImpact.length > 0 && (
-                <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 text-xs space-y-2">
-                  <p className="font-semibold text-[#0F172A]">Affected Supabase Storage Objects:</p>
+                <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-2">
+                  <p className="font-semibold text-[#0C2A1E]">Affected Supabase Storage Objects:</p>
                   {preview.storageImpact.map((st) => (
-                    <div key={`${st.bucket}/${st.path}`} className="flex justify-between gap-2 py-1 border-b border-[#F3F1EC]">
+                    <div key={`${st.bucket}/${st.path}`} className="flex justify-between gap-2 py-1 border-b border-[#E8EFEA]">
                       <span className="font-mono">{st.bucket}/{st.path}</span>
-                      <span className={st.safeToDelete ? 'text-[#B91C1C]' : 'text-[#15803D]'}>{st.reason}</span>
+                      <span className={st.safeToDelete ? 'text-[#B91C1C]' : 'text-[#0F6B46]'}>{st.reason}</span>
                     </div>
                   ))}
                 </div>
               )}
 
               {preview.blocked.length > 0 && (
-                <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 text-xs space-y-2">
-                  <p className="font-semibold text-[#15803D] flex items-center gap-1.5">
+                <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-2">
+                  <p className="font-semibold text-[#0F6B46] flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" /> Retained / Protected Records ({preview.blocked.length})
                   </p>
-                  <div className="divide-y divide-[#F3F1EC]">
+                  <div className="divide-y divide-[#E8EFEA]">
                     {preview.blocked.map((b) => (
                       <div key={`${b.table}:${b.id}`} className="py-2 flex flex-wrap justify-between gap-2">
                         <span>
-                          <span className="font-mono bg-[#F3F1EC] px-1.5 py-0.5 rounded mr-1">{b.table}</span>
+                          <span className="font-mono bg-[#E8EFEA] px-1.5 py-0.5 rounded mr-1">{b.table}</span>
                           <strong>{b.label}</strong>
                         </span>
-                        <span className="text-[#57534E]">{b.blockReason}</span>
+                        <span className="text-[#284035]">{b.blockReason}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="bg-white border border-[#E5E2DC] rounded-xl p-4 text-xs space-y-2">
-                <p className="font-semibold text-[#0F172A]">Eligible Targets ({preview.eligible.length})</p>
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-2">
+                <p className="font-semibold text-[#0C2A1E]">Eligible Targets ({preview.eligible.length})</p>
                 {preview.eligible.length === 0 ? (
-                  <p className="text-[#78716C]">No eligible records remain after mandatory safety guards.</p>
+                  <p className="text-[#496257]">No eligible records remain after mandatory safety guards.</p>
                 ) : (
-                  <div className="divide-y divide-[#F3F1EC]">
+                  <div className="divide-y divide-[#E8EFEA]">
                     {preview.eligible.map((item) => (
                       <div key={`${item.table}:${item.id}`} className="py-2 flex flex-wrap justify-between gap-2">
                         <div>
-                          <span className="font-mono bg-[#F3F1EC] px-1.5 py-0.5 rounded mr-1.5">{item.table}</span>
+                          <span className="font-mono bg-[#E8EFEA] px-1.5 py-0.5 rounded mr-1.5">{item.table}</span>
                           <strong>{item.label}</strong>
-                          <p className="text-[11px] text-[#78716C]">{item.reasons.join(' · ')}</p>
+                          <p className="text-xs text-[#496257]">{item.reasons.join(' · ')}</p>
                         </div>
                         {Object.keys(item.impactCounts).length > 0 && (
-                          <span className="font-mono text-[11px] text-[#57534E]">
+                          <span className="font-mono text-xs text-[#284035]">
                             Children: {Object.entries(item.impactCounts).map(([k, v]) => `${k}=${v}`).join(', ')}
                           </span>
                         )}
@@ -1286,40 +1286,40 @@ export function DataCleanupMaintenancePanel() {
 
       {/* 7. BACKUP & RECOVERY */}
       {subTab === 'backups' && (
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-sm text-[#0F172A]">
+              <h3 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'प्रमाणित डाटा ब्याकअप र पुनर्स्थापना' : 'Verified Backup Snapshots & Recovery'}
               </h3>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-xs text-[#284035]">
                 Every bulk cleanup automatically verifies a SHA-256 JSON snapshot in PostgreSQL before any row is touched.
               </p>
             </div>
           </div>
 
           {backups.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#78716C]">No backup snapshots created yet.</p>
+            <p className="py-8 text-center text-xs text-[#496257]">No backup snapshots created yet.</p>
           ) : (
-            <div className="divide-y divide-[#F3F1EC] text-xs">
+            <div className="divide-y divide-[#E8EFEA] text-xs">
               {backups.map((b) => (
                 <div key={b.id} className="py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm text-[#0F172A]">{b.backup_label}</strong>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#F3F1EC]">{b.mode}</span>
+                      <strong className="text-sm text-[#0C2A1E]">{b.backup_label}</strong>
+                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#E8EFEA]">{b.mode}</span>
                       {b.restored_at && (
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200 font-medium">
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#0F6B46] border border-emerald-200 font-medium">
                           Restored {formatDateBS(b.restored_at, lang)}
                         </span>
                       )}
                     </div>
-                    <p className="text-[#57534E]">
+                    <p className="text-[#284035]">
                       Records: <strong>{b.record_count}</strong> · SHA-256:{' '}
                       <span className="font-mono">{b.checksum_sha256.slice(0, 16)}…</span> · By:{' '}
                       {b.created_by_name || 'Super Admin'} · {formatDateBS(b.created_at, lang)}
                     </p>
-                    <p className="font-mono text-[11px] text-[#78716C]">
+                    <p className="font-mono text-xs text-[#496257]">
                       Tables:{' '}
                       {Object.entries(b.table_counts_json || {})
                         .map(([k, v]) => `${k}(${v})`)
@@ -1329,7 +1329,7 @@ export function DataCleanupMaintenancePanel() {
                   <div className="flex items-center gap-2">
                     <a
                       href={`/api/admin/maintenance/backups/${b.id}/download`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5E2DC] text-xs font-medium hover:bg-[#F3F1EC]"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D2DFD7] text-xs font-medium hover:bg-[#E8EFEA]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download JSON
@@ -1357,13 +1357,13 @@ export function DataCleanupMaintenancePanel() {
 
       {/* 8. IMMUTABLE CLEANUP AUDIT HISTORY */}
       {subTab === 'history' && (
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-sm text-[#0F172A]">
+              <h3 className="font-semibold text-sm text-[#0C2A1E]">
                 {lang === 'ne' ? 'अपरिवर्तनीय सफाई अडिट इतिहास' : 'Immutable Cleanup Audit Trail'}
               </h3>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-xs text-[#284035]">
                 Protected by PostgreSQL immutability trigger — records cannot be edited or deleted.
               </p>
             </div>
@@ -1401,21 +1401,21 @@ export function DataCleanupMaintenancePanel() {
           </div>
 
           {history.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#78716C]">No cleanup executions logged yet.</p>
+            <p className="py-8 text-center text-xs text-[#496257]">No cleanup executions logged yet.</p>
           ) : (
-            <div className="divide-y divide-[#F3F1EC] text-xs">
+            <div className="divide-y divide-[#E8EFEA] text-xs">
               {history.map((h) => (
                 <div key={h.id} className="py-3 flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono px-1.5 py-0.5 rounded bg-[#0F172A] text-white text-[10px]">
+                      <span className="font-mono px-1.5 py-0.5 rounded bg-[#0C2E22] text-white text-xs">
                         {h.mode}
                       </span>
-                      <strong className="text-sm text-[#0F172A]">{h.category}</strong>
+                      <strong className="text-sm text-[#0C2A1E]">{h.category}</strong>
                       <span
-                        className={`px-2 py-0.5 rounded border text-[10px] font-medium ${
+                        className={`px-2 py-0.5 rounded border text-xs font-medium ${
                           h.execution_status === 'completed'
-                            ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                            ? 'bg-emerald-50 text-[#0F6B46] border-emerald-200'
                             : h.execution_status === 'blocked'
                             ? 'bg-amber-50 text-amber-800 border-amber-200'
                             : 'bg-red-50 text-[#B91C1C] border-red-200'
@@ -1424,10 +1424,10 @@ export function DataCleanupMaintenancePanel() {
                         {h.execution_status}
                       </span>
                     </div>
-                    <p className="text-[#57534E]">
+                    <p className="text-[#284035]">
                       Admin: <strong>{h.admin_name || h.admin_email || h.admin_user_id}</strong> · Reason: {h.reason}
                     </p>
-                    <p className="font-mono text-[11px] text-[#78716C]">
+                    <p className="font-mono text-xs text-[#496257]">
                       Deleted: {h.deleted_count} · Retained: {h.retained_count} · Skipped: {h.skipped_count} · Failed:{' '}
                       {h.failed_count} · {formatDateBS(h.created_at, lang)}
                     </p>
@@ -1451,27 +1451,27 @@ export function DataCleanupMaintenancePanel() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs text-[#78716C]">{inspectRecord.table} · {inspectRecord.id}</p>
-                <h3 className="text-base font-bold text-[#0F172A]">{inspectRecord.label}</h3>
+                <p className="font-mono text-xs text-[#496257]">{inspectRecord.table} · {inspectRecord.id}</p>
+                <h3 className="text-base font-bold text-[#0C2A1E]">{inspectRecord.label}</h3>
               </div>
-              <button type="button" onClick={() => setInspectRecord(null)} className="p-1 text-[#78716C] hover:text-[#0F172A] cursor-pointer">
+              <button type="button" onClick={() => setInspectRecord(null)} className="p-1 text-[#496257] hover:text-[#0C2A1E] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs space-y-1 bg-[#FAF9F6] border border-[#E5E2DC] rounded-lg p-3">
-              <p className="font-semibold text-[#0F172A]">Classification Reasons:</p>
-              <ul className="list-disc pl-4 text-[#57534E]">
+            <div className="text-xs space-y-1 bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
+              <p className="font-semibold text-[#0C2A1E]">Classification Reasons:</p>
+              <ul className="list-disc pl-4 text-[#284035]">
                 {inspectRecord.reasons.map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}
               </ul>
             </div>
-            <pre className="text-[11px] font-mono bg-[#0F172A] text-slate-100 rounded-lg p-3 overflow-x-auto">
+            <pre className="text-xs font-mono bg-[#0C2E22] text-slate-100 rounded-lg p-3 overflow-x-auto">
               {JSON.stringify(inspectRecord.rawPreview, null, 2)}
             </pre>
           </div>
@@ -1487,19 +1487,19 @@ export function DataCleanupMaintenancePanel() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs text-[#78716C]">{inspectHistory.id}</p>
-                <h3 className="text-base font-bold text-[#0F172A]">{inspectHistory.category} ({inspectHistory.mode})</h3>
+                <p className="font-mono text-xs text-[#496257]">{inspectHistory.id}</p>
+                <h3 className="text-base font-bold text-[#0C2A1E]">{inspectHistory.category} ({inspectHistory.mode})</h3>
               </div>
-              <button type="button" onClick={() => setInspectHistory(null)} className="p-1 text-[#78716C] hover:text-[#0F172A] cursor-pointer">
+              <button type="button" onClick={() => setInspectHistory(null)} className="p-1 text-[#496257] hover:text-[#0C2A1E] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <pre className="text-[11px] font-mono bg-[#0F172A] text-slate-100 rounded-lg p-3 overflow-x-auto">
+            <pre className="text-xs font-mono bg-[#0C2E22] text-slate-100 rounded-lg p-3 overflow-x-auto">
               {JSON.stringify(
                 {
                   selectedIds: inspectHistory.selected_ids_json,
@@ -1524,20 +1524,20 @@ export function DataCleanupMaintenancePanel() {
           <form
             onSubmit={handleExecuteCleanup}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
           >
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0F172A]">
+                <h3 className="text-base font-bold text-[#0C2A1E]">
                   {cleanupMode === 'permanent_delete'
                     ? 'Confirm Permanent Cleanup (With Backup)'
                     : 'Confirm Soft-Archive Cleanup'}
                 </h3>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#284035]">
                   Eligible: {preview.eligibleCount} · Retained/Blocked: {preview.blockedCount}
                 </p>
               </div>
-              <button type="button" onClick={() => !executing && setExecModalOpen(false)} className="p-1 text-[#78716C] cursor-pointer">
+              <button type="button" onClick={() => !executing && setExecModalOpen(false)} className="p-1 text-[#496257] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1602,14 +1602,14 @@ export function DataCleanupMaintenancePanel() {
           <form
             onSubmit={handleRestoreBackup}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
           >
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0F172A]">Restore Verified Backup Snapshot</h3>
-                <p className="text-xs text-[#57534E]">{restoreTarget.backup_label}</p>
+                <h3 className="text-base font-bold text-[#0C2A1E]">Restore Verified Backup Snapshot</h3>
+                <p className="text-xs text-[#284035]">{restoreTarget.backup_label}</p>
               </div>
-              <button type="button" onClick={() => !restoring && setRestoreTarget(null)} className="p-1 text-[#78716C] cursor-pointer">
+              <button type="button" onClick={() => !restoring && setRestoreTarget(null)} className="p-1 text-[#496257] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>

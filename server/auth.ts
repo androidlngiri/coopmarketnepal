@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { parseJsonField, requireSupabaseAdmin } from './supabase-admin.ts';
+import { getSupabaseAdminClient, parseJsonField, requireSupabaseAdmin } from './supabase-admin.ts';
 
 export type UserRole = 'super_admin' | 'cooperative_admin' | 'cooperative_staff' | 'buyer';
 
@@ -10,6 +10,7 @@ export interface AuthUser {
   full_name_ne: string | null;
   email: string | null;
   phone: string | null;
+  phone_verified_at?: string | null;
   role: UserRole;
   preferred_language: 'ne' | 'en';
   is_active: boolean;
@@ -30,9 +31,21 @@ declare global {
 const SESSION_COOKIE_NAME = 'sahakari_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');
+
+export function getSessionSecret(): string {
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) {
+    throw new Error('SESSION_SECRET environment variable must be configured in production.');
+  }
+  return EPHEMERAL_DEV_SECRET;
+}
+
 export function hashSessionToken(token: string): string {
-  const secret = process.env.SESSION_SECRET || 'sahakari-dev-session-secret';
-  return crypto.createHmac('sha256', secret).update(token).digest('hex');
+  return crypto.createHmac('sha256', getSessionSecret()).update(token).digest('hex');
 }
 
 export async function createSession(userId: string, req: Request, res: Response): Promise<string> {
@@ -67,8 +80,8 @@ export async function createSession(userId: string, req: Request, res: Response)
 
 export async function destroySession(req: Request, res: Response): Promise<void> {
   const token = extractToken(req);
-  if (token) {
-    const sb = requireSupabaseAdmin();
+  const sb = getSupabaseAdminClient();
+  if (token && sb) {
     await sb.from('sessions').delete().eq('token_hash', hashSessionToken(token));
   }
   res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
@@ -87,12 +100,13 @@ export async function resolveAuthUser(req: Request): Promise<AuthUser | null> {
   const token = extractToken(req);
   if (!token) return null;
 
-  const sb = requireSupabaseAdmin();
+  const sb = getSupabaseAdminClient();
+  if (!sb) return null;
   const tokenHash = hashSessionToken(token);
 
   const { data: sess, error: sessErr } = await sb
     .from('sessions')
-    .select('expires_at, profiles:user_id (id, full_name, full_name_ne, email, phone, role, preferred_language, is_active)')
+    .select('expires_at, profiles:user_id (id, full_name, full_name_ne, email, phone, phone_verified_at, role, preferred_language, is_active)')
     .eq('token_hash', tokenHash)
     .maybeSingle();
 
@@ -243,21 +257,64 @@ export async function writeAuditLog(params: {
   }
 }
 
-// Per-isolate sliding window rate limiter for sensitive routes
+// Distributed PostgreSQL sliding-window rate limiter with per-isolate memory fallback
 const rateBuckets = new Map<string, number[]>();
+let dbRateLimitAvailable: boolean | null = null;
+
+function checkInMemoryRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const history = (rateBuckets.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (history.length >= maxRequests) {
+    rateBuckets.set(key, history);
+    return false;
+  }
+  history.push(now);
+  rateBuckets.set(key, history);
+  if (rateBuckets.size > 2000) {
+    for (const [k, list] of rateBuckets.entries()) {
+      const active = list.filter((ts) => now - ts < windowMs);
+      if (active.length === 0) rateBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
+export async function consumeRateLimit(keyPrefix: string, identifier: string, maxRequests: number, windowMs: number): Promise<boolean> {
+  const bucketKey = `${keyPrefix}:${identifier}`;
+  if (!checkInMemoryRateLimit(bucketKey, maxRequests, windowMs)) {
+    return false;
+  }
+
+  if (dbRateLimitAvailable !== false) {
+    try {
+      const sb = requireSupabaseAdmin();
+      const { data, error } = await sb.rpc('check_api_rate_limit', {
+        p_bucket_key: bucketKey,
+        p_max_requests: maxRequests,
+        p_window_seconds: Math.max(1, Math.ceil(windowMs / 1000)),
+      });
+      if (!error && data && typeof data === 'object') {
+        dbRateLimitAvailable = true;
+        return Boolean((data as { allowed?: boolean }).allowed);
+      }
+      if (error && /check_api_rate_limit|does not exist/i.test(error.message || '')) {
+        dbRateLimitAvailable = false;
+      }
+    } catch {
+      // Fall back safely to per-isolate guard if DB is unreachable
+    }
+  }
+  return true;
+}
 
 export function rateLimit(keyPrefix: string, maxRequests: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${keyPrefix}:${req.ip || 'unknown'}`;
-    const now = Date.now();
-    const history = (rateBuckets.get(key) || []).filter((ts) => now - ts < windowMs);
-    if (history.length >= maxRequests) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const allowed = await consumeRateLimit(keyPrefix, req.ip || 'unknown', maxRequests, windowMs);
+    if (!allowed) {
       return res.status(429).json({
         error: 'अत्यधिक अनुरोध। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।',
       });
     }
-    history.push(now);
-    rateBuckets.set(key, history);
     next();
   };
 }

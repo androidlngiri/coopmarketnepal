@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Heart, LogOut, MapPin, Package, RotateCcw, Store, Trash2 } from 'lucide-react';
+import { Briefcase, Heart, LogOut, MapPin, Package, RotateCcw, Store, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatDateBS, formatNPR, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS } from '../lib/i18n';
+import { B2BWorkspaceTab } from '../components/b2b/B2BWorkspaceTab';
 import { Input, Select } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
@@ -40,8 +41,11 @@ interface BuyerOrder {
 }
 
 export function BuyerAccountPage() {
-  const { lang, user, logout, navigate, addToCart } = useApp();
-  const [tab, setTab] = useState<'orders' | 'addresses' | 'wishlist'>('orders');
+  const { lang, user, logout, navigate, addToCart, currentPath } = useApp();
+  const initialTabParam = new URLSearchParams(window.location.search).get('tab');
+  const [tab, setTab] = useState<'orders' | 'b2b' | 'addresses' | 'wishlist'>(
+    initialTabParam === 'b2b' ? 'b2b' : initialTabParam === 'addresses' ? 'addresses' : initialTabParam === 'wishlist' ? 'wishlist' : 'orders'
+  );
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [addresses, setAddresses] = useState<
@@ -100,6 +104,14 @@ export function BuyerAccountPage() {
   };
 
   useEffect(() => {
+    const searchStr = currentPath.includes('?') ? currentPath.slice(currentPath.indexOf('?')) : '';
+    const nextTab = new URLSearchParams(searchStr).get('tab');
+    if (nextTab === 'b2b' || nextTab === 'orders' || nextTab === 'addresses' || nextTab === 'wishlist') {
+      setTab(nextTab);
+    }
+  }, [currentPath]);
+
+  useEffect(() => {
     if (user) loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -107,7 +119,7 @@ export function BuyerAccountPage() {
   if (!user) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-sm text-[#57534E]">{lang === 'ne' ? 'कृपया पहिले लगइन गर्नुहोस्।' : 'Please sign in first.'}</p>
+        <p className="text-sm text-[#284035]">{lang === 'ne' ? 'कृपया पहिले लगइन गर्नुहोस्।' : 'Please sign in first.'}</p>
         <Button onClick={() => navigate('/login')}>{lang === 'ne' ? 'लगइन' : 'Sign In'}</Button>
       </div>
     );
@@ -221,10 +233,10 @@ export function BuyerAccountPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2DC] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D2DFD7] pb-5">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A]">{user.full_name}</h1>
-          <p className="text-xs text-[#57534E]">
+          <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">{user.full_name}</h1>
+          <p className="text-xs text-[#284035]">
             {user.email || user.phone} · {user.role}
           </p>
         </div>
@@ -232,12 +244,12 @@ export function BuyerAccountPage() {
           {user.role === 'buyer' && (
             <Button variant="outline" onClick={() => navigate('/register-cooperative')}>
               <Store className="w-4 h-4" />
-              {lang === 'ne' ? 'सहकारी पसल दर्ता / अपग्रेड' : 'Register Cooperative'}
+              {lang === 'ne' ? 'संस्था / समूह दर्ता वा अपग्रेड' : 'Register Org / Producer'}
             </Button>
           )}
           {(user.role === 'cooperative_admin' || user.role === 'cooperative_staff') && (
             <Button variant="outline" onClick={() => navigate('/cooperative')}>
-              {lang === 'ne' ? 'सहकारी ड्यासबोर्ड' : 'Cooperative Dashboard'}
+              {lang === 'ne' ? 'संस्था / उत्पादक ड्यासबोर्ड' : 'Organization Dashboard'}
             </Button>
           )}
           {user.role === 'super_admin' && (
@@ -253,41 +265,46 @@ export function BuyerAccountPage() {
       </div>
 
       {user.role === 'buyer' && (
-        <div className="bg-[#FAF9F6] border border-[#E5E2DC] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold text-[#0F172A]">
+            <p className="text-sm font-semibold text-[#0C2A1E]">
               {lang === 'ne'
-                ? 'गल्तीले क्रेता (Buyer) खाता खोल्नुभएको हो वा सहकारी पसल चलाउनुहुन्छ?'
-                : 'Registered as a Buyer by mistake or opening a Cooperative Store?'}
+                ? 'तपाईं सहकारी, किसान समूह, महिला उत्पादक समूह वा स्थानीय उद्यमी हुनुहुन्छ?'
+                : 'Are you a Cooperative, Producer, Farmer Group, or Local Manufacturer?'}
             </p>
-            <p className="text-xs text-[#57534E]">
+            <p className="text-xs text-[#284035]">
               {lang === 'ne'
-                ? 'तपाईंले यही मोबाइल नम्बर र इमेल प्रयोग गरी आफ्नो क्रेता खातालाई सिधै सहकारी प्रशासक (Cooperative Admin) मा अपग्रेड गर्न सक्नुहुन्छ।'
+                ? 'तपाईंले यही मोबाइल नम्बर र इमेल प्रयोग गरी आफ्नो खातालाई सिधै संस्था / उत्पादक पसल प्रशासकमा अपग्रेड गर्न सक्नुहुन्छ।'
                 : 'You can upgrade this exact account using the same email and phone number without creating a new account.'}
             </p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => navigate('/register-cooperative')} className="shrink-0">
             <Store className="w-4 h-4" />
-            {lang === 'ne' ? 'सहकारी दर्ता गर्नुहोस्' : 'Upgrade & Register'}
+            {lang === 'ne' ? 'संस्था / समूह दर्ता गर्नुहोस्' : 'Upgrade & Register'}
           </Button>
         </div>
       )}
 
-      <div className="flex gap-2 border-b border-[#E5E2DC] overflow-x-auto">
+      <div className="flex gap-2 border-b border-[#D2DFD7] overflow-x-auto">
         {[
           { id: 'orders', ne: 'अर्डर इतिहास', en: 'Orders', count: orders.length },
+          { id: 'b2b', ne: 'B2B व्यापार, कोटेशन र च्याट', en: 'B2B Trade & Chat', count: null },
           { id: 'addresses', ne: 'ठेगानाहरू', en: 'Addresses', count: addresses.length },
           { id: 'wishlist', ne: 'इच्छा सूची', en: 'Wishlist', count: wishlist.length },
-        ].map((t) => (
+        ].map((item) => (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
-            onClick={() => setTab(t.id as 'orders' | 'addresses' | 'wishlist')}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 cursor-pointer whitespace-nowrap ${
-              tab === t.id ? 'border-[#B91C1C] text-[#0F172A]' : 'border-transparent text-[#57534E]'
+            onClick={() => setTab(item.id as 'orders' | 'b2b' | 'addresses' | 'wishlist')}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+              tab === item.id ? 'border-[#0F6B46] text-[#0C2A1E]' : 'border-transparent text-[#284035]'
             }`}
           >
-            {lang === 'ne' ? t.ne : t.en} ({lang === 'ne' ? toNepaliDigits(t.count) : t.count})
+            {item.id === 'b2b' && <Briefcase className="w-3.5 h-3.5" />}
+            <span>
+              {lang === 'ne' ? item.ne : item.en}
+              {item.count !== null ? ` (${lang === 'ne' ? toNepaliDigits(item.count) : item.count})` : ''}
+            </span>
           </button>
         ))}
       </div>
@@ -295,7 +312,7 @@ export function BuyerAccountPage() {
       {loading && orders.length === 0 && (
         <div className="space-y-3">
           {[1, 2].map((n) => (
-            <div key={n} className="h-28 rounded-xl bg-[#F3F1EC] animate-pulse" />
+            <div key={n} className="h-28 rounded-xl bg-[#E8EFEA] animate-pulse" />
           ))}
         </div>
       )}
@@ -303,7 +320,7 @@ export function BuyerAccountPage() {
       {tab === 'orders' && !loading && (
         <div className="space-y-4">
           {orders.length === 0 ? (
-            <div className="p-12 text-center bg-white border border-[#E5E2DC] rounded-xl text-sm text-[#57534E] space-y-3">
+            <div className="p-12 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035] space-y-3">
               <Package className="w-8 h-8 mx-auto opacity-50" />
               <p>{lang === 'ne' ? 'अहिलेसम्म कुनै अर्डर छैन।' : 'No orders placed yet.'}</p>
               <Button size="sm" variant="outline" onClick={() => navigate('/marketplace')}>
@@ -312,22 +329,22 @@ export function BuyerAccountPage() {
             </div>
           ) : (
             orders.map((ord) => (
-              <div key={ord.id} className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+              <div key={ord.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-xs text-[#78716C]">{ord.order_number}</p>
-                    <p className="font-semibold text-sm text-[#0F172A]">
+                    <p className="font-mono text-xs text-[#496257]">{ord.order_number}</p>
+                    <p className="font-semibold text-sm text-[#0C2A1E]">
                       {lang === 'ne' ? ord.store_name_ne : ord.store_name_en}
                     </p>
-                    <p className="text-xs text-[#57534E]">{formatDateBS(ord.created_at, lang)}</p>
+                    <p className="text-xs text-[#284035]">{formatDateBS(ord.created_at, lang)}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-sm tabular-nums">{formatNPR(ord.total_npr, lang)}</p>
-                    <p className="text-xs text-[#15803D]">{labelFor(STATUS_LABELS, ord.status, lang)}</p>
+                    <p className="text-xs text-[#0F6B46]">{labelFor(STATUS_LABELS, ord.status, lang)}</p>
                   </div>
                 </div>
                 {ord.items && ord.items.length > 0 && (
-                  <div className="bg-[#FAF9F6] rounded-lg px-3 py-2 text-xs text-[#57534E] space-y-1">
+                  <div className="bg-[#F4F7F5] rounded-lg px-3 py-2 text-xs text-[#284035] space-y-1">
                     {ord.items.map((item, idx) => (
                       <div key={`${item.product_id}-${idx}`} className="flex justify-between gap-2">
                         <span className="truncate">
@@ -341,7 +358,7 @@ export function BuyerAccountPage() {
                     ))}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#F3F1EC]">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E8EFEA]">
                   <Button
                     size="sm"
                     variant="outline"
@@ -362,23 +379,25 @@ export function BuyerAccountPage() {
         </div>
       )}
 
+      {tab === 'b2b' && <B2BWorkspaceTab scope="buyer" />}
+
       {tab === 'addresses' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             {addresses.length === 0 ? (
-              <div className="p-8 text-center bg-white border border-[#E5E2DC] rounded-xl text-sm text-[#57534E]">
+              <div className="p-8 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
                 <MapPin className="w-7 h-7 mx-auto mb-2 opacity-40" />
                 {lang === 'ne' ? 'कुनै सुरक्षित ठेगाना छैन।' : 'No saved addresses yet.'}
               </div>
             ) : (
               addresses.map((a) => (
-                <div key={a.id} className="bg-white border border-[#E5E2DC] rounded-xl p-4 flex justify-between items-start">
+                <div key={a.id} className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex justify-between items-start">
                   <div className="text-sm space-y-0.5">
-                    <p className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#B91C1C]" /> {a.label} — {a.recipient_name}
+                    <p className="font-semibold text-[#0C2A1E] flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#0F6B46]" /> {a.label} — {a.recipient_name}
                     </p>
-                    <p className="text-xs text-[#57534E] tabular-nums">{a.phone}</p>
-                    <p className="text-xs text-[#57534E]">
+                    <p className="text-xs text-[#284035] tabular-nums">{a.phone}</p>
+                    <p className="text-xs text-[#284035]">
                       {a.street_address}, {a.municipality}-{a.ward_number}, {a.district}
                     </p>
                   </div>
@@ -386,7 +405,7 @@ export function BuyerAccountPage() {
                     type="button"
                     aria-label={lang === 'ne' ? 'ठेगाना हटाउनुहोस्' : 'Delete address'}
                     onClick={() => setDeleteAddrTarget({ id: a.id, label: `${a.label} (${a.recipient_name})` })}
-                    className="text-[#78716C] hover:text-[#DC2626] p-1 cursor-pointer"
+                    className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -395,7 +414,7 @@ export function BuyerAccountPage() {
             )}
           </div>
 
-          <form onSubmit={handleAddAddress} className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-3">
+          <form onSubmit={handleAddAddress} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
             <h3 className="font-semibold text-sm">{lang === 'ne' ? 'नयाँ ठेगाना थप्नुहोस्' : 'Add New Address'}</h3>
             <Input
               required
@@ -470,7 +489,7 @@ export function BuyerAccountPage() {
       {tab === 'wishlist' && (
         <>
           {wishlist.length === 0 ? (
-            <div className="p-12 text-center bg-white border border-[#E5E2DC] rounded-xl text-sm text-[#57534E] space-y-3">
+            <div className="p-12 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035] space-y-3">
               <Heart className="w-8 h-8 mx-auto opacity-40" />
               <p>{lang === 'ne' ? 'इच्छा सूची खाली छ।' : 'Your wishlist is empty.'}</p>
               <Button size="sm" variant="outline" onClick={() => navigate('/marketplace')}>
@@ -480,13 +499,13 @@ export function BuyerAccountPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {wishlist.map((w) => (
-                <div key={w.id} className="bg-white border border-[#E5E2DC] rounded-xl p-4 flex justify-between items-center gap-3">
+                <div key={w.id} className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex justify-between items-center gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-[#0F172A] truncate">
+                    <p className="font-semibold text-sm text-[#0C2A1E] truncate">
                       {lang === 'ne' ? w.name_ne : w.name_en}
                     </p>
-                    <p className="text-xs text-[#57534E] truncate">{lang === 'ne' ? w.store_name_ne : w.store_name_en}</p>
-                    <p className="text-sm font-bold text-[#B91C1C] tabular-nums mt-1">
+                    <p className="text-xs text-[#284035] truncate">{lang === 'ne' ? w.store_name_ne : w.store_name_en}</p>
+                    <p className="text-sm font-bold text-[#0F6B46] tabular-nums mt-1">
                       {formatNPR(w.discount_price_npr || w.price_npr, lang)}
                     </p>
                   </div>

@@ -76,11 +76,11 @@ export function TrackOrderPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="space-y-2 border-b border-[#E5E2DC] pb-4">
-        <h1 className="font-display text-3xl font-bold text-[#0F172A]">
+      <div className="space-y-2 border-b border-[#D2DFD7] pb-4">
+        <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
           {lang === 'ne' ? 'सुरक्षित अर्डर ट्र्याकिङ र बिल' : 'Secure Guest Order Tracking & Invoice'}
         </h1>
-        <p className="text-sm text-[#57534E]">
+        <p className="text-sm text-[#284035]">
           {lang === 'ne'
             ? 'अर्डर नम्बर र अर्डर पुष्टि टोकन प्रविष्ट गरी प्रत्यक्ष स्थिति हेर्नुहोस्।'
             : 'Enter your Order Number and unguessable access token to view fulfillment status and invoice.'}
@@ -92,7 +92,7 @@ export function TrackOrderPage() {
           e.preventDefault();
           performLookup();
         }}
-        className="bg-white border border-[#E5E2DC] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-3"
+        className="bg-white border border-[#D2DFD7] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-3"
       >
         <Input
           required
@@ -133,21 +133,21 @@ export function TrackOrderPage() {
       {error && <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-[#B91C1C]">{error}</div>}
 
       {data && (
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2DC] pb-4">
+        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D2DFD7] pb-4">
             <div>
-              <p className="text-xs font-mono text-[#78716C]">
+              <p className="text-xs font-mono text-[#496257]">
                 {data.order.order_number} · {data.order.invoice_number}
               </p>
-              <h2 className="text-xl font-bold text-[#0F172A] mt-1">
+              <h2 className="text-xl font-bold text-[#0C2A1E] mt-1">
                 {lang === 'ne' ? data.order.store_name_ne : data.order.store_name_en}
               </h2>
-              <p className="text-xs text-[#57534E]">{formatDateBS(data.order.created_at, lang)}</p>
+              <p className="text-xs text-[#284035]">{formatDateBS(data.order.created_at, lang)}</p>
             </div>
 
             <div className="text-right space-y-1">
-              <p className="text-sm font-bold text-[#15803D]">{labelFor(STATUS_LABELS, data.order.status, lang)}</p>
-              <p className="text-xs text-[#57534E]">
+              <p className="text-sm font-bold text-[#0F6B46]">{labelFor(STATUS_LABELS, data.order.status, lang)}</p>
+              <p className="text-xs text-[#284035]">
                 {lang === 'ne' ? 'भुक्तानी:' : 'Payment:'} {labelFor(STATUS_LABELS, data.order.payment_status, lang)}
               </p>
               <Button size="sm" variant="outline" onClick={() => window.print()}>
@@ -157,9 +157,9 @@ export function TrackOrderPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#57534E]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#284035]">
             <div>
-              <p className="font-semibold text-[#0F172A] mb-1">{lang === 'ne' ? 'ग्राहक विवरण' : 'Customer'}</p>
+              <p className="font-semibold text-[#0C2A1E] mb-1">{lang === 'ne' ? 'ग्राहक विवरण' : 'Customer'}</p>
               <p>{data.order.customer_name}</p>
               <p className="tabular-nums">{data.order.customer_phone}</p>
               <p>
@@ -171,7 +171,7 @@ export function TrackOrderPage() {
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#0F172A] mb-1">{lang === 'ne' ? 'सहकारी सम्पर्क' : 'Cooperative Contact'}</p>
+              <p className="font-semibold text-[#0C2A1E] mb-1">{lang === 'ne' ? 'विक्रेता संस्था सम्पर्क' : 'Seller Organization Contact'}</p>
               <p>{lang === 'ne' ? data.order.cooperative_name_ne : data.order.cooperative_name_en}</p>
               <p className="tabular-nums">{data.order.cooperative_phone}</p>
             </div>
@@ -180,21 +180,21 @@ export function TrackOrderPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E5E2DC] text-left text-xs text-[#78716C]">
+                <tr className="border-b border-[#D2DFD7] text-left text-xs text-[#496257]">
                   <th className="py-2">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
                   <th className="py-2 text-right">{lang === 'ne' ? 'दर' : 'Rate'}</th>
                   <th className="py-2 text-right">{lang === 'ne' ? 'परिमाण' : 'Qty'}</th>
                   <th className="py-2 text-right">{lang === 'ne' ? 'रकम' : 'Amount'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F1EC]">
+              <tbody className="divide-y divide-[#E8EFEA]">
                 {data.items.map((item) => (
                   <tr key={item.id}>
                     <td className="py-2.5">
-                      <p className="font-medium text-[#0F172A]">
+                      <p className="font-medium text-[#0C2A1E]">
                         {lang === 'ne' ? item.product_name_ne : item.product_name_en}
                       </p>
-                      <p className="text-xs font-mono text-[#78716C]">{item.sku}</p>
+                      <p className="text-xs font-mono text-[#496257]">{item.sku}</p>
                     </td>
                     <td className="py-2.5 text-right tabular-nums">{formatNPR(item.unit_price_npr, lang)}</td>
                     <td className="py-2.5 text-right tabular-nums">
@@ -209,35 +209,35 @@ export function TrackOrderPage() {
             </table>
           </div>
 
-          <div className="border-t border-[#E5E2DC] pt-4 space-y-1 text-sm tabular-nums max-w-xs ml-auto">
-            <div className="flex justify-between text-[#57534E]">
+          <div className="border-t border-[#D2DFD7] pt-4 space-y-1 text-sm tabular-nums max-w-xs ml-auto">
+            <div className="flex justify-between text-[#284035]">
               <span>{lang === 'ne' ? 'उप-जम्मा' : 'Subtotal'}</span>
               <span>{formatNPR(data.order.subtotal_npr, lang)}</span>
             </div>
             {data.order.discount_npr > 0 && (
-              <div className="flex justify-between text-[#15803D]">
+              <div className="flex justify-between text-[#0F6B46]">
                 <span>{lang === 'ne' ? 'छुट' : 'Discount'}</span>
                 <span>-{formatNPR(data.order.discount_npr, lang)}</span>
               </div>
             )}
-            <div className="flex justify-between text-[#57534E]">
+            <div className="flex justify-between text-[#284035]">
               <span>{lang === 'ne' ? 'डेलिभरी' : 'Delivery'}</span>
               <span>{formatNPR(data.order.delivery_fee_npr, lang)}</span>
             </div>
-            <div className="flex justify-between font-bold text-base text-[#0F172A] pt-1 border-t border-[#E5E2DC]">
+            <div className="flex justify-between font-bold text-base text-[#0C2A1E] pt-1 border-t border-[#D2DFD7]">
               <span>{lang === 'ne' ? 'कुल जम्मा' : 'Total'}</span>
               <span>{formatNPR(data.order.total_npr, lang)}</span>
             </div>
           </div>
 
-          <div className="border-t border-[#E5E2DC] pt-4 space-y-2">
-            <h3 className="text-xs font-semibold text-[#0F172A]">
+          <div className="border-t border-[#D2DFD7] pt-4 space-y-2">
+            <h3 className="text-xs font-semibold text-[#0C2A1E]">
               {lang === 'ne' ? 'अर्डर प्रगति विवरण' : 'Status Timeline'}
             </h3>
             <div className="space-y-1.5 text-xs">
               {data.history.map((h) => (
-                <div key={h.id} className="flex justify-between text-[#57534E]">
-                  <span className="font-medium text-[#0F172A]">{labelFor(STATUS_LABELS, h.to_status, lang)}</span>
+                <div key={h.id} className="flex justify-between text-[#284035]">
+                  <span className="font-medium text-[#0C2A1E]">{labelFor(STATUS_LABELS, h.to_status, lang)}</span>
                   <span className="tabular-nums">{formatDateBS(h.created_at, lang)}</span>
                 </div>
               ))}

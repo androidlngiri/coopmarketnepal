@@ -24,53 +24,53 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
 
   const content: Record<typeof doc, LegalDocContent> = {
     about: {
-      titleNe: 'सहकारी बजारको बारेमा',
-      titleEn: 'About Sahakari Bazar',
+      titleNe: 'राष्ट्रिय साझा बजारको बारेमा',
+      titleEn: 'About the National Common Marketplace',
       bodyNe: [
-        'सहकारी बजार नेपालका दर्ता र स्वीकृत कृषि, दुग्ध, हस्तकला र बहुउद्देश्यीय सहकारी संस्थाहरूलाई एउटै राष्ट्रिय डिजिटल छातामुनि जोड्ने बहु-भाडावाल (Multi-Tenant) SaaS प्लेटफर्म हो।',
-        'यहाँ व्यक्तिगत बिक्रेता वा बिचौलियालाई अनुमति छैन। प्रत्येक सहकारीले प्रमाणित दर्ता कागजात र मोबाइल OTP प्रमाणीकरण पश्चात् आफ्नै स्वतन्त्र अनलाइन पसल सञ्चालन गर्दछ।',
+        'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार नेपालभरका उत्पादक/बजारीकरण/कृषि/बहुउद्देश्यीय सहकारी, कृषक समूह, महिला उत्पादक तथा उद्यमी समूह, बीउ/दुग्ध/फलफूल उत्पादक समूह, घरेलु उद्योग, कृषि फर्म र स्थानीय उत्पादकहरूलाई एउटै साझा डिजिटल व्यापार प्रणालीमा जोड्ने राष्ट्रिय प्लेटफर्म हो।',
+        'यहाँ खुद्रा खरिद मात्र नभई B2B थोक अर्डर, कोटेशन (RFQ), प्रत्यक्ष दरभाउ तथा सर्त वार्ता, र क्रेता–विक्रेता १:१ प्रत्यक्ष संवाद (कागजात तथा छवि आदानप्रदान सहित) को सम्पूर्ण सुविधा उपलब्ध छ।',
       ],
       bodyEn: [
-        'Sahakari Bazar is Nepal’s national multi-tenant cooperative marketplace SaaS connecting government-registered agricultural, dairy, and handicraft cooperatives directly with buyers.',
-        'Individual non-cooperative sellers cannot list on the platform. Every cooperative undergoes registration verification and mobile OTP authentication before publishing its storefront.',
+        'The National Common Marketplace for Cooperatives, Producers, Farmers and Groups unites Nepal’s cooperatives, farmers’ groups, women’s producer and entrepreneur groups, seed/dairy/vegetable producer groups, cottage and small industries, agro farms, and local manufacturers on a unified digital trading platform.',
+        'In addition to multi-vendor retail checkout, the platform provides national B2B bulk ordering, formal quotations (RFQ), direct commercial-term negotiations, and real-time 1:1 buyer-seller chat with document sharing.',
       ],
     },
     faq: {
       titleNe: 'बारम्बार सोधिने प्रश्नहरू (FAQ)',
       titleEn: 'Frequently Asked Questions',
       bodyNe: [
-        'प्र: के खाता नखोली सामान किन्न सकिन्छ? — उ: हो, अतिथि चेकआउट (Guest Checkout) बाट खाता बिना नै अर्डर गर्न र सुरक्षा टोकनबाट अर्डर ट्र्याक गर्न सकिन्छ।',
-        'प्र: एउटै कार्टमा फरक सहकारीको सामान राख्दा के हुन्छ? — उ: चेकआउटमा प्रत्येक सहकारीको लागि स्वतः छुट्टाछुट्टै अर्डर र बिल सिर्जना हुन्छ।',
-        'प्र: सहकारी पसल कसरी खोल्ने? — उ: "सहकारी दर्ता" पृष्ठमा गई दर्ता नम्बर, कागजात र मोबाइल OTP प्रमाणित गर्नुहोस्। सुपर एडमिन स्वीकृतिपछि तपाईंको पसल प्रकाशित हुनेछ।',
+        'प्र: के खाता नखोली सामान किन्न सकिन्छ? — उ: हो, अतिथि चेकआउट (Guest Checkout) बाट खाता बिना नै खुद्रा अर्डर गर्न र सुरक्षा टोकनबाट अर्डर ट्र्याक गर्न सकिन्छ।',
+        'प्र: थोक अर्डर, कोटेशन वा प्रत्यक्ष मोलमोलाइ कसरी गर्ने? — उ: लगइन गरी कुनै पनि उत्पादन वा संस्थाको पसल पृष्ठबाट सिधै "कोटेशन माग", "थोक अर्डर" वा "१:१ संवाद" सुरु गर्न सकिन्छ।',
+        'प्र: के किसान समूह वा महिला उत्पादक समूह पनि दर्ता हुन सक्छन्? — उ: हो, पञ्जीकृत सहकारी, कृषक समूह, महिला उत्पादक समूह, कृषि फर्म तथा घरेलु उद्योगहरू सबै नाम र मोबाइल OTP बाट छिटो दर्ता भई ड्यासबोर्डभित्र १५ संस्था श्रेणीअनुसार विवरण तथा प्रमाणपत्र पूरा गर्न सक्छन्।',
       ],
       bodyEn: [
-        'Q: Can I buy without creating an account? — A: Yes, guest checkout is fully supported with secure token-based order tracking.',
-        'Q: What happens if my cart contains products from different cooperatives? — A: At checkout, the system automatically splits your cart into separate cooperative orders while providing a single unified checkout.',
-        'Q: How do cooperatives join? — A: Submit cooperative registration details and documents on the registration page, verify via Akash SMS OTP, and await Super Admin approval.',
+        'Q: Can I buy retail items without creating an account? — A: Yes, guest checkout is supported with secure token-based order tracking.',
+        'Q: How do B2B bulk orders, quotations, and negotiations work? — A: Sign in and launch a Quotation Request, Bulk Order, Price Negotiation, or 1:1 Chat directly from any product or storefront page.',
+        'Q: Can farmers’ groups, women’s producer groups, or local farms register? — A: Yes! Register in seconds with your organization name and mobile OTP, then complete category-specific profile and verification details across all 15 organization types inside your Dashboard Launch Checklist.',
       ],
     },
     terms: {
       titleNe: 'प्रयोगका सर्तहरू',
       titleEn: 'Terms of Service',
       bodyNe: [
-        'सहकारी बजारमा केवल नेपाल कानून बमोजिम दर्ता भएका सहकारी संस्थाहरूले मात्र बिक्री खाता सञ्चालन गर्न पाउनेछन्।',
-        'प्रत्येक सहकारी आफ्नो उत्पादनको गुणस्तर, मूल्य, स्टक र समयमै डेलिभरीका लागि स्वयं जिम्मेवार हुनेछ। निषेधित वस्तुहरू (मदिरा, सुर्ती, हतियार आदि) बिक्री गर्न पूर्ण प्रतिबन्ध छ।',
+        'राष्ट्रिय साझा बजारमा वास्तविक सहकारी संस्था, उत्पादक समूह, किसान, कृषि फर्म र स्थानीय उद्योगहरूले मात्र उत्पादन तथा सेवा सूचीकरण गर्न पाउनेछन्।',
+        'प्रत्येक बिक्रेता संस्था आफ्नो उत्पादन/सेवाको गुणस्तर, मूल्य, स्टक, कोटेशन प्रतिबद्धता र समयमै डेलिभरीका लागि स्वयं जिम्मेवार हुनेछ। निषेधित वस्तुहरू बिक्री गर्न पूर्ण प्रतिबन्ध छ।',
       ],
       bodyEn: [
-        'Only legally registered cooperatives in Nepal may operate seller storefronts on Sahakari Bazar.',
-        'Each cooperative is solely responsible for product quality, accurate inventory, tax compliance, and order fulfillment. Prohibited items are strictly barred.',
+        'Only genuine cooperatives, producer groups, farmers, agricultural farms, and local enterprises in Nepal may operate seller storefronts on the National Common Marketplace.',
+        'Each selling organization is solely responsible for product/service quality, accurate inventory, quotation commitments, tax compliance, and timely fulfillment. Prohibited items are strictly barred.',
       ],
     },
     privacy: {
       titleNe: 'गोपनीयता नीति',
       titleEn: 'Privacy Policy',
       bodyNe: [
-        'हामी क्रेताबाट डेलिभरीका लागि अत्यावश्यक विवरण (नाम, फोन र ठेगाना) मात्र संकलन गर्छौं।',
-        'सबै सहकारीको निजी डाटा, अर्डर र ग्राहक विवरण Row-Level Security (RLS) तथा टेनेन्ट आइसोलेसनद्वारा सुरक्षित राखिएको छ — एक सहकारीले अर्को सहकारीको निजी विवरण हेर्न सक्दैन।',
+        'हामी अर्डर, कोटेशन र १:१ संवाद सञ्चालनका लागि अत्यावश्यक विवरण (नाम, फोन, ठेगाना र संवाद फाइलहरू) मात्र संकलन गर्छौं।',
+        'सबै संस्थाका निजी डाटा, अर्डर, कोटेशन, वार्ता र १:१ च्याट फाइलहरू Row-Level Security (RLS) तथा कडा सहभागी प्रमाणीकरणद्वारा सुरक्षित राखिएका छन्।',
       ],
       bodyEn: [
-        'We collect only the minimum buyer information required for order fulfillment and delivery verification.',
-        'All cooperative tenant records are isolated via strict server-side authorization and PostgreSQL Row Level Security so Cooperative A can never access Cooperative B’s private records.',
+        'We collect only the essential contact and transaction information required to fulfill retail orders, bulk B2B deals, quotations, and 1:1 buyer-seller communications.',
+        'All tenant records, B2B negotiations, and private chat attachments are protected by strict participant-level authorization and PostgreSQL Row Level Security.',
       ],
     },
   };
@@ -83,10 +83,10 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-      <h1 className="font-display text-3xl font-bold text-[#0F172A] border-b border-[#E5E2DC] pb-4">
+      <h1 className="font-display text-3xl font-bold text-[#0C2A1E] border-b border-[#D2DFD7] pb-4">
         {lang === 'ne' ? titleNe : titleEn}
       </h1>
-      <div className="bg-white border border-[#E5E2DC] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#57534E] leading-relaxed">
+      <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
         {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
           <p key={idx}>{para}</p>
         ))}

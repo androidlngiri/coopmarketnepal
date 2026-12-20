@@ -7,7 +7,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
       <input
         type={type}
         className={cn(
-          'flex h-10 w-full rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#78716C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-10 w-full rounded-lg border border-[#D2DFD7] bg-white px-3 py-2 text-sm text-[#0C2A1E] placeholder:text-[#496257] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
         ref={ref}
@@ -23,7 +23,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     return (
       <textarea
         className={cn(
-          'flex min-h-[88px] w-full rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#78716C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
+          'flex min-h-[88px] w-full rounded-lg border border-[#D2DFD7] bg-white px-3 py-2 text-sm text-[#0C2A1E] placeholder:text-[#496257] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
         ref={ref}
@@ -39,7 +39,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     return (
       <select
         className={cn(
-          'flex h-10 w-full rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-10 w-full rounded-lg border border-[#D2DFD7] bg-white px-3 py-2 text-sm text-[#0C2A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
         ref={ref}

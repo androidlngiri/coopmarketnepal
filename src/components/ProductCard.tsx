@@ -1,6 +1,6 @@
-import { ShoppingBag } from 'lucide-react';
+import { Check, Scale, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatNPR } from '../lib/bs-date';
+import { formatNPR, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from './SafeImage';
 import { toast } from 'sonner';
@@ -25,6 +25,14 @@ export interface ProductRecord {
   slug: string;
   cooperative_id: string;
   cooperative_slug: string;
+  cooperative_type?: string | null;
+  cooperative_province?: string | null;
+  cooperative_phone?: string | null;
+  cooperative_email?: string | null;
+  cooperative_whatsapp?: string | null;
+  cooperative_facebook?: string | null;
+  cooperative_website?: string | null;
+  cooperative_capacity?: string | null;
   store_name_ne: string;
   store_name_en: string;
   cooperative_district?: string;
@@ -38,6 +46,11 @@ export interface ProductRecord {
   unit_label_en: string;
   stock_quantity: number;
   availability_status?: string;
+  listing_type?: 'product' | 'service' | string;
+  min_order_qty?: number | null;
+  supply_capacity?: string | null;
+  production_location?: string | null;
+  b2b_enabled?: boolean;
   image_url?: string | null;
   category_name_ne?: string | null;
   category_name_en?: string | null;
@@ -51,7 +64,15 @@ export interface ProductRecord {
   ai_assisted?: boolean;
 }
 
-export function ProductCard({ product }: { product: ProductRecord }) {
+export function ProductCard({
+  product,
+  compareSelected = false,
+  onToggleCompare,
+}: {
+  product: ProductRecord;
+  compareSelected?: boolean;
+  onToggleCompare?: (product: ProductRecord) => void;
+}) {
   const { lang, navigate, addToCart } = useApp();
   const effectivePrice =
     product.discount_price_npr && product.discount_price_npr > 0 ? product.discount_price_npr : product.price_npr;
@@ -64,6 +85,8 @@ export function ProductCard({ product }: { product: ProductRecord }) {
     avail !== 'out_of_stock' &&
     avail !== 'discontinued' &&
     product.stock_quantity > 0;
+  const isService = product.listing_type === 'service';
+  const moq = Number(product.min_order_qty || 1);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -90,9 +113,11 @@ export function ProductCard({ product }: { product: ProductRecord }) {
   return (
     <article
       onClick={() => navigate(`/product/${product.slug}`)}
-      className="group bg-white border border-[#E5E2DC] rounded-xl overflow-hidden flex flex-col transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
+      className={`group bg-white border rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer ${
+        compareSelected ? 'border-[#0F6B46] ring-1 ring-[#0F6B46]' : 'border-[#D2DFD7] hover:border-[#0F6B46]/60'
+      }`}
     >
-      <div className="aspect-[4/3] w-full bg-[#F3F1EC] overflow-hidden relative">
+      <div className="aspect-[4/3] w-full bg-[#E8EFEA] overflow-hidden relative">
         <SafeImage
           src={product.image_url}
           alt={title}
@@ -102,15 +127,38 @@ export function ProductCard({ product }: { product: ProductRecord }) {
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
         />
         {avail === 'preorder' && canBuy && (
-          <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#0F172A]/85 text-white text-[10px] font-semibold">
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#0C2E22]/90 text-[#F0B44C] text-xs font-semibold">
             {labelFor(STATUS_LABELS, 'preorder', lang)}
           </span>
+        )}
+        {isService && (
+          <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#1D4E89]/90 text-white text-xs font-medium">
+            {lang === 'ne' ? 'सेवा' : 'Service'}
+          </span>
+        )}
+        {onToggleCompare && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleCompare(product);
+            }}
+            aria-pressed={compareSelected}
+            className={`absolute top-2 right-2 h-7 px-2 rounded-md text-xs font-medium border inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              compareSelected
+                ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                : 'bg-white/95 text-[#0C2A1E] border-[#D2DFD7] hover:bg-[#E8EFEA]'
+            }`}
+          >
+            {compareSelected ? <Check className="w-3 h-3" /> : <Scale className="w-3 h-3" />}
+            <span>{lang === 'ne' ? 'तुलना' : 'Compare'}</span>
+          </button>
         )}
       </div>
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs text-[#78716C] truncate">
+          <div className="flex items-center gap-1.5 text-xs text-[#496257] truncate">
             {product.cooperative_slug ? (
               <button
                 type="button"
@@ -118,7 +166,7 @@ export function ProductCard({ product }: { product: ProductRecord }) {
                   e.stopPropagation();
                   navigate(`/store/${product.cooperative_slug}`);
                 }}
-                className="truncate hover:text-[#B91C1C] hover:underline cursor-pointer"
+                className="truncate hover:text-[#1D4E89] hover:underline cursor-pointer"
               >
                 {storeName}
               </button>
@@ -132,15 +180,29 @@ export function ProductCard({ product }: { product: ProductRecord }) {
               </>
             )}
           </div>
-          <h3 className="text-base font-semibold text-[#0F172A] leading-snug line-clamp-2">{title}</h3>
-          <p className="text-xs text-[#57534E]">{unitLabel}</p>
+          <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug line-clamp-2">{title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#284035] tabular-nums">
+            <span>{unitLabel}</span>
+            {moq > 1 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{lang === 'ne' ? `न्यूनतम: ${toNepaliDigits(moq)}` : `MOQ: ${moq}`}</span>
+              </>
+            )}
+            {product.production_location && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="truncate max-w-[140px]">{product.production_location}</span>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="pt-2 border-t border-[#F3F1EC] flex items-center justify-between gap-2">
+        <div className="pt-2 border-t border-[#E8EFEA] flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="text-[15px] font-bold text-[#0F172A]">{formatNPR(effectivePrice, lang)}</span>
+            <span className="text-[15px] font-bold text-[#0C2A1E]">{formatNPR(effectivePrice, lang)}</span>
             {hasDiscount && (
-              <span className="text-xs text-[#78716C] line-through">{formatNPR(product.price_npr, lang)}</span>
+              <span className="text-xs text-[#496257] line-through">{formatNPR(product.price_npr, lang)}</span>
             )}
           </div>
 
@@ -148,7 +210,7 @@ export function ProductCard({ product }: { product: ProductRecord }) {
             type="button"
             disabled={!canBuy}
             onClick={handleAdd}
-            className="h-9 px-3 rounded-lg bg-[#0F172A] text-white hover:bg-[#B91C1C] disabled:bg-[#E5E2DC] disabled:text-[#78716C] disabled:cursor-not-allowed text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-3 rounded-lg bg-[#0C2E22] text-white hover:bg-[#0F6B46] disabled:bg-[#E8EFEA] disabled:text-[#496257] disabled:cursor-not-allowed text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>

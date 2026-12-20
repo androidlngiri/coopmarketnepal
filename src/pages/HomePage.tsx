@@ -61,8 +61,8 @@ export function HomePage() {
       : 'Super Admin Panel'
     : isCoopUser
     ? lang === 'ne'
-      ? 'मेरो सहकारी ड्यासबोर्ड'
-      : 'My Cooperative Dashboard'
+      ? 'मेरो संस्था ड्यासबोर्ड'
+      : 'My Organization Dashboard'
     : t('openCoopStore', lang);
   const [data, setData] = useState<MarketplacePayload | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -80,100 +80,104 @@ export function HomePage() {
 
   return (
     <div className="space-y-16">
-      {/* Slim Announcement Strip */}
-      {(data?.branding?.announcement_ne || data?.branding?.announcement_en) && (
-        <div className="bg-[#0F172A] text-white text-xs py-2 px-4 text-center">
-          {lang === 'ne' ? data.branding.announcement_ne : data.branding.announcement_en}
-        </div>
-      )}
+      <div>
+        {/* Slim Announcement Strip */}
+        {(data?.branding?.announcement_ne || data?.branding?.announcement_en) && (
+          <div className="bg-[#0C2E22] text-[#F0B44C] text-xs font-medium py-2 px-4 text-center border-b border-[#144433]">
+            {lang === 'ne' ? data.branding.announcement_ne : data.branding.announcement_en}
+          </div>
+        )}
 
-      {/* Section 1: Split Editorial Hero + 4-Column Proof Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-center space-y-6 py-4">
-            <p className="text-xs font-medium text-[#B91C1C] tracking-wide">
-              {lang === 'ne'
-                ? 'नेपालको आधिकारिक बहु-सहकारी डिजिटल बजार'
-                : 'Official Multi-Tenant Cooperative Marketplace of Nepal'}
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-[#0F172A] leading-[1.18]">
-              {t('heroTitle', lang)}
-            </h1>
-            <p className="text-base text-[#57534E] leading-relaxed max-w-xl">{t('heroSubtitle', lang)}</p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" onClick={() => navigate('/marketplace')}>
-                {t('exploreMarketplace', lang)}
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-              <Button size="lg" variant="outline" onClick={() => navigate(coopCtaPath)}>
-                {coopCtaLabel}
-              </Button>
+        {/* Section 1: Botanical Mist Cooperative Hero + 4-Column Proof Strip */}
+        <section className="bg-gradient-to-br from-[#EAF4EE] via-[#F4F7F5] to-[#EBF2FA] border-b border-[#D2DFD7]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-6 py-4">
+              <p className="text-xs sm:text-sm font-semibold text-[#0F6B46] tracking-wide">
+                {lang === 'ne'
+                  ? 'सहकारी, उत्पादक, किसान तथा समूहहरूको साझा डिजिटल प्लेटफर्म'
+                  : 'National Digital Commerce & B2B Hub for Cooperatives, Producers, Farmers & Groups'}
+              </p>
+              <h1 className="font-display text-[1.95rem] sm:text-4xl lg:text-[2.85rem] font-bold text-[#0C2A1E] leading-[1.24]">
+                {t('heroTitle', lang)}
+              </h1>
+              <p className="text-[15px] sm:text-[17px] text-[#284035] leading-[1.68] max-w-xl">{t('heroSubtitle', lang)}</p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button size="lg" onClick={() => navigate('/marketplace')}>
+                  {t('exploreMarketplace', lang)}
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+                <Button size="lg" variant="outline" className="bg-white/90" onClick={() => navigate(coopCtaPath)}>
+                  {coopCtaLabel}
+                </Button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="h-full min-h-[280px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#D2DFD7] bg-[#E8EFEA] shadow-sm">
+                <SafeImage
+                  src="/images/hero-nepal-cooperative.jpg"
+                  alt={t('heroTitle', lang)}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="h-full min-h-[280px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#E5E2DC] bg-[#F3F1EC]">
-              <SafeImage
-                src="/images/hero-nepal-cooperative.jpg"
-                alt={t('heroTitle', lang)}
-                className="w-full h-full object-cover"
-              />
+          {/* Full-Width 4-Column Quantitative Proof Row */}
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#D2DFD7] shadow-xs">
+            <div className="p-5">
+              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'सूचीकृत संस्था तथा समूह' : 'Verified Organizations'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
+                {loading
+                  ? '—'
+                  : lang === 'ne'
+                  ? toNepaliDigits(data?.stats.approved_cooperatives ?? 0)
+                  : data?.stats.approved_cooperatives ?? 0}
+              </p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'उपलब्ध वस्तु तथा सेवा' : 'Products & Services'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
+                {loading
+                  ? '—'
+                  : lang === 'ne'
+                  ? toNepaliDigits(data?.stats.published_products ?? 0)
+                  : data?.stats.published_products ?? 0}
+              </p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
+                {loading
+                  ? '—'
+                  : lang === 'ne'
+                  ? toNepaliDigits(data?.stats.covered_districts ?? 0)
+                  : data?.stats.covered_districts ?? 0}
+              </p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'कारोबार प्रणाली' : 'Trade Modes'}</p>
+              <p className="mt-1 text-base font-semibold text-[#1D4E89]">
+                {lang === 'ne' ? 'खुद्रा, थोक अर्डर, कोटेशन र १:१ वार्ता' : 'Retail, Bulk B2B, RFQ & Live Chat'}
+              </p>
+            </div>
             </div>
           </div>
-        </div>
-
-        {/* Full-Width 4-Column Quantitative Proof Row */}
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#E5E2DC] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#E5E2DC]">
-          <div className="p-5">
-            <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'स्वीकृत सहकारी पसल' : 'Verified Cooperatives'}</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">
-              {loading
-                ? '—'
-                : lang === 'ne'
-                ? toNepaliDigits(data?.stats.approved_cooperatives ?? 0)
-                : data?.stats.approved_cooperatives ?? 0}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'उपलब्ध उत्पादन' : 'Published Products'}</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">
-              {loading
-                ? '—'
-                : lang === 'ne'
-                ? toNepaliDigits(data?.stats.published_products ?? 0)
-                : data?.stats.published_products ?? 0}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">
-              {loading
-                ? '—'
-                : lang === 'ne'
-                ? toNepaliDigits(data?.stats.covered_districts ?? 0)
-                : data?.stats.covered_districts ?? 0}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-[#57534E]">{lang === 'ne' ? 'अतिथि चेकआउट' : 'Checkout Mode'}</p>
-            <p className="mt-1 text-base font-semibold text-[#15803D]">
-              {lang === 'ne' ? 'दर्ता बिना खरिद सुविधा' : 'Guest & Multi-Coop Cart'}
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Section 2: Featured Products with Interactive Category Segmented Filter */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E2DC] pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-4">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E] leading-snug">
               {t('featuredProducts', lang)}
             </h2>
-            <p className="text-sm text-[#57534E] mt-1">
+            <p className="text-sm sm:text-[15px] text-[#284035] leading-relaxed mt-1">
               {lang === 'ne'
-                ? 'विभिन्न सहकारी पसलका ताजा र मौलिक उत्पादन एउटै कार्टमा जोड्नुहोस्।'
-                : 'Combine items from multiple cooperative storefronts in a single cart.'}
+                ? 'विभिन्न सहकारी, किसान तथा उत्पादक पसलका ताजा र मौलिक उत्पादन एउटै कार्टमा जोड्नुहोस्।'
+                : 'Combine items from multiple cooperative, producer, and farmer storefronts in a single cart.'}
             </p>
           </div>
 
@@ -183,8 +187,8 @@ export function HomePage() {
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 selectedCategory === 'all'
-                  ? 'bg-[#0F172A] text-white'
-                  : 'bg-[#F3F1EC] text-[#57534E] hover:text-[#0F172A]'
+                  ? 'bg-[#0F6B46] text-white'
+                  : 'bg-[#E8EFEA] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#D2DFD7]'
               }`}
             >
               {t('allCategories', lang)}
@@ -196,8 +200,8 @@ export function HomePage() {
                 onClick={() => setSelectedCategory(cat.slug)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   selectedCategory === cat.slug
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-[#F3F1EC] text-[#57534E] hover:text-[#0F172A]'
+                    ? 'bg-[#0F6B46] text-white'
+                    : 'bg-[#E8EFEA] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#D2DFD7]'
                 }`}
               >
                 {lang === 'ne' ? cat.name_ne : cat.name_en}
@@ -209,11 +213,11 @@ export function HomePage() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-80 rounded-xl bg-[#F3F1EC] animate-pulse" />
+              <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="py-12 text-center border border-[#E5E2DC] rounded-xl bg-white text-sm text-[#57534E]">
+          <div className="py-12 text-center border border-[#D2DFD7] rounded-xl bg-white text-sm text-[#284035]">
             {lang === 'ne' ? 'यस वर्गमा हाल उत्पादन उपलब्ध छैन।' : 'No products found in this category.'}
           </div>
         ) : (
@@ -232,21 +236,21 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Section 3: Verified Cooperative Storefronts + Craftsmanship Banner */}
+      {/* Section 3: Verified Cooperative Storefronts + Deep Forest Craftsmanship Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E5E2DC] pb-4">
+        <div className="flex items-end justify-between gap-4 border-b border-[#D2DFD7] pb-4">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
               {t('featuredCooperatives', lang)}
             </h2>
-            <p className="text-sm text-[#57534E] mt-1">
+            <p className="text-sm text-[#284035] mt-1">
               {lang === 'ne'
-                ? 'प्रत्येक स्वीकृत सहकारी संस्थाको आफ्नै स्वतन्त्र पसल, मूल्य र डेलिभरी व्यवस्थापन छ।'
-                : 'Every verified cooperative operates an independent storefront with direct fulfillment.'}
+                ? 'प्रत्येक सूचीकृत सहकारी, उत्पादक समूह, किसान तथा उद्योगको आफ्नै स्वतन्त्र पसल, B2B कोटेशन र डेलिभरी व्यवस्थापन छ।'
+                : 'Every verified cooperative, producer group, farm, and enterprise operates an independent storefront with direct fulfillment and B2B negotiation.'}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => navigate('/cooperatives')}>
-            {lang === 'ne' ? 'सबै सहकारी' : 'All Cooperatives'}
+            {lang === 'ne' ? 'सबै संस्था तथा समूह' : 'All Organizations'}
           </Button>
         </div>
 
@@ -255,10 +259,10 @@ export function HomePage() {
             <div
               key={coop.id}
               onClick={() => navigate(`/store/${coop.slug}`)}
-              className="bg-white border border-[#E5E2DC] rounded-xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-150 cursor-pointer"
+              className="group bg-white border border-[#D2DFD7] hover:border-[#0F6B46]/60 rounded-xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 cursor-pointer"
             >
               <div>
-                <div className="aspect-[16/10] bg-[#F3F1EC] relative">
+                <div className="aspect-[16/10] bg-[#E8EFEA] relative">
                   <SafeImage
                     src={coop.banner_url || coop.logo_url}
                     alt={lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
@@ -276,27 +280,27 @@ export function HomePage() {
                   </div>
                 </div>
                 <div className="p-4 pt-7 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs text-[#78716C]">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {coop.district} · {coop.province}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-semibold text-[#0F172A] leading-snug">
+                  {(coop.district || coop.province) && (
+                    <div className="flex items-center gap-1.5 text-xs text-[#496257]">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-[#1D4E89]" />
+                      <span>{[coop.district, coop.province].filter(Boolean).join(' · ')}</span>
+                    </div>
+                  )}
+                  <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug group-hover:text-[#0F6B46] transition-colors">
                     {lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
                   </h3>
-                  <p className="text-xs text-[#57534E] line-clamp-2">
+                  <p className="text-xs text-[#284035] line-clamp-2">
                     {lang === 'ne' ? coop.tagline_ne : coop.tagline_en}
                   </p>
                 </div>
               </div>
-              <div className="px-4 py-3 border-t border-[#F3F1EC] flex items-center justify-between text-xs">
-                <span className="text-[#57534E] tabular-nums">
+              <div className="px-4 py-3 border-t border-[#E8EFEA] flex items-center justify-between text-xs">
+                <span className="text-[#284035] tabular-nums">
                   {lang === 'ne'
                     ? `${toNepaliDigits(coop.product_count)} उत्पादन`
                     : `${coop.product_count} products`}
                 </span>
-                <span className="font-medium text-[#B91C1C] inline-flex items-center gap-1">
+                <span className="font-semibold text-[#0F6B46] inline-flex items-center gap-1">
                   {t('viewStore', lang)} <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -304,9 +308,9 @@ export function HomePage() {
           ))}
         </div>
 
-        {/* Cooperative Craftsmanship Story */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-white border border-[#E5E2DC] rounded-xl overflow-hidden">
-          <div className="lg:col-span-6 min-h-[260px]">
+        {/* Cooperative Craftsmanship Story — Deep Forest Showcase */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-[#0C2E22] border border-[#144433] rounded-xl overflow-hidden shadow-sm">
+          <div className="lg:col-span-6 min-h-[260px] bg-[#144433]">
             <SafeImage
               src="/images/banner-cooperative-artisan.jpg"
               alt={lang === 'ne' ? 'नेपाली सहकारी कृषक र उद्यमी' : 'Nepali Cooperative Artisans'}
@@ -314,26 +318,26 @@ export function HomePage() {
             />
           </div>
           <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center space-y-4">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#15803D]">
-              <ShieldCheck className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#F0B44C]">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>
                 {lang === 'ne'
-                  ? 'दर्ता र कागजात प्रमाणित सहकारी मात्र'
-                  : 'Strictly Verified & Registered Cooperatives Only'}
+                  ? 'सहकारी, कृषक समूह, महिला उद्यमी तथा उत्पादक समुदायका लागि'
+                  : 'Built for Cooperatives, Producer Groups, Farmers & Local Industries'}
               </span>
             </div>
-            <h3 className="font-display text-2xl font-bold text-[#0F172A]">
+            <h3 className="font-display text-2xl sm:text-3xl font-bold text-white leading-[1.3]">
               {lang === 'ne'
-                ? 'तपाईंको सहकारी संस्थाको आफ्नै डिजिटल पसल आजै सुरु गर्नुहोस्'
-                : 'Launch an Independent Digital Storefront for Your Cooperative'}
+                ? 'तपाईंको सहकारी, समूह वा कृषि उद्यमको डिजिटल पसल आजै सुरु गर्नुहोस्'
+                : 'Launch an Independent Digital Storefront & B2B Desk Today'}
             </h3>
-            <p className="text-sm text-[#57534E] leading-relaxed">
+            <p className="text-[15px] text-[#D8E6DF] leading-[1.68]">
               {lang === 'ne'
-                ? 'दर्ता प्रमाणपत्र र मोबाइल OTP प्रमाणीकरण पश्चात् ३० दिनको निःशुल्क परीक्षण योजनामा भिजुअल स्टोर बिल्डर, इन्भेन्टरी र अनलाइन अर्डर प्रणाली प्राप्त गर्नुहोस्।'
-                : 'Complete cooperative verification via Akash SMS OTP and access our visual store builder, inventory tracking, staff roles, and multi-cooperative checkout.'}
+                ? 'दर्ता र मोबाइल OTP प्रमाणीकरण पश्चात् निःशुल्क परीक्षण अवधिमा भिजुअल स्टोर बिल्डर, थोक अर्डर, कोटेशन, प्रत्यक्ष वार्ता र १:१ ग्राहक संवाद प्रणाली प्राप्त गर्नुहोस्।'
+                : 'Verify via Akash SMS OTP to access your independent storefront, product/service catalog, quotation management, bulk orders, and live buyer-seller chat.'}
             </p>
             <div className="pt-2">
-              <Button onClick={() => navigate(coopCtaPath)}>
+              <Button onClick={() => navigate(coopCtaPath)} size="lg" className="bg-[#0F6B46] hover:bg-[#158A5B] text-white border border-[#1E9E6A]/40">
                 <Store className="w-4 h-4" />
                 {isCoopUser
                   ? lang === 'ne'
@@ -349,78 +353,92 @@ export function HomePage() {
       {/* Section 4: Configurable SaaS Subscription Plans */}
       {data?.plans && data.plans.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="border-b border-[#E5E2DC] pb-4">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-              {lang === 'ne' ? 'सहकारी सदस्यता योजनाहरू' : 'Cooperative SaaS Subscription Plans'}
+          <div className="border-b border-[#D2DFD7] pb-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+              {lang === 'ne' ? 'संस्था तथा उत्पादक सदस्यता योजनाहरू' : 'Organization & Producer SaaS Plans'}
             </h2>
-            <p className="text-sm text-[#57534E] mt-1">
+            <p className="text-sm text-[#284035] mt-1">
               {lang === 'ne'
-                ? 'प्रत्येक सहकारीको आकार र आवश्यकता अनुसार लचिलो मासिक तथा वार्षिक योजना।'
+                ? 'प्रत्येक सहकारी, कृषक समूह, उत्पादक तथा उद्यमको आकार र आवश्यकता अनुसार लचिलो मासिक तथा वार्षिक योजना।'
                 : 'Flexible monthly and annual tiers configurable by platform administration.'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {data.plans.map((plan) => (
-              <div
-                key={plan.id}
-                className="bg-white border border-[#E5E2DC] rounded-xl p-5 flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-2">
-                  <h3 className="text-base font-bold text-[#0F172A]">
-                    {lang === 'ne' ? plan.name_ne : plan.name_en}
-                  </h3>
-                  <p className="text-xs text-[#57534E] min-h-[34px]">
-                    {lang === 'ne' ? plan.description_ne : plan.description_en}
-                  </p>
-                  <div className="pt-2 tabular-nums">
-                    <span className="text-xl font-bold text-[#0F172A]">
-                      {plan.monthly_price_npr === 0
-                        ? lang === 'ne'
-                          ? 'निःशुल्क'
-                          : 'Free'
-                        : formatNPR(plan.monthly_price_npr, lang)}
-                    </span>
-                    {plan.monthly_price_npr > 0 && (
-                      <span className="text-xs text-[#78716C]">/{lang === 'ne' ? 'महिना' : 'mo'}</span>
-                    )}
+            {data.plans.map((plan) => {
+              const isHighlighted = plan.code === 'standard';
+              return (
+                <div
+                  key={plan.id}
+                  className={`rounded-xl p-5 flex flex-col justify-between space-y-4 border transition-colors ${
+                    isHighlighted
+                      ? 'bg-[#EAF4EE]/60 border-[#0F6B46] ring-1 ring-[#0F6B46]/25'
+                      : 'bg-white border-[#D2DFD7]'
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-base font-bold text-[#0C2A1E]">
+                        {lang === 'ne' ? plan.name_ne : plan.name_en}
+                      </h3>
+                      {isHighlighted && (
+                        <span className="text-xs font-semibold text-[#0F6B46] whitespace-nowrap">
+                          {lang === 'ne' ? 'लोकप्रिय' : 'Popular'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#284035] min-h-[34px]">
+                      {lang === 'ne' ? plan.description_ne : plan.description_en}
+                    </p>
+                    <div className="pt-2 tabular-nums">
+                      <span className={`text-xl font-bold ${isHighlighted ? 'text-[#0F6B46]' : 'text-[#0C2A1E]'}`}>
+                        {plan.monthly_price_npr === 0
+                          ? lang === 'ne'
+                            ? 'निःशुल्क'
+                            : 'Free'
+                          : formatNPR(plan.monthly_price_npr, lang)}
+                      </span>
+                      {plan.monthly_price_npr > 0 && (
+                        <span className="text-xs text-[#496257]">/{lang === 'ne' ? 'महिना' : 'mo'}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-2 pt-3 border-t border-[#F3F1EC] text-xs text-[#57534E] tabular-nums">
-                  <div className="flex justify-between">
-                    <span>{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
-                    <span className="font-semibold text-[#0F172A]">
-                      {lang === 'ne' ? toNepaliDigits(plan.max_products) : plan.max_products}
-                    </span>
+                  <div className="space-y-2 pt-3 border-t border-[#D2DFD7]/70 text-xs text-[#284035] tabular-nums">
+                    <div className="flex justify-between">
+                      <span>{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
+                      <span className="font-semibold text-[#0C2A1E]">
+                        {lang === 'ne' ? toNepaliDigits(plan.max_products) : plan.max_products}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{lang === 'ne' ? 'कर्मचारी खाता' : 'Staff Seats'}</span>
+                      <span className="font-semibold text-[#0C2A1E]">
+                        {lang === 'ne' ? toNepaliDigits(plan.max_staff) : plan.max_staff}
+                      </span>
+                    </div>
+                    <Button
+                      variant={isHighlighted ? 'default' : 'outline'}
+                      size="sm"
+                      className="w-full mt-2"
+                      onClick={() => navigate(coopCtaPath)}
+                    >
+                      {isCoopUser
+                        ? lang === 'ne'
+                          ? 'ड्यासबोर्ड / सदस्यता'
+                          : 'Manage Plan'
+                        : isSuperAdmin
+                        ? lang === 'ne'
+                          ? 'एडमिन प्यानल'
+                          : 'Manage Plans'
+                        : lang === 'ne'
+                        ? 'संस्था / समूह दर्ता'
+                        : 'Get Started'}
+                    </Button>
                   </div>
-                  <div className="flex justify-between">
-                    <span>{lang === 'ne' ? 'कर्मचारी खाता' : 'Staff Seats'}</span>
-                    <span className="font-semibold text-[#0F172A]">
-                      {lang === 'ne' ? toNepaliDigits(plan.max_staff) : plan.max_staff}
-                    </span>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full mt-2"
-                    onClick={() => navigate(coopCtaPath)}
-                  >
-                    {isCoopUser
-                      ? lang === 'ne'
-                        ? 'ड्यासबोर्ड / सदस्यता'
-                        : 'Manage Plan'
-                      : isSuperAdmin
-                      ? lang === 'ne'
-                        ? 'एडमिन प्यानल'
-                        : 'Manage Plans'
-                      : lang === 'ne'
-                      ? 'सहकारी दर्ता'
-                      : 'Get Started'}
-                  </Button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

@@ -1,14 +1,20 @@
 import crypto from 'crypto';
 import { Router } from 'express';
 import { rateLimit, requireCooperativeAccess, writeAuditLog } from '../auth.ts';
-import { normalizeNepalPhone, sendAkashSms } from '../akash-sms.ts';
+import { isValidNepalMobile, normalizeNepalPhone, sendAkashSms } from '../akash-sms.ts';
 import {
+  extractCooperativeDocumentOcrWithGemini,
+  extractProductFromImageWithGemini,
+  generateCoopBusinessInsightsWithGemini,
   generateProductWithGemini,
   GeminiAssistantError,
   getGeminiModel,
   isGeminiConfigured,
+  planCoopCopilotWithGemini,
   prefillDashboardDraftWithGemini,
   prefillStoreBuilderWithGemini,
+  type CopilotActionType,
+  type CopilotPlannedActionRaw,
 } from '../gemini.ts';
 import {
   createSupabaseAuthUser,
@@ -17,10 +23,38 @@ import {
 } from '../supabase-admin.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
+import { isValidOrgType } from '../../shared/organization-types.ts';
 
 export const coopDashboardRouter = Router();
 
 const NEPAL_OFFSET_MS = 345 * 60 * 1000; // Asia/Kathmandu UTC+05:45
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STAFF_PERMISSION_KEYS = [
+  'manage_products',
+  'manage_orders',
+  'manage_inventory',
+  'manage_store',
+  'manage_staff',
+  'view_reports',
+  'manage_settings',
+] as const;
+
+function isSafeMediaUrl(val: string): boolean {
+  const t = val.trim();
+  if (!t) return false;
+  if (t.startsWith('/') && !t.startsWith('//')) return true;
+  if (t.startsWith('https://')) return true;
+  if (t.startsWith('http://localhost') || t.startsWith('http://127.0.0.1')) return true;
+  return false;
+}
+
+function isSubActive(sub: Record<string, unknown> | null): boolean {
+  return Boolean(
+    sub &&
+      ['trial', 'active'].includes(String(sub.status)) &&
+      new Date(String(sub.ends_at)).getTime() >= Date.now()
+  );
+}
 
 function toNepalDateStr(input: string | number | Date): string {
   const ts = typeof input === 'number' ? input : new Date(input).getTime();
@@ -110,7 +144,7 @@ coopDashboardRouter.get('/overview', requireCooperativeAccess(), async (req, res
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
 
-  const [{ coop, sub }, allOrdersRes, allProductsRes, storeRes] = await Promise.all([
+  const [{ coop, sub }, allOrdersRes, allProductsRes, storeRes, docsCountRes] = await Promise.all([
     getCoopAndSub(coopId),
     sb
       .from('orders')
@@ -128,6 +162,10 @@ coopDashboardRouter.get('/overview', requireCooperativeAccess(), async (req, res
       .select('logo_url, banner_url, store_name_ne, store_name_en, is_published')
       .eq('cooperative_id', coopId)
       .maybeSingle(),
+    sb
+      .from('cooperative_documents')
+      .select('*', { count: 'exact', head: true })
+      .eq('cooperative_id', coopId),
   ]);
 
   const allOrders = (allOrdersRes.data || []) as Array<{
@@ -214,8 +252,224 @@ coopDashboardRouter.get('/overview', requireCooperativeAccess(), async (req, res
       last14DaysOrders,
       olderOrdersCount,
     },
+    documentsCount: docsCountRes.count || 0,
     recentOrders: allOrders.slice(0, 8),
   });
+});
+
+function sanitizeHttpUrl(raw?: unknown): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString().slice(0, 400);
+  } catch {
+    return null;
+  }
+}
+
+coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('manage_settings'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const b = req.body || {};
+
+  const safeWebsiteUrl = b.websiteUrl !== undefined ? sanitizeHttpUrl(b.websiteUrl) : undefined;
+  if (b.websiteUrl !== undefined && String(b.websiteUrl || '').trim() && !safeWebsiteUrl) {
+    return res.status(400).json({ error: 'मान्य वेबसाइट URL (https://...) प्रविष्ट गर्नुहोस्।' });
+  }
+  const safeFacebookUrl = b.facebookUrl !== undefined ? sanitizeHttpUrl(b.facebookUrl) : undefined;
+  if (b.facebookUrl !== undefined && String(b.facebookUrl || '').trim() && !safeFacebookUrl) {
+    return res.status(400).json({ error: 'मान्य फेसबुक पेज URL (https://...) प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const patch: Record<string, unknown> = {};
+  if (b.cooperativeType !== undefined) {
+    const candidateType = String(b.cooperativeType || '').trim();
+    if (!isValidOrgType(candidateType)) {
+      return res.status(400).json({ error: 'अमान्य संस्था / समूह प्रकार चयन गरिएको छ।' });
+    }
+    patch.cooperative_type = candidateType;
+  }
+  if (b.province !== undefined) {
+    patch.province = String(b.province || '').trim().slice(0, 120);
+  }
+  if (b.district !== undefined) {
+    patch.district = String(b.district || '').trim().slice(0, 120);
+  }
+  if (b.municipality !== undefined) {
+    patch.municipality = String(b.municipality || '').trim().slice(0, 160);
+  }
+  if (b.wardNumber !== undefined) {
+    patch.ward_number = String(b.wardNumber || '').trim().slice(0, 20);
+  }
+  if (b.toleAddress !== undefined) {
+    patch.tole_address = String(b.toleAddress || '').trim().slice(0, 200);
+  }
+
+  if (b.websiteUrl !== undefined) patch.website_url = safeWebsiteUrl;
+  if (b.facebookUrl !== undefined) patch.facebook_url = safeFacebookUrl;
+  if (b.whatsappNumber !== undefined) patch.whatsapp_number = String(b.whatsappNumber || '').trim().slice(0, 40) || null;
+  if (b.productionCapacity !== undefined) patch.production_capacity = String(b.productionCapacity || '').trim().slice(0, 300) || null;
+  if (b.productsSummary !== undefined) patch.products_summary = String(b.productsSummary || '').trim().slice(0, 600) || null;
+  if (b.authorizedRepName !== undefined) {
+    patch.authorized_rep_name = String(b.authorizedRepName || '').trim().slice(0, 120);
+  }
+  if (b.authorizedRepDesignation !== undefined) {
+    patch.authorized_rep_designation = String(b.authorizedRepDesignation || '').trim().slice(0, 120);
+  }
+  if (b.nameNe !== undefined && String(b.nameNe).trim()) {
+    patch.name_ne = String(b.nameNe).trim().slice(0, 180);
+  }
+  if (b.nameEn !== undefined && String(b.nameEn).trim()) {
+    patch.name_en = String(b.nameEn).trim().slice(0, 180);
+  }
+  if (b.contactEmail !== undefined) {
+    const cleanEmail = String(b.contactEmail || '').trim().toLowerCase();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।' });
+    }
+    patch.contact_email = cleanEmail || null;
+  }
+
+  if (b.registrationNumber !== undefined) {
+    const cleanRegNo = String(b.registrationNumber || '').trim().slice(0, 80);
+    if (cleanRegNo) {
+      const { data: dup } = await sb
+        .from('cooperatives')
+        .select('id')
+        .eq('registration_number', cleanRegNo)
+        .neq('id', coopId)
+        .limit(1)
+        .maybeSingle();
+      if (dup) {
+        return res.status(400).json({ error: 'यो दर्ता नम्बर पहिले नै अर्को संस्थामा दर्ता भइसकेको छ।' });
+      }
+      patch.registration_number = cleanRegNo;
+    } else {
+      patch.registration_number = null;
+    }
+  }
+  if (b.registrationAuthority !== undefined) {
+    patch.registration_authority = String(b.registrationAuthority || '').trim().slice(0, 160) || null;
+  }
+  if (b.registrationDateAd !== undefined) {
+    const rawAd = String(b.registrationDateAd || '').trim();
+    if (rawAd && !/^\d{4}-\d{2}-\d{2}$/.test(rawAd)) {
+      return res.status(400).json({ error: 'दर्ता मिति (AD) YYYY-MM-DD ढाँचामा हुनुपर्छ।' });
+    }
+    patch.registration_date_ad = rawAd || null;
+  }
+  if (b.registrationDateBs !== undefined) {
+    patch.registration_date_bs = String(b.registrationDateBs || '').trim().slice(0, 40) || null;
+  }
+  if (b.panVatNumber !== undefined) {
+    patch.pan_vat_number = String(b.panVatNumber || '').trim().slice(0, 40) || null;
+  }
+
+  if (b.slug !== undefined) {
+    const cleanSlug = String(b.slug || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48);
+    if (cleanSlug.length < 3) {
+      return res.status(400).json({ error: 'पसल URL Slug कम्तीमा ३ अक्षर (a-z, 0-9, -) हुनुपर्छ।' });
+    }
+    const { data: dupSlug } = await sb
+      .from('cooperatives')
+      .select('id')
+      .eq('slug', cleanSlug)
+      .neq('id', coopId)
+      .limit(1)
+      .maybeSingle();
+    if (dupSlug) {
+      return res.status(400).json({ error: 'यो पसल URL Slug पहिले नै प्रयोगमा छ। कृपया अर्को छान्नुहोस्।' });
+    }
+    patch.slug = cleanSlug;
+  }
+
+  const hasNewPassword = b.newPassword !== undefined && String(b.newPassword).length > 0;
+  if (hasNewPassword) {
+    const rawPass = String(b.newPassword);
+    if (rawPass.length < 6 || rawPass.length > 100) {
+      return res.status(400).json({ error: 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' });
+    }
+    const { error: passErr } = await sb.auth.admin.updateUserById(req.authUser!.id, {
+      password: rawPass,
+    });
+    if (passErr) {
+      return res.status(400).json({ error: 'पासवर्ड अद्यावधिक गर्न सकिएन।' });
+    }
+  }
+
+  if (Object.keys(patch).length === 0 && !hasNewPassword) {
+    return res.status(400).json({ error: 'अद्यावधिक गर्नको लागि कुनै विवरण प्राप्त भएन।' });
+  }
+
+  if (Object.keys(patch).length > 0) {
+    const { data: existingCoop } = await sb
+      .from('cooperatives')
+      .select('cooperative_type, province, district, municipality, ward_number, tole_address, authorized_rep_name, org_metadata_json, owner_user_id')
+      .eq('id', coopId)
+      .single();
+
+    const prevMeta = parseJsonField<Record<string, unknown>>(existingCoop?.org_metadata_json, {});
+    const effType = String(patch.cooperative_type ?? existingCoop?.cooperative_type ?? '');
+    const effProv = String(patch.province ?? existingCoop?.province ?? '').trim();
+    const effDist = String(patch.district ?? existingCoop?.district ?? '').trim();
+    const effMuni = String(patch.municipality ?? existingCoop?.municipality ?? '').trim();
+    const effWard = String(patch.ward_number ?? existingCoop?.ward_number ?? '').trim();
+    const effTole = String(patch.tole_address ?? existingCoop?.tole_address ?? '').trim();
+    const effRep = String(patch.authorized_rep_name ?? existingCoop?.authorized_rep_name ?? '').trim();
+
+    patch.org_metadata_json = {
+      ...prevMeta,
+      ...(b.cooperativeType !== undefined ? { categoryConfirmed: true } : {}),
+      coreProfileCompleted: Boolean(effProv && effDist && effMuni && effRep && effType),
+    };
+
+    const { data: updated, error } = await sb
+      .from('cooperatives')
+      .update(patch)
+      .eq('id', coopId)
+      .select('*')
+      .single();
+    if (error) {
+      return res.status(400).json({ error: 'संस्था प्रोफाइल अद्यावधिक गर्न सकिएन।' });
+    }
+
+    if (effMuni && effDist) {
+      const muniWard = effWard ? `${effMuni}-${effWard}` : effMuni;
+      const addrStr = [muniWard, effDist].filter(Boolean).join(', ');
+      const pickupStr = [effTole, muniWard, effDist].filter(Boolean).join(', ');
+      const { data: currStore } = await sb.from('stores').select('address_text').eq('cooperative_id', coopId).maybeSingle();
+      if (!currStore?.address_text || b.municipality !== undefined || b.district !== undefined) {
+        await sb.from('stores').update({ address_text: addrStr }).eq('cooperative_id', coopId);
+        await sb
+          .from('delivery_configs')
+          .update({
+            delivery_areas_json: [effDist, 'काठमाडौँ उपत्यका'],
+            pickup_address_ne: pickupStr,
+          })
+          .eq('cooperative_id', coopId);
+      }
+    }
+
+    if (patch.authorized_rep_name && existingCoop?.owner_user_id) {
+      await sb
+        .from('profiles')
+        .update({ full_name: String(patch.authorized_rep_name) })
+        .eq('id', existingCoop.owner_user_id);
+    }
+
+    return res.json({ ok: true, cooperative: updated, passwordUpdated: hasNewPassword });
+  }
+
+  const { data: currentCoop } = await sb.from('cooperatives').select('*').eq('id', coopId).single();
+  res.json({ ok: true, cooperative: currentCoop, passwordUpdated: hasNewPassword });
 });
 
 // 2. Store Builder & Settings
@@ -242,13 +496,20 @@ coopDashboardRouter.get('/store', requireCooperativeAccess(), async (req, res) =
 coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), async (req, res) => {
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
-  const [{ coop }, existingStoreRes] = await Promise.all([
+  const [{ coop, sub }, existingStoreRes] = await Promise.all([
     getCoopAndSub(coopId),
     sb.from('stores').select('logo_url, banner_url, draft_config_json').eq('cooperative_id', coopId).maybeSingle(),
   ]);
   const existingStore = existingStoreRes.data as Record<string, unknown> | null;
   const existingDraft = parseJsonField<Record<string, unknown> | null>(existingStore?.draft_config_json, null);
   const body = req.body || {};
+
+  if (typeof body.logo_url === 'string' && body.logo_url.trim() && !isSafeMediaUrl(body.logo_url)) {
+    return res.status(400).json({ error: 'अमान्य लोगो छवि URL। कृपया https वा अपलोड प्रयोग गर्नुहोस्।' });
+  }
+  if (typeof body.banner_url === 'string' && body.banner_url.trim() && !isSafeMediaUrl(body.banner_url)) {
+    return res.status(400).json({ error: 'अमान्य ब्यानर छवि URL। कृपया https वा अपलोड प्रयोग गर्नुहोस्।' });
+  }
 
   let logoUrl =
     (typeof body.logo_url === 'string' && body.logo_url.trim()) ||
@@ -290,6 +551,11 @@ coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), asyn
       error: 'सुपर एडमिनबाट सहकारी स्वीकृत नभएसम्म पसल प्रकाशित गर्न मिल्दैन।',
     });
   }
+  if (publishRequested && !isSubActive(sub)) {
+    return res.status(403).json({
+      error: 'पसल प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।',
+    });
+  }
 
   const allowedThemes = ['himalayan_stone', 'ilam_emerald', 'palpa_crimson', 'mustang_slate'];
   const allowedFonts = ['noto_jakarta', 'serif_editorial', 'modern_outfit'];
@@ -312,7 +578,7 @@ coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), asyn
     tagline_ne: String(body.tagline_ne || ''),
     tagline_en: String(body.tagline_en || ''),
     theme_key: themeKey,
-    primary_color: /^#[0-9A-Fa-f]{6}$/.test(String(body.primary_color || '')) ? body.primary_color : '#B91C1C',
+    primary_color: /^#[0-9A-Fa-f]{6}$/.test(String(body.primary_color || '')) ? body.primary_color : '#0F6B46',
     accent_color: /^#[0-9A-Fa-f]{6}$/.test(String(body.accent_color || '')) ? body.accent_color : '#15803D',
     font_key: fontKey,
     logo_url: logoUrl || '/images/hero-nepal-cooperative.jpg',
@@ -345,7 +611,10 @@ coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), asyn
         published_at: new Date().toISOString(),
       })
       .eq('cooperative_id', coopId);
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error('[PUT /store publish] Error:', error.message);
+      return res.status(400).json({ error: 'पसल विवरण प्रकाशित गर्न सकिएन।' });
+    }
 
     if (updatePayload.logo_url && updatePayload.logo_url !== '/images/hero-nepal-cooperative.jpg') {
       await sb.from('cooperatives').update({ logo_url: updatePayload.logo_url }).eq('id', coopId);
@@ -361,7 +630,10 @@ coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), asyn
         },
       })
       .eq('cooperative_id', coopId);
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error('[PUT /store draft] Error:', error.message);
+      return res.status(400).json({ error: 'पसल मस्यौदा सुरक्षित गर्न सकिएन।' });
+    }
   }
 
   await writeAuditLog({
@@ -731,6 +1003,26 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
     return res.status(400).json({ error: 'उत्पादन नाम, SKU र मूल्य आवश्यक छन्।' });
   }
 
+  const priceNpr = Number(b.priceNpr);
+  if (!Number.isFinite(priceNpr) || priceNpr <= 0 || priceNpr > 10_000_000) {
+    return res.status(400).json({ error: 'मान्य मूल्य (रु. १ देखि १,००,००,००० सम्म) प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const hasDiscount = b.discountPriceNpr !== undefined && b.discountPriceNpr !== null && b.discountPriceNpr !== '';
+  const discountPriceNpr = hasDiscount ? Number(b.discountPriceNpr) : null;
+  if (discountPriceNpr !== null && (!Number.isFinite(discountPriceNpr) || discountPriceNpr <= 0 || discountPriceNpr >= priceNpr)) {
+    return res.status(400).json({ error: 'छुट मूल्य वास्तविक मूल्यभन्दा कम र शून्यभन्दा बढी हुनुपर्छ।' });
+  }
+
+  const rawStock = b.stockQuantity !== undefined && b.stockQuantity !== '' ? Number(b.stockQuantity) : 0;
+  if (!Number.isFinite(rawStock) || rawStock < 0 || rawStock > 1_000_000) {
+    return res.status(400).json({ error: 'अमान्य स्टक परिमाण।' });
+  }
+  const lowThresh = b.lowStockThreshold !== undefined && b.lowStockThreshold !== '' ? Number(b.lowStockThreshold) : 5;
+  if (!Number.isFinite(lowThresh) || lowThresh < 0) {
+    return res.status(400).json({ error: 'कम स्टक चेतावनी सीमा ० वा सोभन्दा बढी हुनुपर्छ।' });
+  }
+
   const desiredStatus = b.status === 'published' ? 'published' : 'draft';
   if (desiredStatus === 'published') {
     if (coop.status !== 'approved') {
@@ -738,7 +1030,7 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
         error: 'स्वीकृत नभएका सहकारीले उत्पादन प्रकाशित गर्न सक्दैनन्। पहिले मस्यौदा (Draft) को रूपमा सुरक्षित गर्नुहोस्।',
       });
     }
-    if (!sub || !['trial', 'active'].includes(String(sub.status)) || new Date(String(sub.ends_at)).getTime() < Date.now()) {
+    if (!isSubActive(sub)) {
       return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
     }
   }
@@ -755,7 +1047,10 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
     return res.status(403).json({ error: `तपाईंको योजनाको अधिकतम उत्पादन सीमा (${maxProducts}) पूरा भएको छ।` });
   }
 
-  let imageUrl: string | null = b.imageUrl ? String(b.imageUrl) : null;
+  let imageUrl: string | null = b.imageUrl ? String(b.imageUrl).trim() : null;
+  if (imageUrl && (!b.imageBase64 || !String(b.imageBase64).startsWith('data:')) && !isSafeMediaUrl(imageUrl)) {
+    return res.status(400).json({ error: 'अमान्य छवि URL। कृपया https वा फाइल अपलोड प्रयोग गर्नुहोस्।' });
+  }
   if (b.imageBase64 && String(b.imageBase64).startsWith('data:')) {
     try {
       imageUrl = (
@@ -776,7 +1071,7 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'product';
   const slug = `${slugBase}-${crypto.randomBytes(2).toString('hex')}`;
-  const stockQty = Math.max(0, Math.floor(Number(b.stockQuantity || 0)));
+  const stockQty = Math.max(0, Math.floor(rawStock));
   const seoKeywords = Array.isArray(b.seoKeywords)
     ? b.seoKeywords.map((k: unknown) => String(k ?? '').trim()).filter(Boolean).slice(0, 15)
     : [];
@@ -802,15 +1097,20 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
       seo_meta_description_en: b.seoMetaDescriptionEn || null,
       seo_keywords_json: seoKeywords,
       ai_assisted: Boolean(b.aiAssisted),
-      price_npr: Number(b.priceNpr),
-      discount_price_npr: b.discountPriceNpr ? Number(b.discountPriceNpr) : null,
+      price_npr: priceNpr,
+      discount_price_npr: discountPriceNpr,
       unit_label_ne: b.unitLabelNe || 'के.जी.',
       unit_label_en: b.unitLabelEn || 'kg',
       stock_quantity: stockQty,
-      low_stock_threshold: Math.max(0, Number(b.lowStockThreshold ?? 5)),
+      low_stock_threshold: Math.max(0, Math.floor(lowThresh)),
       availability_status: stockQty > 0 ? 'in_stock' : 'out_of_stock',
       origin_district: b.originDistrict || null,
       producer_name: b.producerName || null,
+      listing_type: b.listingType === 'service' ? 'service' : 'product',
+      min_order_qty: Math.max(1, Math.floor(Number(b.minOrderQty || 1) || 1)),
+      supply_capacity: b.supplyCapacity ? String(b.supplyCapacity).trim().slice(0, 200) : null,
+      production_location: b.productionLocation ? String(b.productionLocation).trim().slice(0, 200) : null,
+      b2b_enabled: b.b2bEnabled === undefined ? true : Boolean(b.b2bEnabled),
       is_featured: Boolean(b.isFeatured),
       status: desiredStatus,
     })
@@ -868,10 +1168,33 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
   if (!existing) return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
 
   const b = req.body || {};
-  const { coop } = await getCoopAndSub(coopId);
+  const { coop, sub } = await getCoopAndSub(coopId);
 
-  if (b.status === 'published' && coop.status !== 'approved') {
-    return res.status(403).json({ error: 'सहकारी स्वीकृत नभई उत्पादन प्रकाशित गर्न मिल्दैन।' });
+  if (b.status === 'published') {
+    if (coop.status !== 'approved') {
+      return res.status(403).json({ error: 'सहकारी स्वीकृत नभई उत्पादन प्रकाशित गर्न मिल्दैन।' });
+    }
+    if (!isSubActive(sub)) {
+      return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+    }
+  }
+
+  const effectivePrice = b.priceNpr !== undefined ? Number(b.priceNpr) : Number(existing.price_npr);
+  if (b.priceNpr !== undefined && (!Number.isFinite(effectivePrice) || effectivePrice <= 0 || effectivePrice > 10_000_000)) {
+    return res.status(400).json({ error: 'मान्य मूल्य (रु. १ देखि १,००,००,००० सम्म) प्रविष्ट गर्नुहोस्।' });
+  }
+
+  if (b.discountPriceNpr !== undefined) {
+    const dp = b.discountPriceNpr === null || b.discountPriceNpr === '' ? null : Number(b.discountPriceNpr);
+    if (dp !== null && (!Number.isFinite(dp) || dp <= 0 || dp >= effectivePrice)) {
+      return res.status(400).json({ error: 'छुट मूल्य वास्तविक मूल्यभन्दा कम र शून्यभन्दा बढी हुनुपर्छ।' });
+    }
+  } else if (
+    b.priceNpr !== undefined &&
+    existing.discount_price_npr !== null &&
+    Number(existing.discount_price_npr) >= effectivePrice
+  ) {
+    return res.status(400).json({ error: 'नयाँ मूल्य हालको छुट मूल्यभन्दा बढी हुनुपर्छ (वा पहिले छुट हटाउनुहोस्)।' });
   }
 
   const allowedAvailability = ['in_stock', 'out_of_stock', 'preorder', 'discontinued'];
@@ -896,7 +1219,7 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
       : [];
   }
   if (b.aiAssisted !== undefined) updatePayload.ai_assisted = Boolean(b.aiAssisted);
-  if (b.priceNpr !== undefined) updatePayload.price_npr = Number(b.priceNpr);
+  if (b.priceNpr !== undefined) updatePayload.price_npr = effectivePrice;
   if (b.discountPriceNpr !== undefined) {
     updatePayload.discount_price_npr =
       b.discountPriceNpr === null || b.discountPriceNpr === '' ? null : Number(b.discountPriceNpr);
@@ -907,7 +1230,32 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
   if (b.coopCategoryId !== undefined) updatePayload.coop_category_id = b.coopCategoryId || null;
   if (b.originDistrict !== undefined) updatePayload.origin_district = b.originDistrict || null;
   if (b.producerName !== undefined) updatePayload.producer_name = b.producerName || null;
-  if (b.lowStockThreshold !== undefined) updatePayload.low_stock_threshold = Math.max(0, Number(b.lowStockThreshold));
+  if (b.listingType !== undefined && ['product', 'service'].includes(String(b.listingType))) {
+    updatePayload.listing_type = b.listingType;
+  }
+  if (b.minOrderQty !== undefined) {
+    const moq = Number(b.minOrderQty);
+    if (!Number.isFinite(moq) || moq < 1) {
+      return res.status(400).json({ error: 'न्यूनतम अर्डर परिमाण (MOQ) कम्तीमा १ हुनुपर्छ।' });
+    }
+    updatePayload.min_order_qty = Math.floor(moq);
+  }
+  if (b.supplyCapacity !== undefined) {
+    updatePayload.supply_capacity = b.supplyCapacity ? String(b.supplyCapacity).trim().slice(0, 200) : null;
+  }
+  if (b.productionLocation !== undefined) {
+    updatePayload.production_location = b.productionLocation ? String(b.productionLocation).trim().slice(0, 200) : null;
+  }
+  if (b.b2bEnabled !== undefined) {
+    updatePayload.b2b_enabled = Boolean(b.b2bEnabled);
+  }
+  if (b.lowStockThreshold !== undefined) {
+    const lowThresh = Number(b.lowStockThreshold);
+    if (!Number.isFinite(lowThresh) || lowThresh < 0) {
+      return res.status(400).json({ error: 'कम स्टक चेतावनी सीमा ० वा सोभन्दा बढी हुनुपर्छ।' });
+    }
+    updatePayload.low_stock_threshold = Math.floor(lowThresh);
+  }
   if (b.availabilityStatus !== undefined && allowedAvailability.includes(String(b.availabilityStatus))) {
     updatePayload.availability_status = b.availabilityStatus;
   }
@@ -941,8 +1289,9 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
     .eq('cooperative_id', coopId);
 
   if (updateErr) {
+    console.error('[PATCH /products/:id] Error:', updateErr.message);
     return res.status(400).json({
-      error: updateErr.code === '23505' ? 'यो SKU पहिले नै प्रयोग भइसकेको छ।' : updateErr.message,
+      error: updateErr.code === '23505' ? 'यो SKU पहिले नै प्रयोग भइसकेको छ।' : 'उत्पादन अद्यावधिक गर्न सकिएन।',
     });
   }
 
@@ -1105,6 +1454,95 @@ coopDashboardRouter.get('/orders', requireCooperativeAccess('manage_orders'), as
   res.json({ orders: enriched });
 });
 
+coopDashboardRouter.get('/orders/export.csv', requireCooperativeAccess('manage_orders'), async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const status = req.query.status ? String(req.query.status).trim() : '';
+
+  let query = sb
+    .from('orders')
+    .select(
+      'order_number, invoice_number, customer_name, customer_phone, customer_email, delivery_address, delivery_district, subtotal_npr, discount_npr, delivery_fee_npr, total_npr, status, payment_method, payment_status, created_at, order_items (product_name_en, product_name_ne, quantity, unit_price_npr), payments (reference_number)'
+    )
+    .eq('cooperative_id', req.cooperativeId!)
+    .order('created_at', { ascending: false })
+    .limit(2000);
+
+  if (status) {
+    query = query.eq('status', status);
+  }
+
+  const { data: orders, error } = await query;
+  if (error) {
+    console.error('[GET /orders/export.csv] Error:', error.message);
+    return res.status(500).json({ error: 'अर्डर CSV निर्यात गर्न असफल भयो।' });
+  }
+
+  const escapeCsv = (v: unknown) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
+  const headers = [
+    'Order Number',
+    'Invoice Number',
+    'Order Date (UTC)',
+    'Customer Name',
+    'Customer Phone',
+    'Customer Email',
+    'Delivery Address',
+    'District',
+    'Items',
+    'Subtotal NPR',
+    'Discount NPR',
+    'Delivery Fee NPR',
+    'Total NPR',
+    'Order Status',
+    'Payment Method',
+    'Payment Status',
+    'Payment Reference',
+  ];
+
+  const rows = (orders || []).map((o: Record<string, unknown>) => {
+    const items = (o.order_items as Array<Record<string, unknown>>) || [];
+    const itemsSummary = items
+      .map((it) => `${String(it.product_name_en || it.product_name_ne || '')} x${Number(it.quantity || 0)}`)
+      .join('; ');
+    const payments = (o.payments as Array<Record<string, unknown>>) || [];
+    const refNumber = payments[0]?.reference_number ?? '';
+
+    return [
+      o.order_number,
+      o.invoice_number,
+      o.created_at,
+      o.customer_name,
+      o.customer_phone,
+      o.customer_email || '',
+      o.delivery_address || 'Store Pickup',
+      o.delivery_district || '',
+      itemsSummary,
+      o.subtotal_npr,
+      o.discount_npr,
+      o.delivery_fee_npr,
+      o.total_npr,
+      o.status,
+      o.payment_method,
+      o.payment_status,
+      refNumber,
+    ]
+      .map(escapeCsv)
+      .join(',');
+  });
+
+  const suffix = status ? `-${status.replace(/[^a-z0-9_-]/gi, '')}` : '';
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="cooperative-orders${suffix}-${dateStamp}.csv"`);
+  res.send('\uFEFF' + [headers.join(','), ...rows].join('\n'));
+});
+
 coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage_orders'), async (req, res) => {
   const coopId = req.cooperativeId!;
   const { status, note, paymentStatus } = req.body || {};
@@ -1127,6 +1565,32 @@ coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage
       : null;
 
   const sb = requireSupabaseAdmin();
+  const { data: existingOrder } = await sb
+    .from('orders')
+    .select('id, status')
+    .eq('id', req.params.id)
+    .eq('cooperative_id', coopId)
+    .maybeSingle();
+
+  if (!existingOrder) {
+    return res.status(404).json({ error: 'अर्डर फेला परेन।' });
+  }
+
+  if (validStatus && validStatus !== existingOrder.status) {
+    const currentStatus = String(existingOrder.status);
+    if (['cancelled', 'refunded'].includes(currentStatus)) {
+      return res.status(400).json({ error: 'रद्द वा फिर्ता भइसकेको अर्डरको स्थिति पुनः परिवर्तन गर्न मिल्दैन।' });
+    }
+    if (currentStatus === 'returned' && validStatus !== 'refunded') {
+      return res.status(400).json({ error: 'फिर्ता भएको अर्डरलाई केवल फिर्ता भुक्तानी (refunded) मा मात्र बदल्न मिल्छ।' });
+    }
+    if (currentStatus === 'delivered' && validStatus === 'cancelled') {
+      return res.status(400).json({ error: 'डेलिभरी भइसकेको अर्डर रद्द गर्न मिल्दैन।' });
+    }
+  }
+
+  const statusChanged = Boolean(validStatus && validStatus !== existingOrder.status);
+
   const { data, error } = await sb.rpc('update_coop_order_status', {
     p_cooperative_id: coopId,
     p_order_id: req.params.id,
@@ -1137,12 +1601,28 @@ coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage
   });
 
   if (error) {
-    return res.status(error.message.includes('फेला परेन') ? 404 : 400).json({ error: error.message });
+    console.error('[PATCH /orders/:id/status] RPC error:', error.message);
+    const safeMsg = /[\u0900-\u097F]/.test(error.message || '')
+      ? error.message
+      : 'अर्डर स्थिति अद्यावधिक गर्न सकिएन।';
+    return res.status(error.message.includes('फेला परेन') ? 404 : 400).json({ error: safeMsg });
   }
 
   const info = (data || {}) as { order_number?: string; customer_phone?: string };
 
-  if (validStatus) {
+  const orderStatusSmsLabels: Record<string, string> = {
+    pending: 'Pending',
+    confirmed: 'Confirmed',
+    processing: 'Processing',
+    ready_for_dispatch: 'Ready for Dispatch',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+    returned: 'Returned',
+    refunded: 'Refunded',
+  };
+
+  if (statusChanged && validStatus) {
     const { data: orderRow } = await sb
       .from('orders')
       .select('buyer_user_id')
@@ -1157,22 +1637,25 @@ coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage
         title_ne: `अर्डर ${info.order_number || ''} स्थिति अद्यावधिक`,
         title_en: `Order ${info.order_number || ''} Status Update`,
         body_ne: `तपाईंको अर्डर स्थिति "${validStatus}" मा अद्यावधिक गरिएको छ।`,
-        body_en: `Your order status is now "${validStatus}".`,
+        body_en: `Your order status is now "${orderStatusSmsLabels[validStatus] || validStatus}".`,
         action_url: '/account',
       });
     }
   }
 
-  if (validStatus && info.customer_phone) {
-    await sendAkashSms({
+  let smsStatus: string | null = null;
+  if (statusChanged && validStatus && info.customer_phone) {
+    const statusLabel = orderStatusSmsLabels[validStatus] || validStatus;
+    const smsResult = await sendAkashSms({
       to: String(info.customer_phone),
-      text: `Sahakari Bazar: Order ${info.order_number} status is now ${validStatus}.`,
+      text: `National Common Marketplace: Order ${info.order_number} is now ${statusLabel}. Track at coopmarketnepal.vercel.app/track-order`,
       purpose: 'order_status_update',
       cooperativeId: coopId,
     });
+    smsStatus = smsResult.status;
   }
 
-  res.json({ ok: true });
+  res.json({ ok: true, smsStatus });
 });
 
 // 6. Customers (derived strictly from cooperative's own orders)
@@ -1254,7 +1737,13 @@ coopDashboardRouter.get('/reports/export.csv', requireCooperativeAccess('view_re
     'Created At',
   ];
 
-  const escapeCsv = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const escapeCsv = (v: unknown) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const rows = (orders || []).map((o: Record<string, unknown>) =>
     [
       o.order_number,
@@ -1293,28 +1782,48 @@ coopDashboardRouter.get('/promotions', requireCooperativeAccess(), async (req, r
 
 coopDashboardRouter.post('/promotions', requireCooperativeAccess('manage_settings'), async (req, res) => {
   const b = req.body || {};
-  if (!b.code || !b.titleNe || !b.discountValue) {
+  if (!b.code || !b.titleNe || b.discountValue === undefined) {
     return res.status(400).json({ error: 'कूपन कोड, शीर्षक र छुट मान आवश्यक छ।' });
   }
-  const sb = requireSupabaseAdmin();
-  const startsAt = b.startsAt ? new Date(b.startsAt).toISOString() : new Date().toISOString();
-  const endsAt = b.endsAt
-    ? new Date(b.endsAt).toISOString()
-    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
+  const discountType = b.discountType === 'flat' ? 'flat' : 'percentage';
+  const discountValue = Number(b.discountValue);
+  if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percentage' && discountValue > 100)) {
+    return res.status(400).json({
+      error: discountType === 'percentage' ? 'प्रतिशत छुट १ देखि १०० भित्र हुनुपर्छ।' : 'छुट रकम शून्यभन्दा बढी हुनुपर्छ।',
+    });
+  }
+
+  const minOrderNpr = Number(b.minOrderNpr || 0);
+  if (!Number.isFinite(minOrderNpr) || minOrderNpr < 0) {
+    return res.status(400).json({ error: 'न्यूनतम अर्डर रकम ० वा सोभन्दा बढी हुनुपर्छ।' });
+  }
+
+  const maxUses = b.maxUses !== undefined && b.maxUses !== null && b.maxUses !== '' ? Math.floor(Number(b.maxUses)) : null;
+  if (maxUses !== null && (!Number.isFinite(maxUses) || maxUses < 1)) {
+    return res.status(400).json({ error: 'अधिकतम प्रयोग संख्या कम्तीमा १ हुनुपर्छ।' });
+  }
+
+  const startsAtMs = b.startsAt ? new Date(b.startsAt).getTime() : Date.now();
+  const endsAtMs = b.endsAt ? new Date(b.endsAt).getTime() : Date.now() + 30 * 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) {
+    return res.status(400).json({ error: 'कूपन समाप्ति मिति सुरु मितिभन्दा पछि हुनुपर्छ।' });
+  }
+
+  const sb = requireSupabaseAdmin();
   const { data, error } = await sb
     .from('promotions')
     .insert({
       cooperative_id: req.cooperativeId!,
       code: String(b.code).trim().toUpperCase(),
-      title_ne: b.titleNe,
-      title_en: b.titleEn || b.titleNe,
-      discount_type: b.discountType === 'flat' ? 'flat' : 'percentage',
-      discount_value: Number(b.discountValue),
-      min_order_npr: Number(b.minOrderNpr || 0),
-      max_uses: b.maxUses ? Number(b.maxUses) : null,
-      starts_at: startsAt,
-      ends_at: endsAt,
+      title_ne: String(b.titleNe).trim(),
+      title_en: String(b.titleEn || b.titleNe).trim(),
+      discount_type: discountType,
+      discount_value: discountValue,
+      min_order_npr: minOrderNpr,
+      max_uses: maxUses,
+      starts_at: new Date(startsAtMs).toISOString(),
+      ends_at: new Date(endsAtMs).toISOString(),
     })
     .select('id')
     .single();
@@ -1330,7 +1839,10 @@ coopDashboardRouter.delete('/promotions/:id', requireCooperativeAccess('manage_s
     .delete()
     .eq('id', req.params.id)
     .eq('cooperative_id', req.cooperativeId!);
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[DELETE /promotions/:id] Error:', error.message);
+    return res.status(400).json({ error: 'कूपन हटाउन सकिएन।' });
+  }
   res.json({ ok: true });
 });
 
@@ -1351,6 +1863,17 @@ coopDashboardRouter.get('/delivery', requireCooperativeAccess(), async (req, res
 
 coopDashboardRouter.put('/delivery', requireCooperativeAccess('manage_settings'), async (req, res) => {
   const b = req.body || {};
+  const defaultFee = Number(b.default_fee_npr ?? 100);
+  const freeThreshold = Number(b.free_delivery_threshold_npr ?? 2500);
+  const minOrder = Number(b.minimum_order_npr ?? 0);
+  if (
+    !Number.isFinite(defaultFee) || defaultFee < 0 ||
+    !Number.isFinite(freeThreshold) || freeThreshold < 0 ||
+    !Number.isFinite(minOrder) || minOrder < 0
+  ) {
+    return res.status(400).json({ error: 'डेलिभरी शुल्क र न्यूनतम अर्डर रकम ० वा सोभन्दा बढी हुनुपर्छ।' });
+  }
+
   const areas = Array.isArray(b.delivery_areas)
     ? b.delivery_areas
     : String(b.delivery_areas_text || '')
@@ -1363,9 +1886,9 @@ coopDashboardRouter.put('/delivery', requireCooperativeAccess('manage_settings')
     .from('delivery_configs')
     .update({
       delivery_areas_json: areas,
-      default_fee_npr: Number(b.default_fee_npr ?? 100),
-      free_delivery_threshold_npr: Number(b.free_delivery_threshold_npr ?? 2500),
-      minimum_order_npr: Number(b.minimum_order_npr ?? 0),
+      default_fee_npr: defaultFee,
+      free_delivery_threshold_npr: freeThreshold,
+      minimum_order_npr: minOrder,
       pickup_enabled: Boolean(b.pickup_enabled),
       pickup_address_ne: b.pickup_address_ne || '',
       pickup_address_en: b.pickup_address_en || '',
@@ -1374,7 +1897,10 @@ coopDashboardRouter.put('/delivery', requireCooperativeAccess('manage_settings')
     })
     .eq('cooperative_id', req.cooperativeId!);
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[PUT /delivery] Error:', error.message);
+    return res.status(400).json({ error: 'डेलिभरी सेटिङ अद्यावधिक गर्न सकिएन।' });
+  }
   res.json({ ok: true });
 });
 
@@ -1419,15 +1945,32 @@ coopDashboardRouter.post('/staff', requireCooperativeAccess('manage_staff'), asy
   }
 
   const { fullName, email, phone, password, staffRole, permissions } = req.body || {};
-  if (!fullName || !password || (!email && !phone)) {
-    return res.status(400).json({ error: 'कर्मचारीको नाम, इमेल/फोन र पासवर्ड आवश्यक छ।' });
+  if (!fullName || !password || String(password).length < 6 || (!email && !phone)) {
+    return res.status(400).json({ error: 'कर्मचारीको नाम, इमेल/फोन र कम्तीमा ६ अक्षरको पासवर्ड आवश्यक छ।' });
+  }
+
+  const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(400).json({ error: 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।' });
+  }
+  const normalizedPhone = phone ? normalizeNepalPhone(String(phone)) : null;
+  if (phone && !isValidNepalMobile(normalizedPhone || '')) {
+    return res.status(400).json({ error: 'मान्य नेपाली मोबाइल नम्बर प्रविष्ट गर्नुहोस्।' });
+  }
+
+  const allowedStaffRoles = ['manager', 'catalog_manager', 'order_manager', 'viewer'];
+  const cleanStaffRole = allowedStaffRoles.includes(String(staffRole || '')) ? String(staffRole) : 'manager';
+  const safePermissions: Record<string, boolean> = {};
+  const rawPerms = permissions && typeof permissions === 'object' ? (permissions as Record<string, unknown>) : {};
+  for (const k of STAFF_PERMISSION_KEYS) {
+    safePermissions[k] = Boolean(rawPerms[k]);
   }
 
   let userId: string | null = null;
   try {
     const created = await createSupabaseAuthUser({
-      email: email ? String(email).trim().toLowerCase() : null,
-      phone: phone ? normalizeNepalPhone(String(phone)) : null,
+      email: cleanEmail,
+      phone: normalizedPhone,
       password: String(password),
       fullName: String(fullName).trim(),
       fullNameNe: String(fullName).trim(),
@@ -1440,8 +1983,8 @@ coopDashboardRouter.post('/staff', requireCooperativeAccess('manage_staff'), asy
       .insert({
         cooperative_id: coopId,
         user_id: userId,
-        staff_role: staffRole || 'manager',
-        permissions_json: permissions || {},
+        staff_role: cleanStaffRole,
+        permissions_json: safePermissions,
         invited_by: req.authUser!.id,
       })
       .select('id')
@@ -1449,7 +1992,8 @@ coopDashboardRouter.post('/staff', requireCooperativeAccess('manage_staff'), asy
 
     if (staffErr || !staffRow) {
       await sb.auth.admin.deleteUser(userId);
-      return res.status(400).json({ error: staffErr?.message || 'कर्मचारी थप्न सकिएन।' });
+      console.error('[POST /staff] Error:', staffErr?.message);
+      return res.status(400).json({ error: 'कर्मचारी थप्न सकिएन।' });
     }
     res.status(201).json({ id: staffRow.id });
   } catch (err) {
@@ -1498,6 +2042,10 @@ coopDashboardRouter.get('/billing', requireCooperativeAccess(), async (req, res)
 
 coopDashboardRouter.post('/billing/submit-payment', requireCooperativeAccess(), async (req, res) => {
   const { planId, billingCycle, paymentMethod, referenceNumber, notes } = req.body || {};
+  const cleanRef = referenceNumber ? String(referenceNumber).trim() : '';
+  if (cleanRef.length < 4) {
+    return res.status(400).json({ error: 'मान्य भुक्तानी भौचर वा ट्रान्जेक्सन रिफरेन्स नम्बर (कम्तीमा ४ अक्षर) प्रविष्ट गर्नुहोस्।' });
+  }
   const sb = requireSupabaseAdmin();
   const { data: plan } = await sb
     .from('subscription_plans')
@@ -1516,14 +2064,17 @@ coopDashboardRouter.post('/billing/submit-payment', requireCooperativeAccess(), 
       amount_npr: amount,
       billing_cycle: billingCycle === 'annual' ? 'annual' : 'monthly',
       payment_method: paymentMethod || 'bank_transfer',
-      reference_number: referenceNumber || null,
+      reference_number: cleanRef,
       status: 'pending',
       notes: notes || null,
     })
     .select('id')
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error('[POST /billing/submit-payment] Error:', error.message);
+    return res.status(400).json({ error: 'भुक्तानी विवरण पेश गर्न सकिएन।' });
+  }
 
   await notifySuperAdmins({
     type: 'subscription_payment_submitted',
@@ -1574,6 +2125,133 @@ coopDashboardRouter.get('/documents', requireCooperativeAccess(), async (req, re
   );
   res.json({ documents });
 });
+
+coopDashboardRouter.post(
+  '/documents',
+  rateLimit('coop_doc_upload', 20, 15 * 60 * 1000),
+  requireCooperativeAccess('manage_settings'),
+  async (req, res) => {
+    const coopId = req.cooperativeId!;
+    const sb = requireSupabaseAdmin();
+    const { documentType, fileName, fileBase64 } = req.body || {};
+
+    const allowedTypes = ['registration_certificate', 'pan_vat_certificate', 'authorized_id', 'tax_clearance', 'other'];
+    const docType = allowedTypes.includes(String(documentType)) ? String(documentType) : 'registration_certificate';
+
+    if (!fileBase64 || !String(fileBase64).startsWith('data:')) {
+      return res.status(400).json({ error: 'कृपया मान्य PNG, JPG, WebP वा PDF कागजात अपलोड गर्नुहोस्।' });
+    }
+
+    try {
+      const uploaded = await uploadBase64ToSupabaseStorage({
+        dataUrl: String(fileBase64),
+        bucket: 'cooperative-documents',
+        folder: coopId,
+        allowPdf: true,
+      });
+
+      const cleanFileName = String(fileName || `${docType}`).trim().slice(0, 140) || docType;
+      const { data: inserted, error } = await sb
+        .from('cooperative_documents')
+        .insert({
+          cooperative_id: coopId,
+          document_type: docType,
+          file_name: cleanFileName,
+          file_url: uploaded.url,
+          file_size_bytes: uploaded.size,
+          verified_status: 'pending',
+        })
+        .select('*')
+        .single();
+
+      if (error || !inserted) {
+        return res.status(400).json({ error: error?.message || 'कागजात सुरक्षित गर्न सकिएन।' });
+      }
+
+      const signedUrl = await resolveDocumentAccessUrl(String(inserted.file_url || ''));
+      await writeAuditLog({
+        actorUserId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        cooperativeId: coopId,
+        action: 'document_uploaded',
+        entityType: 'cooperative_document',
+        entityId: inserted.id,
+        metadata: { documentType: docType, fileName: cleanFileName },
+        ipAddress: req.ip,
+      });
+
+      res.status(201).json({
+        document: {
+          ...inserted,
+          file_url: signedUrl,
+        },
+      });
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'कागजात अपलोड असफल।' });
+    }
+  }
+);
+
+coopDashboardRouter.delete('/documents/:id', requireCooperativeAccess('manage_settings'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const { data: doc } = await sb
+    .from('cooperative_documents')
+    .select('id, verified_status')
+    .eq('id', req.params.id)
+    .eq('cooperative_id', coopId)
+    .maybeSingle();
+
+  if (!doc) {
+    return res.status(404).json({ error: 'कागजात फेला परेन।' });
+  }
+  if (doc.verified_status === 'verified') {
+    return res.status(403).json({ error: 'प्रमाणित भइसकेको कागजात हटाउन मिल्दैन।' });
+  }
+
+  const { error } = await sb
+    .from('cooperative_documents')
+    .delete()
+    .eq('id', req.params.id)
+    .eq('cooperative_id', coopId);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ ok: true });
+});
+
+coopDashboardRouter.post(
+  '/documents/ocr',
+  rateLimit('coop_dash_ocr', 12, 10 * 60 * 1000),
+  requireCooperativeAccess('manage_settings'),
+  async (req, res) => {
+    const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+    const imageDataUrl = String(req.body?.imageDataUrl || '');
+    if (!imageDataUrl.startsWith('data:image/')) {
+      return res.status(400).json({
+        error:
+          language === 'ne'
+            ? 'फोटो (PNG/JPG/WebP) मात्र AI बाट स्क्यान गर्न मिल्छ।'
+            : 'Only image files (PNG/JPG/WebP) can be scanned via AI OCR.',
+      });
+    }
+    if (!isGeminiConfigured()) {
+      return res.status(503).json({
+        error:
+          language === 'ne'
+            ? 'AI स्क्यान सेवा हाल कन्फिगर गरिएको छैन। कृपया विवरण म्यानुअल रूपमा भर्नुहोस्।'
+            : 'AI OCR is currently unconfigured.',
+      });
+    }
+    try {
+      const extracted = await extractCooperativeDocumentOcrWithGemini({ imageDataUrl, language });
+      res.json({ extracted });
+    } catch (err) {
+      if (err instanceof GeminiAssistantError) {
+        return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      }
+      return res.status(502).json({ error: 'कागजात स्क्यान असफल भयो।' });
+    }
+  }
+);
 
 coopDashboardRouter.get('/support', requireCooperativeAccess(), async (req, res) => {
   const sb = requireSupabaseAdmin();
@@ -1666,3 +2344,982 @@ coopDashboardRouter.post('/support/:id/reply', requireCooperativeAccess(), async
 
   res.status(201).json({ ok: true });
 });
+
+// 11. Multimodal Product Photo Vision, Inline Bulk Quick-Update, AI Insights & Copilot
+coopDashboardRouter.post(
+  '/products/ai-vision',
+  rateLimit('coop_ai_vision', 15, 60 * 60 * 1000),
+  requireCooperativeAccess('manage_products'),
+  async (req, res) => {
+    const coopId = req.cooperativeId!;
+    const b = req.body || {};
+    const imageDataUrl = typeof b.imageDataUrl === 'string' ? b.imageDataUrl.trim() : '';
+    const language: 'ne' | 'en' = b.language === 'en' ? 'en' : 'ne';
+    const hint = typeof b.hint === 'string' ? b.hint.trim().slice(0, 500) : '';
+
+    if (!imageDataUrl) {
+      return res.status(400).json({
+        error: language === 'ne' ? 'कृपया उत्पादनको फोटो अपलोड गर्नुहोस्।' : 'Please provide a product image.',
+      });
+    }
+
+    if (!isGeminiConfigured()) {
+      return res.status(503).json({
+        error:
+          language === 'ne'
+            ? 'AI सेवा हाल कन्फिगर गरिएको छैन। कृपया म्यानुअल रूपमा विवरण भर्नुहोस्।'
+            : 'AI service is currently unconfigured.',
+        code: 'AI_UNCONFIGURED',
+      });
+    }
+
+    const sb = requireSupabaseAdmin();
+    const [coopRes, catsRes] = await Promise.all([
+      sb.from('cooperatives').select('name_ne, name_en, district').eq('id', coopId).single(),
+      sb
+        .from('global_categories')
+        .select('id, slug, name_ne, name_en')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+    ]);
+
+    const globalCategories = (catsRes.data || []) as Array<{
+      id: string;
+      slug: string;
+      name_ne: string;
+      name_en: string;
+    }>;
+
+    try {
+      const coopData = (coopRes.data || {}) as Record<string, unknown>;
+      const result = await extractProductFromImageWithGemini({
+        imageDataUrl,
+        language,
+        cooperativeName: String(coopData.name_ne || coopData.name_en || ''),
+        cooperativeDistrict: String(coopData.district || ''),
+        hint: hint || undefined,
+        globalCategories,
+      });
+
+      const matchedCat = globalCategories.find((c) => c.slug === result.data.suggested_category_slug);
+
+      await writeAuditLog({
+        actorUserId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        cooperativeId: coopId,
+        action: 'ai_product_vision_scanned',
+        entityType: 'cooperative',
+        entityId: coopId,
+        metadata: { model: result.model, language },
+        ipAddress: req.ip,
+      });
+
+      return res.json({
+        generated: result.data,
+        suggestedCategoryId: matchedCat?.id ?? '',
+        model: result.model,
+      });
+    } catch (err) {
+      if (err instanceof GeminiAssistantError) {
+        return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      }
+      return res.status(502).json({
+        error: language === 'ne' ? 'फोटोबाट AI विवरण निकाल्न सकिएन।' : 'Failed to extract listing details from photo.',
+      });
+    }
+  }
+);
+
+coopDashboardRouter.patch('/products/bulk-quick-update', requireCooperativeAccess(), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const updates = Array.isArray(req.body?.updates) ? req.body.updates.slice(0, 60) : [];
+  if (updates.length === 0) {
+    return res.status(400).json({ error: 'अद्यावधिक गर्न कम्तीमा एउटा उत्पादन चयन गर्नुहोस्।' });
+  }
+
+  const perms = req.authUser!.permissions || {};
+  const wantsProductEdit = updates.some(
+    (u: Record<string, unknown>) =>
+      u.priceNpr !== undefined || u.discountPriceNpr !== undefined || u.status !== undefined
+  );
+  const wantsStockEdit = updates.some(
+    (u: Record<string, unknown>) => u.stockDelta !== undefined && Math.floor(Number(u.stockDelta)) !== 0
+  );
+
+  if (wantsProductEdit && !perms.manage_products) {
+    return res.status(403).json({ error: 'तपाईंसँग उत्पादन मूल्य वा स्थिति परिवर्तन गर्ने अनुमति छैन।' });
+  }
+  if (wantsStockEdit && !perms.manage_inventory) {
+    return res.status(403).json({ error: 'तपाईंसँग स्टक समायोजन गर्ने अनुमति छैन।' });
+  }
+
+  const sb = requireSupabaseAdmin();
+  const { coop, sub } = await getCoopAndSub(coopId);
+  const wantsPublish = updates.some((u: Record<string, unknown>) => u.status === 'published');
+  if (wantsPublish) {
+    if (coop.status !== 'approved') {
+      return res.status(403).json({ error: 'सहकारी स्वीकृत नभई उत्पादन प्रकाशित गर्न मिल्दैन।' });
+    }
+    if (!isSubActive(sub)) {
+      return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+    }
+  }
+
+  const ids = updates.map((u: Record<string, unknown>) => String(u.id || '')).filter(Boolean);
+  const { data: existingRows } = await sb
+    .from('products')
+    .select('id, price_npr, discount_price_npr, status')
+    .eq('cooperative_id', coopId)
+    .in('id', ids)
+    .is('deleted_at', null);
+
+  const byId = new Map<string, Record<string, unknown>>(
+    (existingRows || []).map((r: Record<string, unknown>) => [String(r.id), r])
+  );
+
+  let updatedCount = 0;
+  let stockAdjustedCount = 0;
+
+  for (const raw of updates as Array<Record<string, unknown>>) {
+    const prodId = String(raw.id || '').trim();
+    const existing = byId.get(prodId);
+    if (!existing) continue;
+
+    const patch: Record<string, unknown> = {};
+    const nextPrice =
+      raw.priceNpr !== undefined ? Number(raw.priceNpr) : Number(existing.price_npr);
+    if (raw.priceNpr !== undefined) {
+      if (!Number.isFinite(nextPrice) || nextPrice <= 0 || nextPrice > 10_000_000) {
+        return res.status(400).json({ error: 'मान्य मूल्य (रु. १ देखि १,००,००,००० सम्म) प्रविष्ट गर्नुहोस्।' });
+      }
+      patch.price_npr = Number(nextPrice.toFixed(2));
+    }
+
+    if (raw.discountPriceNpr !== undefined) {
+      const dp =
+        raw.discountPriceNpr === null || raw.discountPriceNpr === ''
+          ? null
+          : Number(raw.discountPriceNpr);
+      if (dp !== null && (!Number.isFinite(dp) || dp <= 0 || dp >= nextPrice)) {
+        return res.status(400).json({ error: 'छुट मूल्य वास्तविक मूल्यभन्दा कम र शून्यभन्दा बढी हुनुपर्छ।' });
+      }
+      patch.discount_price_npr = dp === null ? null : Number(dp.toFixed(2));
+    } else if (
+      raw.priceNpr !== undefined &&
+      existing.discount_price_npr !== null &&
+      Number(existing.discount_price_npr) >= nextPrice
+    ) {
+      patch.discount_price_npr = null;
+    }
+
+    if (
+      raw.status !== undefined &&
+      ['published', 'draft', 'archived'].includes(String(raw.status))
+    ) {
+      patch.status = String(raw.status);
+    }
+
+    if (Object.keys(patch).length > 0) {
+      const { error: updErr } = await sb
+        .from('products')
+        .update(patch)
+        .eq('id', prodId)
+        .eq('cooperative_id', coopId);
+      if (!updErr) updatedCount += 1;
+    }
+
+    if (raw.stockDelta !== undefined) {
+      const delta = Math.floor(Number(raw.stockDelta));
+      if (Number.isFinite(delta) && delta !== 0 && Math.abs(delta) <= 100_000) {
+        const { error: stockErr } = await sb.rpc('adjust_product_stock', {
+          p_cooperative_id: coopId,
+          p_product_id: prodId,
+          p_delta: delta,
+          p_movement_type: 'adjustment',
+          p_note: 'द्रुत तालिका सम्पादन (Quick Edit)',
+          p_actor_user_id: req.authUser!.id,
+        });
+        if (!stockErr) stockAdjustedCount += 1;
+      }
+    }
+  }
+
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    actorRole: req.authUser!.role,
+    cooperativeId: coopId,
+    action: 'products_bulk_quick_updated',
+    entityType: 'product',
+    metadata: { updatedCount, stockAdjustedCount },
+    ipAddress: req.ip,
+  });
+
+  res.json({ ok: true, updatedCount, stockAdjustedCount });
+});
+
+coopDashboardRouter.post(
+  '/overview/ai-insights',
+  rateLimit('coop_ai_insights', 15, 60 * 60 * 1000),
+  requireCooperativeAccess(),
+  async (req, res) => {
+    const coopId = req.cooperativeId!;
+    const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+
+    if (!isGeminiConfigured()) {
+      return res.status(503).json({
+        error:
+          language === 'ne'
+            ? 'AI सेवा हाल कन्फिगर गरिएको छैन।'
+            : 'AI service is currently unconfigured.',
+        code: 'AI_UNCONFIGURED',
+      });
+    }
+
+    const sb = requireSupabaseAdmin();
+    const { coop } = await getCoopAndSub(coopId);
+    const [ordersRes, productsRes, promosRes] = await Promise.all([
+      sb
+        .from('orders')
+        .select('total_npr, status, created_at')
+        .eq('cooperative_id', coopId)
+        .order('created_at', { ascending: false })
+        .limit(400),
+      sb
+        .from('products')
+        .select('name_ne, name_en, sku, price_npr, discount_price_npr, stock_quantity, low_stock_threshold, status')
+        .eq('cooperative_id', coopId)
+        .is('deleted_at', null)
+        .limit(120),
+      sb
+        .from('promotions')
+        .select('code, discount_type, discount_value, is_active, ends_at')
+        .eq('cooperative_id', coopId),
+    ]);
+
+    const allOrders = (ordersRes.data || []) as Array<Record<string, unknown>>;
+    const allProducts = (productsRes.data || []) as Array<Record<string, unknown>>;
+    const todayStr = toNepalDateStr(Date.now());
+    const start14dStr = toNepalDateStr(Date.now() - 13 * 24 * 60 * 60 * 1000);
+
+    let todayRevenue = 0;
+    let todayOrders = 0;
+    let last14dRevenue = 0;
+    let last14dOrders = 0;
+    let pendingOrders = 0;
+
+    for (const o of allOrders) {
+      const st = String(o.status || '');
+      const validRev = !['cancelled', 'refunded'].includes(st);
+      const rev = validRev ? Number(o.total_npr || 0) : 0;
+      const dt = toNepalDateStr(String(o.created_at));
+      if (dt === todayStr) {
+        todayOrders += 1;
+        todayRevenue += rev;
+      }
+      if (dt >= start14dStr) {
+        last14dOrders += 1;
+        last14dRevenue += rev;
+      }
+      if (['pending', 'confirmed', 'processing'].includes(st)) {
+        pendingOrders += 1;
+      }
+    }
+
+    const lowStockItems = allProducts
+      .filter((p) => Number(p.stock_quantity) <= Number(p.low_stock_threshold))
+      .slice(0, 12)
+      .map((p) => ({
+        name_ne: p.name_ne,
+        sku: p.sku,
+        stock: p.stock_quantity,
+        threshold: p.low_stock_threshold,
+      }));
+
+    try {
+      const { insights, model } = await generateCoopBusinessInsightsWithGemini({
+        language,
+        metricsSnapshot: {
+          cooperativeName: coop?.name_ne || coop?.name_en || '',
+          todayDateNepal: todayStr,
+          todayOrders,
+          todayRevenueNpr: Number(todayRevenue.toFixed(2)),
+          last14dOrders,
+          last14dRevenueNpr: Number(last14dRevenue.toFixed(2)),
+          pendingOrdersCount: pendingOrders,
+          totalProducts: allProducts.length,
+          publishedProducts: allProducts.filter((p) => p.status === 'published').length,
+          discountedProducts: allProducts.filter((p) => p.discount_price_npr !== null).length,
+          lowStockItems,
+          activePromotions: (promosRes.data || []).filter((pr: Record<string, unknown>) => pr.is_active).length,
+        },
+      });
+      return res.json({ insights, model });
+    } catch (err) {
+      if (err instanceof GeminiAssistantError) {
+        return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      }
+      return res.status(502).json({
+        error: language === 'ne' ? 'AI विश्लेषण तयार गर्न सकिएन।' : 'Failed to generate store insights.',
+      });
+    }
+  }
+);
+
+const COPILOT_ACTION_PERMISSIONS: Record<CopilotActionType, (typeof STAFF_PERMISSION_KEYS)[number]> = {
+  update_product_price: 'manage_products',
+  bulk_discount: 'manage_products',
+  clear_bulk_discount: 'manage_products',
+  set_low_stock_threshold: 'manage_products',
+  update_product_status: 'manage_products',
+  adjust_stock: 'manage_inventory',
+  update_order_status: 'manage_orders',
+  verify_order_payment: 'manage_orders',
+  create_promotion: 'manage_settings',
+  update_delivery_config: 'manage_settings',
+  update_store_notice: 'manage_store',
+};
+
+coopDashboardRouter.post(
+  '/copilot/plan',
+  rateLimit('coop_copilot', 30, 10 * 60 * 1000),
+  requireCooperativeAccess(),
+  async (req, res) => {
+    const coopId = req.cooperativeId!;
+    const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+    const message = String(req.body?.message || '').trim();
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+
+    if (message.length < 2 || message.length > 1000) {
+      return res.status(400).json({
+        error: language === 'ne' ? 'कृपया कम्तीमा २ अक्षरको सन्देश लेख्नुहोस्।' : 'Please enter a valid message.',
+      });
+    }
+
+    if (!isGeminiConfigured()) {
+      return res.status(503).json({
+        error:
+          language === 'ne'
+            ? 'AI कोपाइलट हाल कन्फिगर गरिएको छैन। कृपया म्यानुअल ट्याब प्रयोग गर्नुहोस्।'
+            : 'AI Copilot is currently unconfigured.',
+        code: 'AI_UNCONFIGURED',
+      });
+    }
+
+    const sb = requireSupabaseAdmin();
+    const [coopSub, productsRes, catsRes, ordersRes, promosRes, deliveryRes, storeRes] = await Promise.all([
+      getCoopAndSub(coopId),
+      sb
+        .from('products')
+        .select('id, name_ne, name_en, sku, price_npr, discount_price_npr, stock_quantity, low_stock_threshold, status, availability_status, coop_category_id')
+        .eq('cooperative_id', coopId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false })
+        .limit(120),
+      sb
+        .from('cooperative_categories')
+        .select('id, name_ne, name_en')
+        .eq('cooperative_id', coopId)
+        .limit(30),
+      sb
+        .from('orders')
+        .select('id, order_number, customer_name, customer_phone, total_npr, status, payment_status, payment_method, created_at')
+        .eq('cooperative_id', coopId)
+        .order('created_at', { ascending: false })
+        .limit(35),
+      sb
+        .from('promotions')
+        .select('id, code, title_ne, discount_type, discount_value, min_order_npr, is_active, ends_at')
+        .eq('cooperative_id', coopId)
+        .limit(25),
+      sb
+        .from('delivery_configs')
+        .select('default_fee_npr, free_delivery_threshold_npr, minimum_order_npr, delivery_instructions_ne')
+        .eq('cooperative_id', coopId)
+        .maybeSingle(),
+      sb
+        .from('stores')
+        .select('store_name_ne, store_name_en, notice_ne, notice_en, is_published')
+        .eq('cooperative_id', coopId)
+        .maybeSingle(),
+    ]);
+
+    const products = (productsRes.data || []) as Array<Record<string, unknown>>;
+    const categories = (catsRes.data || []) as Array<Record<string, unknown>>;
+    const orders = (ordersRes.data || []) as Array<Record<string, unknown>>;
+    const promos = (promosRes.data || []) as Array<Record<string, unknown>>;
+    const delivery = (deliveryRes.data || {}) as Record<string, unknown>;
+    const store = (storeRes.data || {}) as Record<string, unknown>;
+
+    const todayStr = toNepalDateStr(Date.now());
+    const start14dStr = toNepalDateStr(Date.now() - 13 * 24 * 60 * 60 * 1000);
+    let todayRevenue = 0;
+    let todayOrders = 0;
+    let last14dRevenue = 0;
+    let last14dOrders = 0;
+    let pendingOrders = 0;
+
+    for (const o of orders) {
+      const st = String(o.status || '');
+      const validRev = !['cancelled', 'refunded'].includes(st);
+      const rev = validRev ? Number(o.total_npr || 0) : 0;
+      const dt = toNepalDateStr(String(o.created_at));
+      if (dt === todayStr) {
+        todayOrders += 1;
+        todayRevenue += rev;
+      }
+      if (dt >= start14dStr) {
+        last14dOrders += 1;
+        last14dRevenue += rev;
+      }
+      if (['pending', 'confirmed', 'processing'].includes(st)) {
+        pendingOrders += 1;
+      }
+    }
+
+    const productById = new Map(products.map((p) => [String(p.id), p]));
+    const categoryById = new Map(categories.map((c) => [String(c.id), c]));
+    const orderById = new Map(orders.map((o) => [String(o.id), o]));
+    const perms = req.authUser!.permissions || {};
+
+    const history = rawHistory
+      .map((h: Record<string, unknown>) => ({
+        role: h.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+        text: String(h.text || '').trim().slice(0, 600),
+      }))
+      .filter((h: { text: string }) => Boolean(h.text));
+
+    try {
+      const planned = await planCoopCopilotWithGemini({
+        message,
+        history,
+        language,
+        coopSnapshot: {
+          cooperativeName: coopSub.coop?.name_ne || coopSub.coop?.name_en || '',
+          cooperativeStatus: coopSub.coop?.status || 'pending',
+          todayDateNepal: todayStr,
+          metrics: {
+            todayOrders,
+            todayRevenueNpr: Number(todayRevenue.toFixed(2)),
+            last14dOrders,
+            last14dRevenueNpr: Number(last14dRevenue.toFixed(2)),
+            pendingOrders,
+          },
+          userPermissions: perms,
+          categories,
+          products,
+          recentOrders: orders,
+          promotions: promos,
+          deliveryConfig: delivery,
+          store: {
+            store_name_ne: store.store_name_ne || '',
+            notice_ne: store.notice_ne || '',
+            notice_en: store.notice_en || '',
+            is_published: Boolean(store.is_published),
+          },
+        },
+      });
+
+      const validActions = planned.proposedActions
+        .map((act: CopilotPlannedActionRaw, index: number) => {
+          const actionType = act.actionType;
+          if (!Object.prototype.hasOwnProperty.call(COPILOT_ACTION_PERMISSIONS, actionType)) {
+            return null;
+          }
+          const permissionNeeded = COPILOT_ACTION_PERMISSIONS[actionType];
+          const permitted = Boolean(perms[permissionNeeded]);
+          let beforeValue = '';
+          let afterValue = '';
+          let targetCount: number | undefined;
+
+          if (actionType === 'update_product_price' || actionType === 'set_low_stock_threshold' || actionType === 'update_product_status' || actionType === 'adjust_stock') {
+            const p = act.productId ? productById.get(String(act.productId)) : null;
+            if (!p) return null;
+            if (actionType === 'update_product_price') {
+              const oldPrice = Number(p.price_npr || 0);
+              const oldDisc = p.discount_price_npr !== null && p.discount_price_npr !== undefined ? ` (छुट रु. ${p.discount_price_npr})` : '';
+              beforeValue = `${p.name_ne}: रु. ${oldPrice}${oldDisc}`;
+              const nextP = act.newPriceNpr !== undefined && Number(act.newPriceNpr) > 0 ? Number(act.newPriceNpr) : oldPrice;
+              const nextD =
+                act.newDiscountPriceNpr === null
+                  ? 'छुट हटाइएको'
+                  : act.newDiscountPriceNpr !== undefined && Number(act.newDiscountPriceNpr) > 0
+                  ? `छुट रु. ${act.newDiscountPriceNpr}`
+                  : '';
+              afterValue = `रु. ${nextP}${nextD ? ` (${nextD})` : ''}`;
+            } else if (actionType === 'adjust_stock') {
+              const curr = Number(p.stock_quantity || 0);
+              const delta = Math.floor(Number(act.stockDelta || 0));
+              if (!delta || curr + delta < 0) return null;
+              beforeValue = `${p.name_ne}: ${curr}`;
+              afterValue = `${curr + delta} (${delta > 0 ? `+${delta}` : delta})`;
+            } else if (actionType === 'set_low_stock_threshold') {
+              beforeValue = `${p.name_ne}: सीमा ${p.low_stock_threshold}`;
+              afterValue = `सीमा ${Math.max(0, Math.floor(Number(act.lowStockThreshold ?? 5)))}`;
+            } else if (actionType === 'update_product_status') {
+              beforeValue = `${p.name_ne}: ${p.status} / ${p.availability_status}`;
+              afterValue = `${act.productStatus || p.status} / ${act.availabilityStatus || p.availability_status}`;
+            }
+          } else if (actionType === 'bulk_discount' || actionType === 'clear_bulk_discount') {
+            const catId = act.categoryId ? String(act.categoryId) : '';
+            if (catId && !categoryById.has(catId)) return null;
+            const affected = products.filter(
+              (p) => p.status !== 'archived' && (!catId || String(p.coop_category_id || '') === catId)
+            );
+            if (affected.length === 0) return null;
+            targetCount = affected.length;
+            const catLabel = catId ? String(categoryById.get(catId)?.name_ne || '') : 'सबै सक्रिय उत्पादन';
+            if (actionType === 'bulk_discount') {
+              const pct = Number(act.discountPercent || 0);
+              if (!Number.isFinite(pct) || pct <= 0 || pct > 80) return null;
+              beforeValue = `${catLabel} (${affected.length} वटा)`;
+              afterValue = `${pct}% छुट लागू`;
+            } else {
+              beforeValue = `${catLabel} (${affected.length} वटा)`;
+              afterValue = `सबै छुट मूल्य हटाइने`;
+            }
+          } else if (actionType === 'update_order_status' || actionType === 'verify_order_payment') {
+            const ord = act.orderId ? orderById.get(String(act.orderId)) : null;
+            if (!ord) return null;
+            if (actionType === 'update_order_status') {
+              const nextSt = String(act.orderStatus || '').trim();
+              if (!nextSt || nextSt === String(ord.status)) return null;
+              beforeValue = `${ord.order_number}: ${ord.status}`;
+              afterValue = `${nextSt} (SMS पठाइने)`;
+            } else {
+              beforeValue = `${ord.order_number}: ${ord.payment_status}`;
+              afterValue = `verified`;
+            }
+          } else if (actionType === 'create_promotion') {
+            const code = String(act.promoCode || '').trim().toUpperCase();
+            const val = Number(act.promoDiscountValue || 0);
+            if (!code || val <= 0) return null;
+            beforeValue = `नयाँ कूपन`;
+            afterValue = `${code} (${act.promoDiscountType === 'flat' ? `रु. ${val}` : `${val}%`} छुट)`;
+          } else if (actionType === 'update_delivery_config') {
+            beforeValue = `शुल्क रु. ${delivery.default_fee_npr ?? 100}, निःशुल्क ≥ रु. ${delivery.free_delivery_threshold_npr ?? 2500}`;
+            const nextFee = act.defaultFeeNpr ?? delivery.default_fee_npr ?? 100;
+            const nextFree = act.freeDeliveryThresholdNpr ?? delivery.free_delivery_threshold_npr ?? 2500;
+            afterValue = `शुल्क रु. ${nextFee}, निःशुल्क ≥ रु. ${nextFree}`;
+          } else if (actionType === 'update_store_notice') {
+            beforeValue = String(store.notice_ne || '(सूचना खाली)');
+            afterValue = String(act.noticeNe || act.noticeEn || '');
+          }
+
+          return {
+            id: `act_${index}_${Date.now()}`,
+            ...act,
+            permissionNeeded,
+            permitted,
+            beforeValue,
+            afterValue,
+            targetCount,
+          };
+        })
+        .filter(Boolean);
+
+      return res.json({
+        reply: planned.reply,
+        proposedActions: validActions,
+        model: planned.model,
+      });
+    } catch (err) {
+      if (err instanceof GeminiAssistantError) {
+        return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      }
+      return res.status(502).json({
+        error: language === 'ne' ? 'AI कोपाइलट प्रतिक्रिया तयार गर्न सकिएन।' : 'Copilot failed to respond.',
+      });
+    }
+  }
+);
+
+coopDashboardRouter.post(
+  '/copilot/execute',
+  rateLimit('coop_copilot_exec', 30, 10 * 60 * 1000),
+  requireCooperativeAccess(),
+  async (req, res) => {
+    const coopId = req.cooperativeId!;
+    const actions = Array.isArray(req.body?.actions) ? req.body.actions.slice(0, 20) : [];
+    if (actions.length === 0) {
+      return res.status(400).json({ error: 'कार्यान्वयन गर्न कम्तीमा एउटा कार्य चयन गर्नुहोस्।' });
+    }
+
+    const perms = req.authUser!.permissions || {};
+    const sb = requireSupabaseAdmin();
+    const { coop, sub } = await getCoopAndSub(coopId);
+
+    const results: Array<{ id?: string; actionType: string; ok: boolean; message: string }> = [];
+    const affectedSet = new Set<string>();
+    let smsSentCount = 0;
+
+    const orderStatusSmsLabels: Record<string, string> = {
+      pending: 'Pending',
+      confirmed: 'Confirmed',
+      processing: 'Processing',
+      ready_for_dispatch: 'Ready for Dispatch',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+      returned: 'Returned',
+      refunded: 'Refunded',
+    };
+
+    for (const act of actions as Array<CopilotPlannedActionRaw & { id?: string }>) {
+      const actionType = act?.actionType;
+      if (!actionType || !Object.prototype.hasOwnProperty.call(COPILOT_ACTION_PERMISSIONS, actionType)) {
+        results.push({ id: act?.id, actionType: String(actionType || 'unknown'), ok: false, message: 'अमान्य कार्य प्रकार।' });
+        continue;
+      }
+
+      const requiredPerm = COPILOT_ACTION_PERMISSIONS[actionType];
+      if (!perms[requiredPerm]) {
+        results.push({
+          id: act.id,
+          actionType,
+          ok: false,
+          message: `अनुमति छैन (${requiredPerm})।`,
+        });
+        continue;
+      }
+
+      try {
+        if (actionType === 'update_product_price') {
+          const { data: prod } = await sb
+            .from('products')
+            .select('id, price_npr, discount_price_npr')
+            .eq('id', String(act.productId || ''))
+            .eq('cooperative_id', coopId)
+            .maybeSingle();
+          if (!prod) {
+            results.push({ id: act.id, actionType, ok: false, message: 'उत्पादन फेला परेन।' });
+            continue;
+          }
+          const nextPrice =
+            act.newPriceNpr !== undefined ? Number(act.newPriceNpr) : Number(prod.price_npr);
+          if (!Number.isFinite(nextPrice) || nextPrice <= 0 || nextPrice > 10_000_000) {
+            results.push({ id: act.id, actionType, ok: false, message: 'अमान्य मूल्य।' });
+            continue;
+          }
+          const patch: Record<string, unknown> = { price_npr: Number(nextPrice.toFixed(2)) };
+          if (act.newDiscountPriceNpr === null) {
+            patch.discount_price_npr = null;
+          } else if (act.newDiscountPriceNpr !== undefined) {
+            const dp = Number(act.newDiscountPriceNpr);
+            if (!Number.isFinite(dp) || dp <= 0 || dp >= nextPrice) {
+              results.push({ id: act.id, actionType, ok: false, message: 'छुट मूल्य वास्तविक मूल्यभन्दा कम हुनुपर्छ।' });
+              continue;
+            }
+            patch.discount_price_npr = Number(dp.toFixed(2));
+          } else if (prod.discount_price_npr !== null && Number(prod.discount_price_npr) >= nextPrice) {
+            patch.discount_price_npr = null;
+          }
+          const { error } = await sb.from('products').update(patch).eq('id', prod.id).eq('cooperative_id', coopId);
+          if (error) throw new Error(error.message);
+          affectedSet.add('products');
+          results.push({ id: act.id, actionType, ok: true, message: 'मूल्य अद्यावधिक गरियो।' });
+        } else if (actionType === 'bulk_discount' || actionType === 'clear_bulk_discount') {
+          let query = sb
+            .from('products')
+            .select('id, price_npr')
+            .eq('cooperative_id', coopId)
+            .is('deleted_at', null)
+            .neq('status', 'archived');
+          if (act.categoryId) {
+            query = query.eq('coop_category_id', String(act.categoryId));
+          }
+          const { data: targets } = await query;
+          const rows = (targets || []) as Array<{ id: string; price_npr: number }>;
+          if (rows.length === 0) {
+            results.push({ id: act.id, actionType, ok: false, message: 'लक्षित उत्पादन फेला परेनन्।' });
+            continue;
+          }
+          if (actionType === 'bulk_discount') {
+            const pct = Number(act.discountPercent || 0);
+            if (!Number.isFinite(pct) || pct <= 0 || pct > 80) {
+              results.push({ id: act.id, actionType, ok: false, message: 'छुट १% देखि ८०% भित्र हुनुपर्छ।' });
+              continue;
+            }
+            for (const row of rows) {
+              const newDisc = Math.max(1, Math.round(Number(row.price_npr) * (1 - pct / 100)));
+              if (newDisc < Number(row.price_npr)) {
+                await sb
+                  .from('products')
+                  .update({ discount_price_npr: newDisc })
+                  .eq('id', row.id)
+                  .eq('cooperative_id', coopId);
+              }
+            }
+            affectedSet.add('products');
+            results.push({ id: act.id, actionType, ok: true, message: `${rows.length} उत्पादनमा ${pct}% छुट लागू गरियो।` });
+          } else {
+            let upd = sb
+              .from('products')
+              .update({ discount_price_npr: null })
+              .eq('cooperative_id', coopId)
+              .is('deleted_at', null)
+              .neq('status', 'archived');
+            if (act.categoryId) upd = upd.eq('coop_category_id', String(act.categoryId));
+            await upd;
+            affectedSet.add('products');
+            results.push({ id: act.id, actionType, ok: true, message: `${rows.length} उत्पादनबाट छुट हटाइयो।` });
+          }
+        } else if (actionType === 'adjust_stock') {
+          const delta = Math.floor(Number(act.stockDelta || 0));
+          if (!delta || Math.abs(delta) > 100_000) {
+            results.push({ id: act.id, actionType, ok: false, message: 'अमान्य स्टक परिमाण।' });
+            continue;
+          }
+          const { error } = await sb.rpc('adjust_product_stock', {
+            p_cooperative_id: coopId,
+            p_product_id: String(act.productId || ''),
+            p_delta: delta,
+            p_movement_type: 'adjustment',
+            p_note: String(act.stockNote || 'AI Copilot stock adjustment').slice(0, 200),
+            p_actor_user_id: req.authUser!.id,
+          });
+          if (error) {
+            results.push({ id: act.id, actionType, ok: false, message: error.message || 'स्टक समायोजन असफल।' });
+            continue;
+          }
+          affectedSet.add('products');
+          affectedSet.add('inventory');
+          results.push({ id: act.id, actionType, ok: true, message: 'स्टक समायोजन गरियो।' });
+        } else if (actionType === 'set_low_stock_threshold') {
+          const thresh = Math.floor(Number(act.lowStockThreshold ?? 5));
+          if (!Number.isFinite(thresh) || thresh < 0 || thresh > 10_000) {
+            results.push({ id: act.id, actionType, ok: false, message: 'अमान्य सीमा।' });
+            continue;
+          }
+          const { error } = await sb
+            .from('products')
+            .update({ low_stock_threshold: thresh })
+            .eq('id', String(act.productId || ''))
+            .eq('cooperative_id', coopId);
+          if (error) throw new Error(error.message);
+          affectedSet.add('products');
+          affectedSet.add('overview');
+          results.push({ id: act.id, actionType, ok: true, message: 'कम स्टक सीमा अद्यावधिक गरियो।' });
+        } else if (actionType === 'update_product_status') {
+          const patch: Record<string, unknown> = {};
+          if (act.productStatus && ['published', 'draft', 'archived'].includes(act.productStatus)) {
+            if (act.productStatus === 'published' && (coop.status !== 'approved' || !isSubActive(sub))) {
+              results.push({ id: act.id, actionType, ok: false, message: 'प्रकाशनको लागि स्वीकृत सहकारी र सक्रिय योजना आवश्यक छ।' });
+              continue;
+            }
+            patch.status = act.productStatus;
+          }
+          if (act.availabilityStatus && ['in_stock', 'out_of_stock', 'preorder', 'discontinued'].includes(act.availabilityStatus)) {
+            patch.availability_status = act.availabilityStatus;
+          }
+          if (act.isFeatured !== undefined) {
+            patch.is_featured = Boolean(act.isFeatured);
+          }
+          if (Object.keys(patch).length === 0) {
+            results.push({ id: act.id, actionType, ok: false, message: 'कुनै परिवर्तन भेटिएन।' });
+            continue;
+          }
+          const { error } = await sb
+            .from('products')
+            .update(patch)
+            .eq('id', String(act.productId || ''))
+            .eq('cooperative_id', coopId);
+          if (error) throw new Error(error.message);
+          affectedSet.add('products');
+          results.push({ id: act.id, actionType, ok: true, message: 'उत्पादन स्थिति अद्यावधिक गरियो।' });
+        } else if (actionType === 'update_order_status' || actionType === 'verify_order_payment') {
+          const orderId = String(act.orderId || '');
+          const { data: existingOrder } = await sb
+            .from('orders')
+            .select('id, status, payment_status, buyer_user_id')
+            .eq('id', orderId)
+            .eq('cooperative_id', coopId)
+            .maybeSingle();
+          if (!existingOrder) {
+            results.push({ id: act.id, actionType, ok: false, message: 'अर्डर फेला परेन।' });
+            continue;
+          }
+
+          let nextStatus: string | null = null;
+          let nextPayStatus: string | null = null;
+
+          if (actionType === 'update_order_status') {
+            const allowedStatuses = [
+              'pending',
+              'confirmed',
+              'processing',
+              'ready_for_dispatch',
+              'shipped',
+              'delivered',
+              'cancelled',
+              'returned',
+              'refunded',
+            ];
+            const cand = String(act.orderStatus || '').trim();
+            if (!allowedStatuses.includes(cand)) {
+              results.push({ id: act.id, actionType, ok: false, message: 'अमान्य अर्डर स्थिति।' });
+              continue;
+            }
+            const curr = String(existingOrder.status);
+            if (cand !== curr) {
+              if (['cancelled', 'refunded'].includes(curr)) {
+                results.push({ id: act.id, actionType, ok: false, message: 'रद्द/फिर्ता अर्डर परिवर्तन गर्न मिल्दैन।' });
+                continue;
+              }
+              if (curr === 'returned' && cand !== 'refunded') {
+                results.push({ id: act.id, actionType, ok: false, message: 'फिर्ता अर्डर केवल refunded मा मात्र बदल्न मिल्छ।' });
+                continue;
+              }
+              if (curr === 'delivered' && cand === 'cancelled') {
+                results.push({ id: act.id, actionType, ok: false, message: 'डेलिभरी भइसकेको अर्डर रद्द गर्न मिल्दैन।' });
+                continue;
+              }
+              nextStatus = cand;
+            }
+          } else {
+            nextPayStatus = 'verified';
+          }
+
+          const { data: rpcData, error: rpcErr } = await sb.rpc('update_coop_order_status', {
+            p_cooperative_id: coopId,
+            p_order_id: orderId,
+            p_status: nextStatus,
+            p_payment_status: nextPayStatus,
+            p_note: act.orderNote ? String(act.orderNote).slice(0, 200) : 'Updated via AI Copilot',
+            p_actor_user_id: req.authUser!.id,
+          });
+          if (rpcErr) {
+            results.push({ id: act.id, actionType, ok: false, message: rpcErr.message || 'अर्डर अद्यावधिक असफल।' });
+            continue;
+          }
+
+          const info = (rpcData || {}) as { order_number?: string; customer_phone?: string };
+          if (nextStatus && nextStatus !== existingOrder.status) {
+            if (existingOrder.buyer_user_id) {
+              await sb.from('notifications').insert({
+                recipient_user_id: existingOrder.buyer_user_id,
+                type: 'order_status_update',
+                title_ne: `अर्डर ${info.order_number || ''} स्थिति अद्यावधिक`,
+                title_en: `Order ${info.order_number || ''} Status Update`,
+                body_ne: `तपाईंको अर्डर स्थिति "${nextStatus}" मा अद्यावधिक गरिएको छ।`,
+                body_en: `Your order status is now "${orderStatusSmsLabels[nextStatus] || nextStatus}".`,
+                action_url: '/account',
+              });
+            }
+            if (info.customer_phone) {
+              const smsRes = await sendAkashSms({
+                to: String(info.customer_phone),
+                text: `National Common Marketplace: Order ${info.order_number} is now ${orderStatusSmsLabels[nextStatus] || nextStatus}. Track at coopmarketnepal.vercel.app/track-order`,
+                purpose: 'order_status_update',
+                cooperativeId: coopId,
+              });
+              if (smsRes.status === 'sent') smsSentCount += 1;
+            }
+          }
+          affectedSet.add('orders');
+          affectedSet.add('overview');
+          results.push({ id: act.id, actionType, ok: true, message: 'अर्डर अद्यावधिक गरियो।' });
+        } else if (actionType === 'create_promotion') {
+          const code = String(act.promoCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+          const discountType = act.promoDiscountType === 'flat' ? 'flat' : 'percentage';
+          const val = Number(act.promoDiscountValue || 0);
+          if (!code || val <= 0 || (discountType === 'percentage' && val > 100)) {
+            results.push({ id: act.id, actionType, ok: false, message: 'अमान्य कूपन कोड वा छुट मान।' });
+            continue;
+          }
+          const startsAt = new Date().toISOString();
+          const endsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+          const { error } = await sb.from('promotions').insert({
+            cooperative_id: coopId,
+            code,
+            title_ne: String(act.promoTitleNe || `${code} विशेष छुट`).trim(),
+            title_en: String(act.promoTitleEn || `${code} Special Offer`).trim(),
+            discount_type: discountType,
+            discount_value: val,
+            min_order_npr: Math.max(0, Number(act.promoMinOrderNpr || 0)),
+            max_uses: null,
+            starts_at: startsAt,
+            ends_at: endsAt,
+          });
+          if (error) {
+            results.push({ id: act.id, actionType, ok: false, message: 'यो कूपन कोड पहिले नै छ वा सिर्जना गर्न सकिएन।' });
+            continue;
+          }
+          affectedSet.add('promotions');
+          results.push({ id: act.id, actionType, ok: true, message: `कूपन ${code} सिर्जना गरियो।` });
+        } else if (actionType === 'update_delivery_config') {
+          const patch: Record<string, unknown> = {};
+          if (act.defaultFeeNpr !== undefined && Number(act.defaultFeeNpr) >= 0) {
+            patch.default_fee_npr = Number(act.defaultFeeNpr);
+          }
+          if (act.freeDeliveryThresholdNpr !== undefined && Number(act.freeDeliveryThresholdNpr) >= 0) {
+            patch.free_delivery_threshold_npr = Number(act.freeDeliveryThresholdNpr);
+          }
+          if (act.minimumOrderNpr !== undefined && Number(act.minimumOrderNpr) >= 0) {
+            patch.minimum_order_npr = Number(act.minimumOrderNpr);
+          }
+          if (act.deliveryInstructionsNe !== undefined) {
+            patch.delivery_instructions_ne = String(act.deliveryInstructionsNe).trim().slice(0, 500);
+          }
+          const { error } = await sb.from('delivery_configs').update(patch).eq('cooperative_id', coopId);
+          if (error) throw new Error(error.message);
+          affectedSet.add('delivery');
+          results.push({ id: act.id, actionType, ok: true, message: 'डेलिभरी सेटिङ अद्यावधिक गरियो।' });
+        } else if (actionType === 'update_store_notice') {
+          const noticeNe = String(act.noticeNe || '').trim().slice(0, 400);
+          const noticeEn = String(act.noticeEn || act.noticeNe || '').trim().slice(0, 400);
+          const { data: currStore } = await sb
+            .from('stores')
+            .select('draft_config_json')
+            .eq('cooperative_id', coopId)
+            .maybeSingle();
+          const storePatch: Record<string, unknown> = {
+            notice_ne: noticeNe,
+            notice_en: noticeEn,
+          };
+          const existingDraft = parseJsonField<Record<string, unknown> | null>(currStore?.draft_config_json, null);
+          if (existingDraft) {
+            storePatch.draft_config_json = {
+              ...existingDraft,
+              notice_ne: noticeNe,
+              notice_en: noticeEn,
+            };
+          }
+          const { error } = await sb.from('stores').update(storePatch).eq('cooperative_id', coopId);
+          if (error) throw new Error(error.message);
+          affectedSet.add('store');
+          results.push({ id: act.id, actionType, ok: true, message: 'पसल सूचना अद्यावधिक गरियो।' });
+        }
+      } catch (err) {
+        results.push({
+          id: act?.id,
+          actionType,
+          ok: false,
+          message: err instanceof Error ? err.message : 'कार्यान्वयन असफल।',
+        });
+      }
+    }
+
+    await writeAuditLog({
+      actorUserId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      cooperativeId: coopId,
+      action: 'copilot_actions_executed',
+      entityType: 'cooperative',
+      entityId: coopId,
+      metadata: {
+        total: actions.length,
+        succeeded: results.filter((r) => r.ok).length,
+        affectedAreas: Array.from(affectedSet),
+      },
+      ipAddress: req.ip,
+    });
+
+    res.json({
+      ok: true,
+      results,
+      affectedAreas: Array.from(affectedSet),
+      smsSentCount,
+    });
+  }
+);
+

@@ -16,11 +16,15 @@ National Multi-Tenant Cooperative Marketplace SaaS Platform for Nepal.
 ## Database Setup (Supabase PostgreSQL, Auth & Storage)
 
 1. **Supabase PostgreSQL**:
-   Apply the SQL migrations in order via Supabase Dashboard SQL Editor or CLI (or run `supabase/ALL_IN_ONE_SETUP.sql`):
+   Apply all SQL migrations in order via Supabase Dashboard SQL Editor or CLI (or run the single idempotent `supabase/ALL_IN_ONE_SETUP.sql` script):
    - `supabase/migrations/0001_initial_schema.sql`
    - `supabase/migrations/0002_rls_policies.sql`
    - `supabase/migrations/0003_storage_policies.sql`
    - `supabase/migrations/0004_runtime_parity_and_rpc.sql`
+   - `supabase/migrations/0005_super_admin_readonly_products.sql`
+   - `supabase/migrations/0006_ai_product_assistant_and_audit_fixes.sql`
+   - `supabase/migrations/0007_system_cleanup_and_maintenance.sql`
+   - `supabase/migrations/0008_p0_security_and_reliability.sql`
    - `supabase/seed.sql`
 2. **Zero Local Persistence**:
    All operational data, sessions, OTPs, audit logs, and file uploads (Supabase Storage buckets: `cooperative-logos`, `cooperative-documents`, `product-images`, `store-banners`) persist directly in Supabase.
@@ -29,11 +33,12 @@ National Multi-Tenant Cooperative Marketplace SaaS Platform for Nepal.
 
 Copy `.env.example` to `.env` and configure:
 
-- `NEXT_PUBLIC_SUPABASE_URL` / `VITE_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_URL` / `VITE_SUPABASE_URL` / `SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `VITE_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` *(server-only — never expose to browser)*
-- `AKASH_SMS_API_URL` (`https://sms.aakashsms.com/sms/v3/send`)
-- `AKASH_SMS_API_KEY` *(server-only)*
+- `GEMINI_API_KEY` *(server-only — free-tier Gemini AI Copilot, OCR & Smart Search)*
+- `AKASH_SMS_API_URL` / `AAKASH_SMS_ENDPOINT` (`https://sms.aakashsms.com/sms/v3/send`)
+- `AKASH_SMS_API_KEY` / `AAKASH_SMS_AUTH_TOKEN` *(server-only)*
 - `AKASH_SMS_SENDER_ID`
 - `NEXT_PUBLIC_APP_URL` / `APP_URL`
 - `SESSION_SECRET`

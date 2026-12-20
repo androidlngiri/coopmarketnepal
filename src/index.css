@@ -1,37 +1,111 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Noto Serif Devanagari", "Fraunces", Georgia, serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Readability-first type scale (tuned for crisp Devanagari & English legibility) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.48;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.56;
+  --text-base: 1rem;
+  --text-base--line-height: 1.62;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.38;
+
+  /* Cooperative Brand Color System — High-Contrast Tuned */
+  --color-coop-emerald: #0F6B46;
+  --color-coop-emerald-hover: #0B5235;
+  --color-coop-emerald-soft: #E8F4EE;
+  --color-coop-forest: #0C2E22;
+  --color-coop-forest-hover: #144433;
+  --color-coop-cobalt: #1D4E89;
+  --color-coop-cobalt-soft: #EBF2FA;
+  --color-coop-gold: #C27D0E;
+  --color-coop-gold-soft: #FDF5E4;
+  --color-coop-mist: #F4F7F5;
+  --color-coop-surface: #FFFFFF;
+  --color-coop-subtle: #E8EFEA;
+  --color-coop-border: #D2DFD7;
+  --color-coop-border-strong: #B6C8BE;
+  --color-coop-ink: #0C2A1E;
+  --color-coop-body: #284035;
+  --color-coop-muted: #496257;
 }
 
 @layer base {
   :root {
-    --background: #FAF9F6;
-    --foreground: #0F172A;
+    --background: #F4F7F5;
+    --foreground: #0C2A1E;
     --card: #FFFFFF;
-    --card-foreground: #0F172A;
-    --border: #E5E2DC;
-    --muted: #F3F1EC;
-    --muted-foreground: #57534E;
-    --primary: #B91C1C;
+    --card-foreground: #0C2A1E;
+    --border: #D2DFD7;
+    --muted: #E8EFEA;
+    --muted-foreground: #284035;
+    --primary: #0F6B46;
     --primary-foreground: #FFFFFF;
-    --secondary: #15803D;
+    --secondary: #1D4E89;
     --secondary-foreground: #FFFFFF;
+    --accent: #C27D0E;
+    --accent-foreground: #FFFFFF;
     --radius: 0.5rem;
   }
 
   html {
     font-family: var(--font-sans);
+    font-size: 16px;
     background-color: var(--background);
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    line-height: 1.62;
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: #D1EADF;
+    color: #0C2A1E;
+  }
+
+  h1, h2, h3, .font-display {
+    letter-spacing: -0.01em;
+    line-height: 1.28;
+    text-wrap: balance;
   }
 
   h1, h2, .font-display {
     font-family: var(--font-display);
-    text-wrap: balance;
+  }
+
+  p, li, td, th, label {
+    overflow-wrap: break-word;
+  }
+
+  /* Comfortable touch responsiveness across mobile & PWA standalone mode */
+  button, a, select, input, textarea {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form input focus */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   .tabular-nums {

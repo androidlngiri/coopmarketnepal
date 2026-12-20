@@ -1,7 +1,14 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import { requireSuperAdmin, writeAuditLog } from '../auth.ts';
 import { isAkashSmsConfigured, sendAkashSms } from '../akash-sms.ts';
-import { getGeminiModel, isGeminiConfigured } from '../gemini.ts';
+import {
+  GeminiAssistantError,
+  generateNepaliOutreachEmailWithGemini,
+  getGeminiModel,
+  isGeminiConfigured,
+  reviewCooperativeApplicationWithGemini,
+} from '../gemini.ts';
 import {
   parseJsonField,
   requireSupabaseAdmin,
@@ -143,6 +150,30 @@ adminRouter.post('/cooperatives/:id/decision', async (req, res) => {
   }
 
   const sb = requireSupabaseAdmin();
+
+  if (status === 'approved') {
+    const { data: targetCoop } = await sb
+      .from('cooperatives')
+      .select('province, district, municipality, authorized_rep_name')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (!targetCoop) {
+      return res.status(404).json({ error: 'संस्था फेला परेन।' });
+    }
+    if (
+      !String(targetCoop.province || '').trim() ||
+      !String(targetCoop.district || '').trim() ||
+      !String(targetCoop.municipality || '').trim() ||
+      !String(targetCoop.authorized_rep_name || '').trim()
+    ) {
+      return res.status(400).json({
+        error:
+          'संस्था स्वीकृत गर्नुअघि संस्थाले ड्यासबोर्डबाट संस्थाको वर्ग, प्रदेश, जिल्ला, पालिका र सम्पर्क व्यक्तिको विवरण पूरा गरेको हुनुपर्छ।',
+      });
+    }
+  }
+
   const { data, error } = await sb.rpc('approve_or_reject_cooperative', {
     p_cooperative_id: req.params.id,
     p_decision: status,
@@ -181,8 +212,8 @@ adminRouter.post('/cooperatives/:id/decision', async (req, res) => {
       to: coopInfo.contact_phone,
       text:
         status === 'approved'
-          ? `Congrats! Coop ${cleanCoopEn} is approved & live on Sahakari Bazar.`
-          : `Sahakari Bazar: Coop ${cleanCoopEn} status updated to ${status}.`,
+          ? `Congrats! ${cleanCoopEn} is approved & live on National Common Marketplace.`
+          : `National Common Marketplace: ${cleanCoopEn} status updated to ${status}.`,
       purpose: 'cooperative_decision',
       cooperativeId: req.params.id,
     });
@@ -195,6 +226,60 @@ adminRouter.patch('/cooperatives/:id/featured', async (req, res) => {
   const sb = requireSupabaseAdmin();
   await sb.from('cooperatives').update({ is_featured: Boolean(req.body?.isFeatured) }).eq('id', req.params.id);
   res.json({ ok: true });
+});
+
+adminRouter.post('/cooperatives/:id/ai-review', async (req, res) => {
+  const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+  if (!isGeminiConfigured()) {
+    return res.status(503).json({
+      error: language === 'ne' ? 'AI सेवा कन्फिगर गरिएको छैन।' : 'Gemini API is not configured.',
+    });
+  }
+  const sb = requireSupabaseAdmin();
+  const { data: coop } = await sb
+    .from('cooperatives')
+    .select('*, cooperative_documents (document_type, file_name, verified_status)')
+    .eq('id', req.params.id)
+    .is('deleted_at', null)
+    .maybeSingle();
+
+  if (!coop) {
+    return res.status(404).json({ error: 'सहकारी फेला परेन।' });
+  }
+
+  try {
+    const result = await reviewCooperativeApplicationWithGemini({
+      language,
+      applicationData: {
+        name_ne: coop.name_ne,
+        name_en: coop.name_en,
+        registration_number: coop.registration_number,
+        registration_authority: coop.registration_authority,
+        registration_date_ad: coop.registration_date_ad,
+        registration_date_bs: coop.registration_date_bs,
+        cooperative_type: coop.cooperative_type,
+        pan_vat_number: coop.pan_vat_number,
+        province: coop.province,
+        district: coop.district,
+        municipality: coop.municipality,
+        ward_number: coop.ward_number,
+        tole_address: coop.tole_address,
+        contact_phone: coop.contact_phone,
+        contact_email: coop.contact_email,
+        authorized_rep_name: coop.authorized_rep_name,
+        authorized_rep_designation: coop.authorized_rep_designation,
+        status: coop.status,
+        otp_verified: Boolean(coop.otp_verified_at),
+        documents: coop.cooperative_documents || [],
+      },
+    });
+    res.json(result);
+  } catch (err) {
+    if (err instanceof GeminiAssistantError) {
+      return res.status(err.httpStatus).json({ error: err.message, code: err.code });
+    }
+    res.status(502).json({ error: 'AI आवेदन समीक्षा असफल भयो।' });
+  }
 });
 
 adminRouter.post('/cooperatives/:id/assign-subscription', async (req, res) => {
@@ -247,6 +332,22 @@ adminRouter.post('/plans', async (req, res) => {
   if (!b.code || !b.nameNe || !b.nameEn) {
     return res.status(400).json({ error: 'योजना कोड र नाम आवश्यक छ।' });
   }
+  const monthlyPrice = Number(b.monthlyPriceNpr || 0);
+  const annualPrice = Number(b.annualPriceNpr || 0);
+  const trialDays = Number(b.trialDays || 0);
+  const maxProducts = Number(b.maxProducts || 25);
+  const maxStaff = Number(b.maxStaff || 3);
+  const maxStorageMb = Number(b.maxStorageMb || 500);
+  if (
+    !Number.isFinite(monthlyPrice) || monthlyPrice < 0 ||
+    !Number.isFinite(annualPrice) || annualPrice < 0 ||
+    !Number.isFinite(trialDays) || trialDays < 0 ||
+    !Number.isFinite(maxProducts) || maxProducts < 1 ||
+    !Number.isFinite(maxStaff) || maxStaff < 1 ||
+    !Number.isFinite(maxStorageMb) || maxStorageMb < 1
+  ) {
+    return res.status(400).json({ error: 'योजनाको मूल्य र सीमाहरू मान्य सकारात्मक संख्या हुनुपर्छ।' });
+  }
   const sb = requireSupabaseAdmin();
   const { data, error } = await sb
     .from('subscription_plans')
@@ -256,12 +357,12 @@ adminRouter.post('/plans', async (req, res) => {
       name_en: b.nameEn,
       description_ne: b.descriptionNe || '',
       description_en: b.descriptionEn || '',
-      monthly_price_npr: Number(b.monthlyPriceNpr || 0),
-      annual_price_npr: Number(b.annualPriceNpr || 0),
-      trial_days: Number(b.trialDays || 0),
-      max_products: Number(b.maxProducts || 25),
-      max_staff: Number(b.maxStaff || 3),
-      max_storage_mb: Number(b.maxStorageMb || 500),
+      monthly_price_npr: monthlyPrice,
+      annual_price_npr: annualPrice,
+      trial_days: Math.floor(trialDays),
+      max_products: Math.floor(maxProducts),
+      max_staff: Math.floor(maxStaff),
+      max_storage_mb: Math.floor(maxStorageMb),
       features_json: b.features || {},
       sort_order: Number(b.sortOrder || 10),
     })
@@ -276,14 +377,34 @@ adminRouter.post('/plans', async (req, res) => {
 
 adminRouter.post('/subscription-payments/:id/verify', async (req, res) => {
   const { decision } = req.body || {};
+  if (decision !== 'verified' && decision !== 'rejected') {
+    return res.status(400).json({ error: 'अमान्य निर्णय (verified वा rejected आवश्यक छ)।' });
+  }
+
   const sb = requireSupabaseAdmin();
+  const { data: existingPay } = await sb
+    .from('subscription_payments')
+    .select('id, status')
+    .eq('id', req.params.id)
+    .maybeSingle();
+
+  if (!existingPay) {
+    return res.status(404).json({ error: 'भुक्तानी रेकर्ड फेला परेन।' });
+  }
+  if (existingPay.status !== 'pending') {
+    return res.status(409).json({ error: `यो भुक्तानी पहिले नै "${existingPay.status}" भइसकेको छ।` });
+  }
+
   const { error } = await sb.rpc('verify_subscription_payment', {
     p_payment_id: req.params.id,
-    p_decision: decision || 'rejected',
+    p_decision: decision,
     p_actor_user_id: req.authUser!.id,
   });
   if (error) {
-    return res.status(404).json({ error: error.message });
+    console.error('[verify_subscription_payment] RPC error:', error.message);
+    return res.status(error.message.includes('फेला परेन') ? 404 : 409).json({
+      error: /[\u0900-\u097F]/.test(error.message || '') ? error.message : 'भुक्तानी प्रमाणीकरण असफल भयो।',
+    });
   }
   res.json({ ok: true });
 });
@@ -551,7 +672,7 @@ adminRouter.post('/test-sms', async (req, res) => {
   if (!phone) return res.status(400).json({ error: 'परीक्षण मोबाइल नम्बर आवश्यक छ।' });
   const result = await sendAkashSms({
     to: String(phone),
-    text: String(message || 'Sahakari Bazar: Akash SMS connection test successful.'),
+    text: String(message || 'National Common Marketplace: Akash SMS connection test successful.'),
     purpose: 'admin_test_sms',
   });
   res.status(result.sent ? 200 : 400).json(result);
@@ -807,3 +928,287 @@ adminRouter.get('/maintenance/history', async (_req, res) => {
 
   res.json({ history });
 });
+
+// Super Admin Organization Outreach Console
+adminRouter.get('/outreach/organizations', async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const { type, province, district, status, q } = req.query;
+
+  let query = sb
+    .from('cooperatives')
+    .select(
+      `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, ward_number, tole_address,
+       contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, products_summary,
+       authorized_rep_name, authorized_rep_designation, status, created_at,
+       products (id, name_ne, name_en, listing_type, status)`
+    )
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false });
+
+  if (type && String(type).trim()) query = query.eq('cooperative_type', String(type).trim());
+  if (province && String(province).trim()) query = query.eq('province', String(province).trim());
+  if (district && String(district).trim()) query = query.eq('district', String(district).trim());
+  if (status && String(status).trim()) query = query.eq('status', String(status).trim());
+
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: error.message });
+
+  const search = q && String(q).trim().toLowerCase();
+  const organizations = (data || [])
+    .map((org: Record<string, unknown>): Record<string, unknown> & { product_count: number; product_names: string[] } => {
+      const prods = ((org.products as Array<Record<string, unknown>>) || []).filter((p) => p.status !== 'archived');
+      const { products: _p, ...rest } = org;
+      return {
+        ...rest,
+        product_count: prods.length,
+        product_names: prods.map((p) => `${p.name_ne || ''} ${p.name_en || ''}`.trim()).filter(Boolean),
+      };
+    })
+    .filter((org) => {
+      if (!search) return true;
+      const hay = [
+        org.name_ne,
+        org.name_en,
+        org.district,
+        org.municipality,
+        org.products_summary,
+        org.production_capacity,
+        org.authorized_rep_name,
+        ...(org.product_names || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(search);
+    });
+
+  res.json({ organizations });
+});
+
+adminRouter.post('/outreach/ai-draft', async (req, res) => {
+  const { topic, purpose, recipientSummary, language } = req.body || {};
+  const cleanTopic = String(topic || '').trim();
+  if (!cleanTopic) {
+    return res.status(400).json({ error: 'कृपया सन्देशको विषय वा निर्देशन लेख्नुहोस्।' });
+  }
+  const lang: 'ne' | 'en' = language === 'en' ? 'en' : 'ne';
+  const cleanPurpose = String(purpose || 'marketplace_onboarding').trim();
+  const cleanRecipient = String(recipientSummary || 'पञ्जीकृत सहकारी, उत्पादक तथा किसान समूहहरू').trim();
+
+  if (isGeminiConfigured()) {
+    try {
+      const draft = await generateNepaliOutreachEmailWithGemini({
+        topic: cleanTopic,
+        purpose: cleanPurpose,
+        recipientSummary: cleanRecipient,
+        language: lang,
+      });
+      return res.json({ ...draft, aiGenerated: true });
+    } catch {
+      // Fall back gracefully to structured ready-to-send Nepali template
+    }
+  }
+
+  const fallbackDraft =
+    lang === 'en'
+      ? {
+          subject: `National Common Marketplace Outreach: ${cleanTopic.slice(0, 80)}`,
+          emailBody: `Dear ${cleanRecipient},\n\nGreetings from the National Common Marketplace for Cooperatives, Producers, Farmers and Groups.\n\nRegarding: ${cleanTopic}\n\nWe invite your organization to update your product catalog, production capacity, B2B bulk supply availability, and quotation readiness on our national platform.\n\nWarm regards,\nMarketplace Administration Team`,
+          whatsappMessage: `Namaste ${cleanRecipient}! Greetings from National Common Marketplace. ${cleanTopic} — please reply or update your store profile for national B2B buyers.`,
+          model: 'template-fallback',
+          aiGenerated: false,
+        }
+      : {
+          subject: `राष्ट्रिय साझा बजार सूचना: ${cleanTopic.slice(0, 80)}`,
+          emailBody: `आदरणीय ${cleanRecipient} ज्यू,\n\nसहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजारको तर्फबाट हार्दिक नमस्कार।\n\nविषय: ${cleanTopic}\n\nतपाईंको संस्था/समूहको उत्पादन क्षमता, उपलब्ध वस्तु तथा सेवाहरू, थोक आपूर्ति दर र B2B कोटेशन विवरण राष्ट्रिय साझा बजार पोर्टलमा अद्यावधिक गरिदिनुहुन हार्दिक अनुरोध गर्दछौं। यसबाट देशभरका थोक खरिदकर्ता तथा साझेदार संस्थाहरूसँग प्रत्यक्ष कारोबार जोड्न सहज हुनेछ।\n\nकुनै सहयोग आवश्यक परेमा हामीलाई सिधै सम्पर्क गर्नुहोला।\n\nसधन्यवाद,\nसञ्चालन तथा समन्वय टिम\nसहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार`,
+          whatsappMessage: `नमस्कार ${cleanRecipient} ज्यू! राष्ट्रिय साझा बजारबाट सन्देश: ${cleanTopic}। कृपया आफ्नो संस्थाको उत्पादन तथा थोक आपूर्ति विवरण अद्यावधिक गर्नुहोला।`,
+          model: 'template-fallback',
+          aiGenerated: false,
+        };
+
+  res.json(fallbackDraft);
+});
+
+adminRouter.post('/outreach/log', async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const { organizationIds, channel, subject, messageBody, language, deliveryStatus, filtersSnapshot, aiGenerated } = req.body || {};
+  const allowedChannels = ['email', 'whatsapp', 'messenger', 'phone'];
+  const allowedStatuses = ['draft', 'prepared', 'opened', 'sent', 'delivered', 'failed'];
+
+  const cleanChannel = allowedChannels.includes(String(channel)) ? String(channel) : 'email';
+  const cleanStatus = allowedStatuses.includes(String(deliveryStatus)) ? String(deliveryStatus) : 'prepared';
+  const cleanBody = String(messageBody || '').trim();
+  const orgIds = Array.isArray(organizationIds) ? organizationIds.map((x: unknown) => String(x)).filter(Boolean).slice(0, 100) : [];
+
+  if (!cleanBody || orgIds.length === 0) {
+    return res.status(400).json({ error: 'कम्तीमा १ संस्था र सन्देश सामग्री आवश्यक छ।' });
+  }
+
+  const { data: orgs, error: orgErr } = await sb
+    .from('cooperatives')
+    .select('id, name_ne, name_en, cooperative_type, contact_phone, whatsapp_number, contact_email, facebook_url')
+    .in('id', orgIds);
+
+  if (orgErr || !orgs || orgs.length === 0) {
+    return res.status(404).json({ error: 'चयन गरिएका संस्थाहरू फेला परेनन्।' });
+  }
+
+  const batchId = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  const rows = orgs.map((org: Record<string, unknown>) => ({
+    batch_id: batchId,
+    cooperative_id: org.id,
+    recipient_name: String(org.name_ne || org.name_en || 'Organization'),
+    recipient_type: org.cooperative_type ? String(org.cooperative_type) : null,
+    recipient_phone: org.contact_phone ? String(org.contact_phone) : null,
+    recipient_whatsapp: org.whatsapp_number ? String(org.whatsapp_number) : org.contact_phone ? String(org.contact_phone) : null,
+    recipient_email: org.contact_email ? String(org.contact_email) : null,
+    recipient_facebook_url: org.facebook_url ? String(org.facebook_url) : null,
+    channel: cleanChannel,
+    language: language === 'en' ? 'en' : 'ne',
+    subject: subject ? String(subject).trim().slice(0, 300) : null,
+    message_body: cleanBody,
+    filters_json: filtersSnapshot && typeof filtersSnapshot === 'object' ? filtersSnapshot : {},
+    delivery_status: cleanStatus,
+    ai_generated: Boolean(aiGenerated),
+    sent_by: req.authUser!.id,
+    sent_at: ['sent', 'delivered', 'opened'].includes(cleanStatus) ? nowIso : null,
+  }));
+
+  const { data: inserted, error } = await sb.from('organization_outreach_logs').insert(rows).select('*');
+  if (error) return res.status(400).json({ error: error.message });
+
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    actorRole: 'super_admin',
+    action: 'outreach_logged',
+    entityType: 'organization_outreach_logs',
+    entityId: batchId,
+    metadata: { channel: cleanChannel, count: rows.length, status: cleanStatus },
+    ipAddress: req.ip,
+  });
+
+  res.status(201).json({ ok: true, batchId, logs: inserted || [] });
+});
+
+adminRouter.patch('/outreach/log/:id/status', async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const { deliveryStatus, statusNotes } = req.body || {};
+  const allowedStatuses = ['draft', 'prepared', 'opened', 'sent', 'delivered', 'failed'];
+  if (!allowedStatuses.includes(String(deliveryStatus || ''))) {
+    return res.status(400).json({ error: 'अमान्य डेलिभरी स्थिति।' });
+  }
+
+  const patch: Record<string, unknown> = {
+    delivery_status: String(deliveryStatus),
+    status_notes: statusNotes ? String(statusNotes).trim().slice(0, 300) : null,
+  };
+  if (['sent', 'delivered', 'opened'].includes(String(deliveryStatus))) {
+    patch.sent_at = new Date().toISOString();
+  }
+
+  const { data, error } = await sb
+    .from('organization_outreach_logs')
+    .update(patch)
+    .eq('id', req.params.id)
+    .select('*')
+    .maybeSingle();
+
+  if (error || !data) return res.status(404).json({ error: 'लग फेला परेन वा अद्यावधिक गर्न सकिएन।' });
+  res.json({ ok: true, log: data });
+});
+
+adminRouter.get('/outreach/history', async (_req, res) => {
+  const sb = requireSupabaseAdmin();
+  const { data, error } = await sb
+    .from('organization_outreach_logs')
+    .select('*, profiles:sent_by (full_name)')
+    .order('created_at', { ascending: false })
+    .limit(120);
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  const history = (data || []).map((row: Record<string, unknown>) => {
+    const prof = (Array.isArray(row.profiles) ? row.profiles[0] : row.profiles) as { full_name?: string } | null;
+    const { profiles: _p, ...rest } = row;
+    return { ...rest, sender_name: prof?.full_name ?? null };
+  });
+
+  res.json({ history });
+});
+
+// Super Admin National B2B Transactions & Activity Overview
+adminRouter.get('/b2b/overview', async (_req, res) => {
+  const sb = requireSupabaseAdmin();
+
+  const [quotesRes, bulkRes, negsRes, convsRes, retailRes] = await Promise.all([
+    sb
+      .from('quotations')
+      .select('*, cooperatives (name_ne, name_en), buyer:buyer_user_id (full_name, phone), quotation_responses (*)')
+      .order('created_at', { ascending: false })
+      .limit(80),
+    sb
+      .from('bulk_orders')
+      .select('*, cooperatives (name_ne, name_en), buyer:buyer_user_id (full_name, phone)')
+      .order('created_at', { ascending: false })
+      .limit(80),
+    sb
+      .from('negotiations')
+      .select('*, cooperatives (name_ne, name_en), buyer:buyer_user_id (full_name, phone), negotiation_offers (*)')
+      .order('created_at', { ascending: false })
+      .limit(80),
+    sb
+      .from('b2b_conversations')
+      .select('*, cooperatives (name_ne, name_en), buyer:buyer_user_id (full_name, phone)')
+      .order('last_message_at', { ascending: false })
+      .limit(60),
+    sb
+      .from('orders')
+      .select('id, order_number, total_npr, status, payment_status, created_at, customer_name, cooperatives (name_ne, name_en)')
+      .order('created_at', { ascending: false })
+      .limit(60),
+  ]);
+
+  const mapPartner = (row: Record<string, unknown>) => {
+    const coop = (Array.isArray(row.cooperatives) ? row.cooperatives[0] : row.cooperatives) as { name_ne?: string; name_en?: string } | null;
+    const buyer = (Array.isArray(row.buyer) ? row.buyer[0] : row.buyer) as { full_name?: string; phone?: string } | null;
+    const { cooperatives: _c, buyer: _b, ...rest } = row;
+    return {
+      ...rest,
+      cooperative_name_ne: coop?.name_ne ?? null,
+      cooperative_name_en: coop?.name_en ?? null,
+      buyer_name: buyer?.full_name ?? null,
+      buyer_phone: buyer?.phone ?? null,
+    };
+  };
+
+  const quotations = (quotesRes.data || []).map((q: Record<string, unknown>) => mapPartner(q));
+  const bulkOrders = (bulkRes.data || []).map((b: Record<string, unknown>) => mapPartner(b));
+  const negotiations = (negsRes.data || []).map((n: Record<string, unknown>) => mapPartner(n));
+  const conversations = (convsRes.data || []).map((c: Record<string, unknown>) => mapPartner(c));
+  const recentRetailOrders = (retailRes.data || []).map((o: Record<string, unknown>) => {
+    const coop = (Array.isArray(o.cooperatives) ? o.cooperatives[0] : o.cooperatives) as { name_ne?: string; name_en?: string } | null;
+    const { cooperatives: _c, ...rest } = o;
+    return { ...rest, cooperative_name_ne: coop?.name_ne ?? null, cooperative_name_en: coop?.name_en ?? null };
+  });
+
+  const bulkGrossNpr = bulkOrders
+    .filter((b: Record<string, unknown>) => !['rejected', 'cancelled'].includes(String(b.status)))
+    .reduce((acc: number, b: Record<string, unknown>) => acc + Number(b.total_npr || 0), 0);
+
+  res.json({
+    metrics: {
+      totalQuotations: quotations.length,
+      totalBulkOrders: bulkOrders.length,
+      totalNegotiations: negotiations.length,
+      totalConversations: conversations.length,
+      bulkGrossNpr,
+    },
+    quotations,
+    bulkOrders,
+    negotiations,
+    conversations,
+    recentRetailOrders,
+  });
+});
+

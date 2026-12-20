@@ -8,6 +8,7 @@ export interface AuthUser {
   full_name_ne: string | null;
   email: string | null;
   phone: string | null;
+  phone_verified_at?: string | null;
   role: 'super_admin' | 'cooperative_admin' | 'cooperative_staff' | 'buyer';
   preferred_language: Lang;
   cooperative_id?: string | null;
