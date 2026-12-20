@@ -364,18 +364,38 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {data.plans.map((plan) => {
-              const isHighlighted = plan.code === 'standard';
-              return (
-                <div
-                  key={plan.id}
-                  className={`rounded-xl p-5 flex flex-col justify-between space-y-4 border transition-colors ${
-                    isHighlighted
-                      ? 'bg-[#EAF4EE]/60 border-[#0F6B46] ring-1 ring-[#0F6B46]/25'
-                      : 'bg-white border-[#D2DFD7]'
-                  }`}
-                >
+          {(() => {
+            const planCount = data.plans.length;
+            const plansGridClass =
+              planCount === 1
+                ? 'grid grid-cols-1 max-w-md mx-auto gap-5'
+                : planCount === 2
+                ? 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5'
+                : planCount === 3
+                ? 'grid grid-cols-1 md:grid-cols-3 gap-6'
+                : planCount === 4
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
+                : planCount === 5
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4'
+                : planCount % 3 === 0
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+
+            return (
+              <div className={plansGridClass}>
+                {data.plans.map((plan) => {
+                  const isHighlighted = plan.code === 'standard';
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`rounded-xl flex flex-col justify-between h-full space-y-4 border transition-colors ${
+                        planCount <= 3 ? 'p-6' : 'p-5'
+                      } ${
+                        isHighlighted
+                          ? 'bg-[#EAF4EE]/60 border-[#0F6B46] ring-1 ring-[#0F6B46]/25'
+                          : 'bg-white border-[#D2DFD7]'
+                      }`}
+                    >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-base font-bold text-[#0C2A1E]">
@@ -436,10 +456,12 @@ export function HomePage() {
                         : 'Get Started'}
                     </Button>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                  </div>
+                );
+              })}
+              </div>
+            );
+          })()}
         </section>
       )}
     </div>
