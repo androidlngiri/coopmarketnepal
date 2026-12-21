@@ -15,6 +15,7 @@ export function AuthPage() {
   const [hasSuperAdmin, setHasSuperAdmin] = useState(true);
   const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'reset'>('password');
   const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpNotice, setOtpNotice] = useState('');
   const [resetSentNotice, setResetSentNotice] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,6 +44,12 @@ export function AuthPage() {
     if (tParam === 'buyer') setTab('buyer');
     else if (tParam === 'login') setTab('login');
   }, [currentPath]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpCooldown]);
 
   const redirectParam = new URLSearchParams(window.location.search).get('redirect') || '';
   const safeRedirect = redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
@@ -85,23 +92,55 @@ export function AuthPage() {
   }
 
   const handleRequestOtp = async () => {
-    if (!loginForm.identifier.trim()) {
+    const rawIdentifier = loginForm.identifier.trim();
+    if (!rawIdentifier) {
       toast.error(lang === 'ne' ? 'कृपया मोबाइल नम्बर प्रविष्ट गर्नुहोस्।' : 'Please enter your mobile number.');
+      return;
+    }
+    const normalizedDigits = rawIdentifier.replace(/\D/g, '').replace(/^977(?=\d{10}$)/, '');
+    if (rawIdentifier.includes('@') || !/^9[678]\d{8}$/.test(normalizedDigits)) {
+      toast.error(
+        lang === 'ne'
+          ? 'OTP लगइनका लागि १०-अंकको नेपाली मोबाइल नम्बर (९८/९७/९६ बाट सुरु) प्रविष्ट गर्नुहोस्।'
+          : 'Enter a valid 10-digit Nepal mobile number (starting with 98/97/96) for OTP login.'
+      );
       return;
     }
     setOtpSending(true);
     setOtpNotice('');
-    const res = await apiFetch<{ localOtpNotice?: string }>('/api/auth/otp/request', {
+    const res = await apiFetch<{
+      ok?: boolean;
+      smsSent?: boolean;
+      heldForReview?: boolean;
+      cooldownSeconds?: number;
+      localOtpNotice?: string;
+      error?: string;
+    }>('/api/auth/otp/request', {
       method: 'POST',
-      body: JSON.stringify({ phone: loginForm.identifier, purpose: 'login' }),
+      body: JSON.stringify({ phone: normalizedDigits, purpose: 'login' }),
     });
     setOtpSending(false);
     if (!res.ok) {
-      toast.error(res.error || 'OTP पठाउन सकिएन।');
+      if (res.data?.cooldownSeconds) setOtpCooldown(Number(res.data.cooldownSeconds));
+      toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to send OTP.'));
       return;
     }
-    if (res.data.localOtpNotice) setOtpNotice(res.data.localOtpNotice);
-    else toast.success(lang === 'ne' ? 'OTP पठाइयो।' : 'OTP sent.');
+    if (res.data.localOtpNotice) {
+      setOtpNotice(res.data.localOtpNotice);
+      setOtpCooldown(60);
+      return;
+    }
+    if (!res.data.smsSent) {
+      toast.error(
+        res.data.error ||
+          (lang === 'ne'
+            ? 'SMS डेलिभरी हुन सकेन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+            : 'SMS could not be delivered. Please try again later.')
+      );
+      return;
+    }
+    setOtpCooldown(60);
+    toast.success(lang === 'ne' ? 'OTP पठाइयो।' : 'OTP sent.');
   };
 
   const handleRequestResetOtp = async () => {
@@ -114,25 +153,44 @@ export function AuthPage() {
     setOtpSending(true);
     setOtpNotice('');
     setResetSentNotice(false);
-    const res = await apiFetch<{ genericNotice?: boolean; localOtpNotice?: string }>('/api/auth/password-reset/request', {
+    const res = await apiFetch<{
+      genericNotice?: boolean;
+      smsSent?: boolean;
+      cooldownSeconds?: number;
+      localOtpNotice?: string;
+      error?: string;
+    }>('/api/auth/password-reset/request', {
       method: 'POST',
       body: JSON.stringify({ identifier: resetForm.identifier }),
     });
     setOtpSending(false);
     if (!res.ok) {
-      toast.error(res.error || 'OTP पठाउन सकिएन।');
+      if (res.data?.cooldownSeconds) setOtpCooldown(Number(res.data.cooldownSeconds));
+      toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to send OTP.'));
+      return;
+    }
+    if (res.data.localOtpNotice) {
+      setResetSentNotice(true);
+      setOtpNotice(res.data.localOtpNotice);
+      setOtpCooldown(60);
+      return;
+    }
+    if (res.data.smsSent === false) {
+      toast.error(
+        res.data.error ||
+          (lang === 'ne'
+            ? 'SMS डेलिभरी हुन सकेन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+            : 'SMS could not be delivered. Please try again later.')
+      );
       return;
     }
     setResetSentNotice(true);
-    if (res.data.localOtpNotice) {
-      setOtpNotice(res.data.localOtpNotice);
-    } else {
-      toast.success(
-        lang === 'ne'
-          ? 'यदि यो खाता सक्रिय छ र मोबाइल नम्बर दर्ता छ भने ६-अंकको OTP पठाइएको छ।'
-          : 'If an active account with a mobile number matches, a 6-digit OTP has been sent.'
-      );
-    }
+    setOtpCooldown(60);
+    toast.success(
+      lang === 'ne'
+        ? 'यदि यो खाता सक्रिय छ र मोबाइल नम्बर दर्ता छ भने ६-अंकको OTP पठाइएको छ।'
+        : 'If an active account with a mobile number matches, a 6-digit OTP has been sent.'
+    );
   };
 
   const handleConfirmPasswordReset = async (e: React.FormEvent) => {
@@ -450,11 +508,20 @@ export function AuthPage() {
                   onChange={(e) => setResetForm({ ...resetForm, identifier: e.target.value })}
                   placeholder="email@coop.np or 98XXXXXXXX"
                 />
-                <Button type="button" variant="outline" disabled={otpSending} onClick={handleRequestResetOtp}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={otpSending || otpCooldown > 0}
+                  onClick={handleRequestResetOtp}
+                >
                   {otpSending
                     ? lang === 'ne'
                       ? 'पठाउँदै...'
                       : 'Sending...'
+                    : otpCooldown > 0
+                    ? lang === 'ne'
+                      ? `पुनः (${otpCooldown}s)`
+                      : `Resend (${otpCooldown}s)`
                     : lang === 'ne'
                     ? 'OTP पठाउनुहोस्'
                     : 'Send OTP'}
@@ -544,13 +611,21 @@ export function AuthPage() {
 
             <div>
               <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'इमेल वा मोबाइल नम्बर' : 'Email or Mobile Number'}
+                {loginMode === 'otp'
+                  ? lang === 'ne'
+                    ? 'दर्ता भएको मोबाइल नम्बर'
+                    : 'Registered Mobile Number'
+                  : lang === 'ne'
+                  ? 'इमेल वा मोबाइल नम्बर'
+                  : 'Email or Mobile Number'}
               </label>
               <Input
                 required
+                type={loginMode === 'otp' ? 'tel' : 'text'}
+                inputMode={loginMode === 'otp' ? 'tel' : undefined}
                 value={loginForm.identifier}
                 onChange={(e) => setLoginForm({ ...loginForm, identifier: e.target.value })}
-                placeholder="email@coop.np or 98XXXXXXXX"
+                placeholder={loginMode === 'otp' ? '98XXXXXXXX' : 'email@coop.np or 98XXXXXXXX'}
               />
             </div>
 
@@ -588,8 +663,23 @@ export function AuthPage() {
                     placeholder="6-digit OTP"
                     className="font-mono"
                   />
-                  <Button type="button" variant="outline" disabled={otpSending} onClick={handleRequestOtp}>
-                    {otpSending ? (lang === 'ne' ? 'पठाउँदै...' : 'Sending...') : lang === 'ne' ? 'OTP पठाउनुहोस्' : 'Send OTP'}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={otpSending || otpCooldown > 0}
+                    onClick={handleRequestOtp}
+                  >
+                    {otpSending
+                      ? lang === 'ne'
+                        ? 'पठाउँदै...'
+                        : 'Sending...'
+                      : otpCooldown > 0
+                      ? lang === 'ne'
+                        ? `पुनः (${otpCooldown}s)`
+                        : `Resend (${otpCooldown}s)`
+                      : lang === 'ne'
+                      ? 'OTP पठाउनुहोस्'
+                      : 'Send OTP'}
                   </Button>
                 </div>
                 {otpNotice && <p className="text-xs text-[#0F6B46] font-mono">{otpNotice}</p>}

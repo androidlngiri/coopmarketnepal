@@ -127,23 +127,37 @@ export function RegisterCooperativePage() {
       ok: boolean;
       smsConfigured: boolean;
       smsSent: boolean;
+      cooldownSeconds?: number;
       localOtpNotice?: string;
+      error?: string;
     }>('/api/auth/otp/request', {
       method: 'POST',
       body: JSON.stringify({ phone: form.contactPhone.trim(), purpose: 'coop_registration' }),
     });
     setOtpSending(false);
     if (!res.ok) {
+      if (res.data?.cooldownSeconds) setOtpCooldown(Number(res.data.cooldownSeconds));
       toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to send OTP.'));
+      return;
+    }
+    if (res.data.localOtpNotice) {
+      setOtpSent(true);
+      setOtpCooldown(60);
+      setOtpNotice(res.data.localOtpNotice);
+      return;
+    }
+    if (!res.data.smsSent) {
+      toast.error(
+        res.data.error ||
+          (lang === 'ne'
+            ? 'SMS डेलिभरी हुन सकेन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+            : 'SMS could not be delivered. Please try again later.')
+      );
       return;
     }
     setOtpSent(true);
     setOtpCooldown(60);
-    if (res.data.localOtpNotice) {
-      setOtpNotice(res.data.localOtpNotice);
-    } else {
-      toast.success(lang === 'ne' ? 'Akash SMS मार्फत ६-अंकको OTP पठाइयो।' : '6-digit OTP sent via Akash SMS.');
-    }
+    toast.success(lang === 'ne' ? 'Akash SMS मार्फत ६-अंकको OTP पठाइयो।' : '6-digit OTP sent via Akash SMS.');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -418,7 +432,11 @@ export function RegisterCooperativePage() {
               type="tel"
               inputMode="tel"
               value={form.contactPhone}
-              onChange={(e) => setForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
+              onChange={(e) => {
+                setOtpSent(false);
+                setOtpNotice('');
+                setForm((prev) => ({ ...prev, contactPhone: e.target.value }));
+              }}
               placeholder="98XXXXXXXX"
               className="flex-1 bg-white tabular-nums"
             />

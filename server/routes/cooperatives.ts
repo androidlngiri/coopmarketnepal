@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { Router } from 'express';
 import { consumeRateLimit, createSession, rateLimit, requireAuth, writeAuditLog } from '../auth.ts';
-import { isValidNepalMobile, issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
+import { consumeOtpRecord, isValidNepalMobile, issueOtp, normalizeNepalPhone, verifyOtpCode } from '../akash-sms.ts';
 import { createSupabaseAuthUser, requireSupabaseAdmin, verifySupabaseUserPassword } from '../supabase-admin.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import {
@@ -333,6 +333,7 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
 
   let initialStatus: 'pending_otp' | 'pending_review' = 'pending_otp';
   let otpVerifiedAt: string | null = null;
+  let pendingOtpRecordId: string | null = null;
 
   if (authUser) {
     const [{ data: existingOwned }, { data: existingStaff }, { data: currentProfile }] = await Promise.all([
@@ -358,10 +359,12 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
         phone: normalizedPhone,
         purpose: 'coop_registration',
         code: String(otpCode),
+        consume: false,
       });
       if (!otpCheck.valid) {
         return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
       }
+      pendingOtpRecordId = otpCheck.otpRecordId ?? null;
       verifiedBuyerIdentity = true;
       initialStatus = 'pending_review';
       otpVerifiedAt = new Date().toISOString();
@@ -395,10 +398,12 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       phone: normalizedPhone,
       purpose: 'coop_registration',
       code: String(otpCode),
+      consume: false,
     });
     if (!otpCheck.valid) {
       return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
     }
+    pendingOtpRecordId = otpCheck.otpRecordId ?? null;
     initialStatus = 'pending_review';
     otpVerifiedAt = new Date().toISOString();
   }
@@ -638,6 +643,10 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
         purpose: 'coop_registration',
         ipAddress: req.ip,
       });
+    }
+
+    if (pendingOtpRecordId) {
+      await consumeOtpRecord(pendingOtpRecordId);
     }
 
     await createSession(userId, req, res);

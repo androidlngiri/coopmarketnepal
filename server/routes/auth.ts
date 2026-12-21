@@ -158,7 +158,7 @@ authRouter.post('/otp/request', rateLimit('otp_req', 8, 10 * 60 * 1000), async (
     ipAddress: req.ip,
   });
   if (!result.ok) {
-    return res.status(429).json(result);
+    return res.status(result.statusCode || 400).json(result);
   }
   res.json(result);
 });
@@ -364,13 +364,16 @@ authRouter.post('/password-reset/request', rateLimit('pwd_reset_req', 8, 10 * 60
   const otpRes = await issueOtp({
     phone: String(user.phone),
     purpose: 'login',
+    codeScope: 'password_reset',
     ipAddress: req.ip,
   });
 
   if (!otpRes.ok) {
-    return res.status(429).json({
+    return res.status(otpRes.statusCode || 429).json({
       error: otpRes.error || 'OTP पठाउन सकिएन। कृपया केही बेरपछि पुनः प्रयास गर्नुहोस्।',
       cooldownSeconds: otpRes.cooldownSeconds,
+      heldForReview: otpRes.heldForReview,
+      smsSent: false,
     });
   }
 
@@ -417,6 +420,7 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
   const otpCheck = await verifyOtpCode({
     phone: String(user.phone),
     purpose: 'login',
+    codeScope: 'password_reset',
     code: String(otpCode),
   });
 

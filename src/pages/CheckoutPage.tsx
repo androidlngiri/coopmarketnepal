@@ -83,9 +83,16 @@ export function CheckoutPage() {
   const [paymentReference, setPaymentReference] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpNotice, setOtpNotice] = useState('');
   const [placing, setPlacing] = useState(false);
   const [confirmedOrders, setConfirmedOrders] = useState<CreatedOrderSummary[] | null>(null);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpCooldown]);
 
   const idempotencyKey = useMemo(() => `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`, []);
   const districts = NEPAL_PROVINCES[province]?.districts || [];
@@ -155,17 +162,37 @@ export function CheckoutPage() {
     }
     setOtpSending(true);
     setOtpNotice('');
-    const res = await apiFetch<{ localOtpNotice?: string }>('/api/auth/otp/request', {
+    const res = await apiFetch<{
+      smsSent?: boolean;
+      cooldownSeconds?: number;
+      localOtpNotice?: string;
+      error?: string;
+    }>('/api/auth/otp/request', {
       method: 'POST',
       body: JSON.stringify({ phone: customerPhone, purpose: 'guest_checkout' }),
     });
     setOtpSending(false);
     if (!res.ok) {
-      toast.error(res.error || 'OTP पठाउन सकिएन।');
+      if (res.data?.cooldownSeconds) setOtpCooldown(Number(res.data.cooldownSeconds));
+      toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to send OTP.'));
       return;
     }
-    if (res.data.localOtpNotice) setOtpNotice(res.data.localOtpNotice);
-    else toast.success(lang === 'ne' ? 'OTP पठाइयो।' : 'OTP sent.');
+    if (res.data.localOtpNotice) {
+      setOtpNotice(res.data.localOtpNotice);
+      setOtpCooldown(60);
+      return;
+    }
+    if (!res.data.smsSent) {
+      toast.error(
+        res.data.error ||
+          (lang === 'ne'
+            ? 'SMS डेलिभरी हुन सकेन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+            : 'SMS could not be delivered. Please try again later.')
+      );
+      return;
+    }
+    setOtpCooldown(60);
+    toast.success(lang === 'ne' ? 'OTP पठाइयो।' : 'OTP sent.');
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -467,11 +494,21 @@ export function CheckoutPage() {
                       placeholder="6-digit OTP"
                       className="max-w-[160px] font-mono bg-white"
                     />
-                    <Button type="button" variant="outline" size="sm" disabled={otpSending} onClick={sendCheckoutOtp}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={otpSending || otpCooldown > 0}
+                      onClick={sendCheckoutOtp}
+                    >
                       {otpSending
                         ? lang === 'ne'
                           ? 'पठाउँदै...'
                           : 'Sending...'
+                        : otpCooldown > 0
+                        ? lang === 'ne'
+                          ? `पुनः (${otpCooldown}s)`
+                          : `Resend (${otpCooldown}s)`
                         : lang === 'ne'
                         ? 'OTP पठाउनुहोस्'
                         : 'Send OTP'}

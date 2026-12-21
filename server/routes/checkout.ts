@@ -545,6 +545,43 @@ buyerRouter.post('/addresses', requireAuth, async (req, res) => {
   res.status(201).json({ id: data.id });
 });
 
+buyerRouter.patch('/addresses/:id', requireAuth, async (req, res) => {
+  const { label, recipientName, phone, province, district, municipality, wardNumber, streetAddress } = req.body || {};
+  if (!recipientName || !phone || !province || !district || !municipality || !wardNumber || !streetAddress) {
+    return res.status(400).json({ error: 'ठेगानाका सबै विवरण आवश्यक छन्।' });
+  }
+  const normalized = normalizeNepalPhone(String(phone));
+  if (!isValidNepalMobile(normalized)) {
+    return res.status(400).json({ error: 'मान्य नेपाली मोबाइल नम्बर प्रविष्ट गर्नुहोस्।' });
+  }
+  const sb = requireSupabaseAdmin();
+  const { data, error } = await sb
+    .from('buyer_addresses')
+    .update({
+      label: String(label || 'Home').trim(),
+      recipient_name: String(recipientName).trim(),
+      phone: normalized,
+      province: String(province).trim(),
+      district: String(district).trim(),
+      municipality: String(municipality).trim(),
+      ward_number: String(wardNumber).trim(),
+      street_address: String(streetAddress).trim(),
+    })
+    .eq('id', req.params.id)
+    .eq('user_id', req.authUser!.id)
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    console.error('[buyer/addresses PATCH] Error:', error.message);
+    return res.status(400).json({ error: 'ठेगाना अद्यावधिक गर्न सकिएन।' });
+  }
+  if (!data) {
+    return res.status(404).json({ error: 'ठेगाना फेला परेन।' });
+  }
+  res.json({ ok: true, address: data });
+});
+
 buyerRouter.delete('/addresses/:id', requireAuth, async (req, res) => {
   const sb = requireSupabaseAdmin();
   const { error } = await sb

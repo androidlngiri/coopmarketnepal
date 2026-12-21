@@ -101,6 +101,9 @@ export function CooperativeDashboardPage() {
   const [tab, setTab] = useState<CoopTab>(() => resolveCoopTabFromUrl());
   const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
   const [otpInput, setOtpInput] = useState('');
+  const [otpResending, setOtpResending] = useState(false);
+  const [otpResendCooldown, setOtpResendCooldown] = useState(0);
+  const [otpResendNotice, setOtpResendNotice] = useState('');
   const [aiStoreHint, setAiStoreHint] = useState('');
   const [aiStoreLoading, setAiStoreLoading] = useState(false);
   const [aiQuickLoading, setAiQuickLoading] = useState<'promotion' | 'delivery' | 'support' | null>(null);
@@ -636,6 +639,53 @@ export function CooperativeDashboardPage() {
       }));
       toast.success(lang === 'ne' ? 'AI टिकट ड्राफ्ट भरियो!' : 'Support ticket draft prefilled!');
     }
+  };
+
+  useEffect(() => {
+    if (otpResendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpResendCooldown]);
+
+  const handleResendCoopOtp = async (phoneRaw: string) => {
+    const phone = String(phoneRaw || '').trim();
+    if (!phone) {
+      toast.error(lang === 'ne' ? 'संस्थाको मोबाइल नम्बर उपलब्ध छैन।' : 'Organization mobile number not found.');
+      return;
+    }
+    setOtpResending(true);
+    setOtpResendNotice('');
+    const res = await apiFetch<{
+      smsSent?: boolean;
+      cooldownSeconds?: number;
+      localOtpNotice?: string;
+      error?: string;
+    }>('/api/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({ phone, purpose: 'coop_registration' }),
+    });
+    setOtpResending(false);
+    if (!res.ok) {
+      if (res.data?.cooldownSeconds) setOtpResendCooldown(Number(res.data.cooldownSeconds));
+      toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to resend OTP.'));
+      return;
+    }
+    if (res.data.localOtpNotice) {
+      setOtpResendNotice(res.data.localOtpNotice);
+      setOtpResendCooldown(60);
+      return;
+    }
+    if (!res.data.smsSent) {
+      toast.error(
+        res.data.error ||
+          (lang === 'ne'
+            ? 'SMS डेलिभरी हुन सकेन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+            : 'SMS could not be delivered. Please try again later.')
+      );
+      return;
+    }
+    setOtpResendCooldown(60);
+    toast.success(lang === 'ne' ? 'OTP पुनः पठाइयो।' : 'OTP resent.');
   };
 
   const handleVerifyCoopOtp = async (e: React.FormEvent) => {
@@ -1297,23 +1347,54 @@ export function CooperativeDashboardPage() {
         {coop && coop.status === 'pending_otp' && (
           <form
             onSubmit={handleVerifyCoopOtp}
-            className="p-4 rounded-xl border border-amber-300 bg-amber-50 flex flex-wrap items-center justify-between gap-3"
+            className="p-4 rounded-xl border border-amber-300 bg-amber-50 space-y-2.5"
           >
-            <div className="text-xs text-amber-900">
-              <p className="font-semibold">{lang === 'ne' ? 'मोबाइल OTP प्रमाणीकरण बाँकी छ' : 'Mobile OTP Verification Pending'}</p>
-              <p>{lang === 'ne' ? 'पसल समीक्षाको लागि पठाउन OTP कोड प्रविष्ट गर्नुहोस्।' : 'Enter OTP code to move to admin review.'}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-amber-900">
+                <p className="font-semibold">{lang === 'ne' ? 'मोबाइल OTP प्रमाणीकरण बाँकी छ' : 'Mobile OTP Verification Pending'}</p>
+                <p>
+                  {lang === 'ne'
+                    ? `पसल समीक्षाको लागि पठाउन ${String(coop.contact_phone || '')} मा आएको OTP कोड प्रविष्ट गर्नुहोस्।`
+                    : `Enter the OTP sent to ${String(coop.contact_phone || 'your phone')} to move to admin review.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value)}
+                  placeholder="OTP Code"
+                  className="w-32 h-9 bg-white font-mono"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={otpResending || otpResendCooldown > 0}
+                  onClick={() => void handleResendCoopOtp(String(coop.contact_phone || ''))}
+                  className="bg-white"
+                >
+                  {otpResending
+                    ? lang === 'ne'
+                      ? 'पठाउँदै...'
+                      : 'Sending...'
+                    : otpResendCooldown > 0
+                    ? lang === 'ne'
+                      ? `पुनः (${otpResendCooldown}s)`
+                      : `Resend (${otpResendCooldown}s)`
+                    : lang === 'ne'
+                    ? 'OTP पुनः पठाउनुहोस्'
+                    : 'Resend OTP'}
+                </Button>
+                <Button type="submit" size="sm">
+                  {lang === 'ne' ? 'प्रमाणित' : 'Verify'}
+                </Button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <Input
-                value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value)}
-                placeholder="OTP Code"
-                className="w-32 h-9 bg-white font-mono"
-              />
-              <Button type="submit" size="sm">
-                {lang === 'ne' ? 'प्रमाणित' : 'Verify'}
-              </Button>
-            </div>
+            {otpResendNotice && (
+              <p className="text-xs text-[#0F6B46] font-mono bg-white border border-amber-200 rounded-lg px-2.5 py-1.5">
+                {otpResendNotice}
+              </p>
+            )}
           </form>
         )}
 

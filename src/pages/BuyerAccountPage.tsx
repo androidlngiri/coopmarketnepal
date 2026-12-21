@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, Heart, LogOut, MapPin, Package, RotateCcw, Store, Trash2 } from 'lucide-react';
+import { Briefcase, Heart, LogOut, MapPin, Package, Pencil, RotateCcw, Store, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatDateBS, formatNPR, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
@@ -74,11 +74,12 @@ export function BuyerAccountPage() {
     }>
   >([]);
   const [savingAddr, setSavingAddr] = useState(false);
+  const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
   const [deleteAddrTarget, setDeleteAddrTarget] = useState<{ id: string; label: string } | null>(null);
   const [deletingAddr, setDeletingAddr] = useState(false);
   const [removingWishId, setRemovingWishId] = useState<string | null>(null);
 
-  const [newAddr, setNewAddr] = useState({
+  const emptyAddr = {
     label: 'Home',
     recipientName: '',
     phone: '',
@@ -87,7 +88,8 @@ export function BuyerAccountPage() {
     municipality: '',
     wardNumber: '',
     streetAddress: '',
-  });
+  };
+  const [newAddr, setNewAddr] = useState(emptyAddr);
 
   const loadData = async () => {
     setLoading(true);
@@ -128,15 +130,51 @@ export function BuyerAccountPage() {
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingAddr(true);
-    const res = await apiFetch('/api/buyer/addresses', { method: 'POST', body: JSON.stringify(newAddr) });
+    const isEditing = Boolean(editingAddrId);
+    const res = await apiFetch(isEditing ? `/api/buyer/addresses/${editingAddrId}` : '/api/buyer/addresses', {
+      method: isEditing ? 'PATCH' : 'POST',
+      body: JSON.stringify(newAddr),
+    });
     setSavingAddr(false);
     if (!res.ok) {
-      toast.error(res.error || (lang === 'ne' ? 'ठेगाना थप्न सकिएन।' : 'Could not save address.'));
+      toast.error(
+        res.error ||
+          (lang === 'ne'
+            ? isEditing
+              ? 'ठेगाना अद्यावधिक गर्न सकिएन।'
+              : 'ठेगाना थप्न सकिएन।'
+            : isEditing
+            ? 'Could not update address.'
+            : 'Could not save address.')
+      );
       return;
     }
-    toast.success(lang === 'ne' ? 'ठेगाना सुरक्षित भयो।' : 'Address saved.');
-    setNewAddr({ ...newAddr, recipientName: '', phone: '', municipality: '', wardNumber: '', streetAddress: '' });
+    toast.success(
+      lang === 'ne'
+        ? isEditing
+          ? 'ठेगाना अद्यावधिक भयो।'
+          : 'ठेगाना सुरक्षित भयो।'
+        : isEditing
+        ? 'Address updated.'
+        : 'Address saved.'
+    );
+    setEditingAddrId(null);
+    setNewAddr(emptyAddr);
     loadData();
+  };
+
+  const handleStartEditAddress = (a: (typeof addresses)[number]) => {
+    setEditingAddrId(a.id);
+    setNewAddr({
+      label: a.label || 'Home',
+      recipientName: a.recipient_name || '',
+      phone: a.phone || '',
+      province: a.province || 'बागमती प्रदेश',
+      district: a.district || 'काठमाडौँ',
+      municipality: a.municipality || '',
+      wardNumber: a.ward_number || '',
+      streetAddress: a.street_address || '',
+    });
   };
 
   const handleDeleteAddress = async () => {
@@ -401,21 +439,59 @@ export function BuyerAccountPage() {
                       {a.street_address}, {a.municipality}-{a.ward_number}, {a.district}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={lang === 'ne' ? 'ठेगाना हटाउनुहोस्' : 'Delete address'}
-                    onClick={() => setDeleteAddrTarget({ id: a.id, label: `${a.label} (${a.recipient_name})` })}
-                    className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={lang === 'ne' ? 'ठेगाना सम्पादन गर्नुहोस्' : 'Edit address'}
+                      onClick={() => handleStartEditAddress(a)}
+                      className="text-[#496257] hover:text-[#0F6B46] p-1 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={lang === 'ne' ? 'ठेगाना हटाउनुहोस्' : 'Delete address'}
+                      onClick={() => setDeleteAddrTarget({ id: a.id, label: `${a.label} (${a.recipient_name})` })}
+                      className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}
           </div>
 
           <form onSubmit={handleAddAddress} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
-            <h3 className="font-semibold text-sm">{lang === 'ne' ? 'नयाँ ठेगाना थप्नुहोस्' : 'Add New Address'}</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-sm">
+                {editingAddrId
+                  ? lang === 'ne'
+                    ? 'ठेगाना सम्पादन गर्नुहोस्'
+                    : 'Edit Address'
+                  : lang === 'ne'
+                  ? 'नयाँ ठेगाना थप्नुहोस्'
+                  : 'Add New Address'}
+              </h3>
+              {editingAddrId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAddrId(null);
+                    setNewAddr(emptyAddr);
+                  }}
+                  className="text-xs font-medium text-[#496257] hover:text-[#0C2A1E] hover:underline cursor-pointer"
+                >
+                  {lang === 'ne' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                </button>
+              )}
+            </div>
+            <Input
+              required
+              placeholder={lang === 'ne' ? 'लेबल (उदा: Home, Office)' : 'Label (e.g. Home, Office)'}
+              value={newAddr.label}
+              onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })}
+            />
             <Input
               required
               placeholder={lang === 'ne' ? 'प्राप्तकर्ताको नाम' : 'Recipient Name'}
@@ -478,6 +554,10 @@ export function BuyerAccountPage() {
                 ? lang === 'ne'
                   ? 'सुरक्षित हुँदै...'
                   : 'Saving...'
+                : editingAddrId
+                ? lang === 'ne'
+                  ? 'परिवर्तन सुरक्षित गर्नुहोस्'
+                  : 'Update Address'
                 : lang === 'ne'
                 ? 'ठेगाना सुरक्षित गर्नुहोस्'
                 : 'Save Address'}
