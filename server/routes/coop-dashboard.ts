@@ -24,6 +24,13 @@ import {
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
 import { isValidOrgType } from '../../shared/organization-types.ts';
+import {
+  buildMemberRecord,
+  extractProducerMeta,
+  isSafeMemberPhotoUrl,
+  listCoopMembers,
+  saveCoopMembers,
+} from '../services/coop-members.ts';
 
 export const coopDashboardRouter = Router();
 
@@ -980,10 +987,14 @@ coopDashboardRouter.get('/products', requireCooperativeAccess(), async (req, res
       unknown
     > | null;
     const { product_images: _pi, global_categories: _gc, ...rest } = p;
+    const aiDetails = parseJsonField(p.ai_details_json, {});
+    const producerMeta = extractProducerMeta(aiDetails);
     return {
       ...rest,
-      ai_details_json: parseJsonField(p.ai_details_json, {}),
+      ai_details_json: aiDetails,
       seo_keywords_json: parseJsonField(p.seo_keywords_json, []),
+      producer_type: producerMeta.type,
+      producer_member_id: producerMeta.member_id,
       image_url: imgs.find((i) => i.is_primary)?.image_url || imgs[0]?.image_url || null,
       category_name_ne: cat?.name_ne ?? null,
       category_name_en: cat?.name_en ?? null,
@@ -1076,6 +1087,27 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
     ? b.seoKeywords.map((k: unknown) => String(k ?? '').trim()).filter(Boolean).slice(0, 15)
     : [];
 
+  let resolvedProducerType: 'cooperative' | 'member' = b.producerType === 'member' ? 'member' : 'cooperative';
+  let resolvedMemberId: string | null = null;
+  let resolvedProducerName: string | null = b.producerName || null;
+  if (resolvedProducerType === 'member') {
+    const memberIdInput = String(b.producerMemberId || '').trim();
+    if (!memberIdInput) {
+      return res.status(400).json({ error: 'कृपया सदस्य छान्नुहोस् वा नयाँ सदस्य थप्नुहोस्।' });
+    }
+    const members = await listCoopMembers(sb, coopId);
+    const found = members.find((m) => m.id === memberIdInput && m.is_active);
+    if (!found) {
+      return res.status(400).json({ error: 'चयन गरिएको सदस्य फेला परेन।' });
+    }
+    resolvedMemberId = found.id;
+    resolvedProducerName = found.name_ne || found.name_en || resolvedProducerName;
+  }
+  const mergedAiDetails = {
+    ...sanitizeAiDetails(b.aiDetails),
+    producer_meta: { type: resolvedProducerType, member_id: resolvedMemberId },
+  };
+
   const { data: prod, error: prodErr } = await sb
     .from('products')
     .insert({
@@ -1090,7 +1122,7 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
       short_description_en: b.shortDescriptionEn || null,
       description_ne: b.descriptionNe || '',
       description_en: b.descriptionEn || '',
-      ai_details_json: sanitizeAiDetails(b.aiDetails),
+      ai_details_json: mergedAiDetails,
       seo_title_ne: b.seoTitleNe || null,
       seo_title_en: b.seoTitleEn || null,
       seo_meta_description_ne: b.seoMetaDescriptionNe || null,
@@ -1105,7 +1137,7 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
       low_stock_threshold: Math.max(0, Math.floor(lowThresh)),
       availability_status: stockQty > 0 ? 'in_stock' : 'out_of_stock',
       origin_district: b.originDistrict || null,
-      producer_name: b.producerName || null,
+      producer_name: resolvedProducerName,
       listing_type: b.listingType === 'service' ? 'service' : 'product',
       min_order_qty: Math.max(1, Math.floor(Number(b.minOrderQty || 1) || 1)),
       supply_capacity: b.supplyCapacity ? String(b.supplyCapacity).trim().slice(0, 200) : null,
@@ -1208,7 +1240,46 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
   if (b.shortDescriptionEn !== undefined) updatePayload.short_description_en = b.shortDescriptionEn;
   if (b.descriptionNe !== undefined) updatePayload.description_ne = b.descriptionNe;
   if (b.descriptionEn !== undefined) updatePayload.description_en = b.descriptionEn;
-  if (b.aiDetails !== undefined) updatePayload.ai_details_json = sanitizeAiDetails(b.aiDetails);
+  const existingAiDetails = (parseJsonField(existing.ai_details_json, {}) || {}) as Record<string, unknown>;
+  const existingProducerMeta = extractProducerMeta(existingAiDetails);
+  let nextProducerMeta = existingProducerMeta;
+  let aiDetailsChanged = false;
+
+  if (b.producerType !== undefined || b.producerMemberId !== undefined) {
+    const requestedType: 'cooperative' | 'member' =
+      b.producerType === 'member'
+        ? 'member'
+        : b.producerType === 'cooperative'
+        ? 'cooperative'
+        : existingProducerMeta.type;
+    if (requestedType === 'member') {
+      const targetMemberId = String(b.producerMemberId ?? existingProducerMeta.member_id ?? '').trim();
+      if (!targetMemberId) {
+        return res.status(400).json({ error: 'कृपया सदस्य छान्नुहोस् वा नयाँ सदस्य थप्नुहोस्।' });
+      }
+      const members = await listCoopMembers(sb, coopId);
+      const found = members.find((m) => m.id === targetMemberId && m.is_active);
+      if (!found) {
+        return res.status(400).json({ error: 'चयन गरिएको सदस्य फेला परेन।' });
+      }
+      nextProducerMeta = { type: 'member', member_id: found.id };
+      updatePayload.producer_name = found.name_ne || found.name_en || b.producerName || existing.producer_name;
+    } else {
+      nextProducerMeta = { type: 'cooperative', member_id: null };
+      if (b.producerName !== undefined) {
+        updatePayload.producer_name = b.producerName || null;
+      } else if (existingProducerMeta.type === 'member') {
+        updatePayload.producer_name = String(coop.name_ne || coop.name_en || '') || null;
+      }
+    }
+    aiDetailsChanged = true;
+  }
+
+  if (b.aiDetails !== undefined || aiDetailsChanged) {
+    const baseDetails =
+      b.aiDetails !== undefined ? sanitizeAiDetails(b.aiDetails) : { ...existingAiDetails };
+    updatePayload.ai_details_json = { ...baseDetails, producer_meta: nextProducerMeta };
+  }
   if (b.seoTitleNe !== undefined) updatePayload.seo_title_ne = b.seoTitleNe;
   if (b.seoTitleEn !== undefined) updatePayload.seo_title_en = b.seoTitleEn;
   if (b.seoMetaDescriptionNe !== undefined) updatePayload.seo_meta_description_ne = b.seoMetaDescriptionNe;
@@ -1229,7 +1300,9 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
   if (b.globalCategoryId !== undefined) updatePayload.global_category_id = b.globalCategoryId || null;
   if (b.coopCategoryId !== undefined) updatePayload.coop_category_id = b.coopCategoryId || null;
   if (b.originDistrict !== undefined) updatePayload.origin_district = b.originDistrict || null;
-  if (b.producerName !== undefined) updatePayload.producer_name = b.producerName || null;
+  if (b.producerName !== undefined && nextProducerMeta.type === 'cooperative') {
+    updatePayload.producer_name = b.producerName || null;
+  }
   if (b.listingType !== undefined && ['product', 'service'].includes(String(b.listingType))) {
     updatePayload.listing_type = b.listingType;
   }
@@ -2009,6 +2082,240 @@ coopDashboardRouter.delete('/staff/:id', requireCooperativeAccess('manage_staff'
   const sb = requireSupabaseAdmin();
   await sb.from('cooperative_staff').delete().eq('id', req.params.id).eq('cooperative_id', req.cooperativeId!);
   res.json({ ok: true });
+});
+
+// ========================
+// Cooperative Members / Producers Directory (private phone stored securely, public card strips phone)
+// ========================
+
+coopDashboardRouter.get('/members', requireCooperativeAccess(), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const [members, prodRes] = await Promise.all([
+    listCoopMembers(sb, coopId),
+    sb.from('products').select('id, ai_details_json').eq('cooperative_id', coopId).is('deleted_at', null),
+  ]);
+
+  const counts = new Map<string, number>();
+  for (const p of prodRes.data || []) {
+    const meta = extractProducerMeta(p.ai_details_json);
+    if (meta.type === 'member' && meta.member_id) {
+      counts.set(meta.member_id, (counts.get(meta.member_id) || 0) + 1);
+    }
+  }
+
+  res.json({
+    members: members
+      .map((m) => ({ ...m, product_count: counts.get(m.id) || 0 }))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+  });
+});
+
+coopDashboardRouter.post('/members', requireCooperativeAccess('manage_products'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const b = req.body || {};
+
+  const nameNe = String(b.nameNe ?? b.name_ne ?? b.name ?? '').trim();
+  const nameEn = String(b.nameEn ?? b.name_en ?? nameNe).trim();
+  if (!nameNe && !nameEn) {
+    return res.status(400).json({ error: 'सदस्यको नाम अनिवार्य छ।' });
+  }
+
+  const { data: coopRow } = await sb.from('cooperatives').select('district').eq('id', coopId).maybeSingle();
+  let photoUrl: string | null = b.photoUrl ? String(b.photoUrl).trim() : null;
+  if (photoUrl && (!b.photoBase64 || !String(b.photoBase64).startsWith('data:')) && !isSafeMemberPhotoUrl(photoUrl)) {
+    return res.status(400).json({ error: 'अमान्य फोटो URL।' });
+  }
+  if (b.photoBase64 && String(b.photoBase64).startsWith('data:')) {
+    try {
+      photoUrl = (
+        await uploadBase64ToSupabaseStorage({
+          dataUrl: String(b.photoBase64),
+          bucket: 'product-images',
+          folder: `${coopId}/members`,
+        })
+      ).url;
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'फोटो अपलोड असफल।' });
+    }
+  }
+
+  const members = await listCoopMembers(sb, coopId);
+  if (members.length >= 1000) {
+    return res.status(400).json({ error: 'अधिकतम १,००० सदस्य मात्र दर्ता गर्न सकिन्छ।' });
+  }
+
+  const record = buildMemberRecord(coopId, { ...b, nameNe, nameEn, photoUrl }, coopRow?.district || null);
+  members.unshift(record);
+  await saveCoopMembers(sb, coopId, members);
+
+  res.status(201).json({ member: { ...record, product_count: 0 } });
+});
+
+coopDashboardRouter.post('/members/import', requireCooperativeAccess('manage_products'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const rows = Array.isArray(req.body?.members) ? req.body.members : [];
+  if (rows.length === 0) {
+    return res.status(400).json({ error: 'आयात गर्न कम्तीमा १ सदस्यको विवरण चाहिन्छ।' });
+  }
+  if (rows.length > 500) {
+    return res.status(400).json({ error: 'एकैपटकमा अधिकतम ५०० सदस्य मात्र आयात गर्न सकिन्छ।' });
+  }
+
+  const { data: coopRow } = await sb.from('cooperatives').select('district').eq('id', coopId).maybeSingle();
+  const existing = await listCoopMembers(sb, coopId);
+  const existingKeys = new Set(
+    existing.map((m) => `${(m.name_ne || m.name_en).toLowerCase()}::${(m.phone || '').replace(/\D/g, '')}`)
+  );
+
+  let added = 0;
+  let skipped = 0;
+  const created = [];
+
+  for (const raw of rows) {
+    if (!raw || typeof raw !== 'object') {
+      skipped++;
+      continue;
+    }
+    const r = raw as Record<string, unknown>;
+    const nameNe = String(r.nameNe ?? r.name_ne ?? r.name ?? '').trim();
+    const nameEn = String(r.nameEn ?? r.name_en ?? nameNe).trim();
+    if (!nameNe && !nameEn) {
+      skipped++;
+      continue;
+    }
+    const phoneDigits = String(r.phone || '').replace(/\D/g, '');
+    const key = `${(nameNe || nameEn).toLowerCase()}::${phoneDigits}`;
+    if (existingKeys.has(key) || existing.length + added >= 1000) {
+      skipped++;
+      continue;
+    }
+    const rec = buildMemberRecord(coopId, { ...r, nameNe, nameEn }, coopRow?.district || null);
+    existingKeys.add(key);
+    created.push(rec);
+    added++;
+  }
+
+  if (created.length > 0) {
+    await saveCoopMembers(sb, coopId, [...created, ...existing]);
+  }
+
+  res.status(201).json({ added, skipped, total: existing.length + added });
+});
+
+coopDashboardRouter.patch('/members/:id', requireCooperativeAccess('manage_products'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const members = await listCoopMembers(sb, coopId);
+  const idx = members.findIndex((m) => m.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
+
+  const b = req.body || {};
+  const current = members[idx];
+
+  let nextPhoto = current.photo_url;
+  if (b.photoUrl !== undefined) {
+    const raw = String(b.photoUrl || '').trim();
+    nextPhoto = raw && isSafeMemberPhotoUrl(raw) ? raw : null;
+  }
+  if (b.photoBase64 && String(b.photoBase64).startsWith('data:')) {
+    try {
+      nextPhoto = (
+        await uploadBase64ToSupabaseStorage({
+          dataUrl: String(b.photoBase64),
+          bucket: 'product-images',
+          folder: `${coopId}/members`,
+        })
+      ).url;
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'फोटो अपलोड असफल।' });
+    }
+  }
+
+  const nextNameNe = b.nameNe !== undefined || b.name_ne !== undefined
+    ? String(b.nameNe ?? b.name_ne ?? '').trim().slice(0, 120)
+    : current.name_ne;
+  const nextNameEn = b.nameEn !== undefined || b.name_en !== undefined
+    ? String(b.nameEn ?? b.name_en ?? nextNameNe).trim().slice(0, 120)
+    : current.name_en;
+  if (!nextNameNe && !nextNameEn) {
+    return res.status(400).json({ error: 'सदस्यको नाम खाली हुन सक्दैन।' });
+  }
+
+  const updated = {
+    ...current,
+    member_code:
+      b.memberCode !== undefined || b.member_code !== undefined
+        ? String(b.memberCode ?? b.member_code ?? '').trim().slice(0, 40) || null
+        : current.member_code,
+    name_ne: nextNameNe || nextNameEn,
+    name_en: nextNameEn || nextNameNe,
+    ward_or_village:
+      b.wardOrVillage !== undefined || b.ward_or_village !== undefined
+        ? String(b.wardOrVillage ?? b.ward_or_village ?? '').trim().slice(0, 120) || null
+        : current.ward_or_village,
+    district:
+      b.district !== undefined ? String(b.district || '').trim().slice(0, 60) || null : current.district,
+    phone: b.phone !== undefined ? String(b.phone || '').trim().slice(0, 25) || null : current.phone,
+    bio_ne:
+      b.bioNe !== undefined || b.bio_ne !== undefined
+        ? String(b.bioNe ?? b.bio_ne ?? '').trim().slice(0, 220) || null
+        : current.bio_ne,
+    bio_en:
+      b.bioEn !== undefined || b.bio_en !== undefined
+        ? String(b.bioEn ?? b.bio_en ?? '').trim().slice(0, 220) || null
+        : current.bio_en,
+    photo_url: nextPhoto,
+    is_active: b.isActive !== undefined ? Boolean(b.isActive) : current.is_active,
+    updated_at: new Date().toISOString(),
+  };
+
+  members[idx] = updated;
+  await saveCoopMembers(sb, coopId, members);
+
+  res.json({ member: updated });
+});
+
+coopDashboardRouter.delete('/members/:id', requireCooperativeAccess('manage_products'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const memberId = String(req.params.id);
+  const members = await listCoopMembers(sb, coopId);
+  const nextMembers = members.filter((m) => m.id !== memberId);
+  if (nextMembers.length === members.length) {
+    return res.status(404).json({ error: 'सदस्य फेला परेन।' });
+  }
+
+  await saveCoopMembers(sb, coopId, nextMembers);
+
+  // Safely detach from any products linked to this deleted member
+  const { data: prodRows } = await sb
+    .from('products')
+    .select('id, ai_details_json')
+    .eq('cooperative_id', coopId)
+    .is('deleted_at', null);
+
+  const updates = (prodRows || []).filter((p) => {
+    const meta = extractProducerMeta(p.ai_details_json);
+    return meta.type === 'member' && meta.member_id === memberId;
+  });
+
+  if (updates.length > 0) {
+    await Promise.all(
+      updates.map((p) => {
+        const cur = (parseJsonField(p.ai_details_json, {}) || {}) as Record<string, unknown>;
+        return sb
+          .from('products')
+          .update({ ai_details_json: { ...cur, producer_meta: { type: 'cooperative', member_id: null } } })
+          .eq('id', p.id)
+          .eq('cooperative_id', coopId);
+      })
+    );
+  }
+
+  res.json({ ok: true, detachedProducts: updates.length });
 });
 
 // 10. Subscription, Billing, Notifications, Documents & Support

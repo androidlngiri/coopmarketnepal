@@ -14,6 +14,11 @@ import {
   scoreSmartMatch,
   scoreSmartMatchDetailed,
 } from '../../shared/smart-search.ts';
+import {
+  extractProducerMeta,
+  listCoopMembers,
+  toPublicMember,
+} from '../services/coop-members.ts';
 
 const AI_INTENT_CACHE_TTL_MS = 30 * 60 * 1000;
 const AI_INTENT_CACHE_MAX = 250;
@@ -782,8 +787,9 @@ publicRouter.get('/products/:slug', async (req, res) => {
       return Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0);
     });
     const product = flattenProductRow(rawProduct as Record<string, unknown>);
+    const producerMeta = extractProducerMeta(rawProduct.ai_details_json);
 
-    const [delivRes, relatedRes] = await Promise.all([
+    const [delivRes, relatedRes, members] = await Promise.all([
       sb.from('delivery_configs').select('*').eq('cooperative_id', product.cooperative_id).maybeSingle(),
       sb
         .from('products')
@@ -796,12 +802,30 @@ publicRouter.get('/products/:slug', async (req, res) => {
         .is('cooperatives.deleted_at', null)
         .eq('cooperatives.stores.is_published', true)
         .limit(4),
+      producerMeta.type === 'member' && producerMeta.member_id
+        ? listCoopMembers(sb, String(product.cooperative_id))
+        : Promise.resolve([]),
     ]);
+
+    const foundMember =
+      producerMeta.type === 'member' && producerMeta.member_id
+        ? members.find((m) => m.id === producerMeta.member_id && m.is_active) || null
+        : null;
+    const publicMember = toPublicMember(foundMember);
+
+    // Strip internal producer_meta from public ai_details_json
+    const publicAiDetails = { ...((product.ai_details_json as Record<string, unknown>) || {}) };
+    delete publicAiDetails.producer_meta;
 
     const related = (relatedRes.data || []).map((r) => flattenProductRow(r as Record<string, unknown>));
 
     res.json({
-      product,
+      product: {
+        ...product,
+        ai_details_json: publicAiDetails,
+        producer_type: publicMember ? 'member' : 'cooperative',
+        producer_member: publicMember,
+      },
       images,
       deliveryConfig: delivRes.data
         ? { ...delivRes.data, delivery_areas: parseJsonField(delivRes.data.delivery_areas_json, []) }

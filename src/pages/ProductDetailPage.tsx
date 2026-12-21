@@ -55,6 +55,17 @@ interface ProductDetailResponse {
     cooperative_name_en: string;
     cooperative_province: string;
     registration_number: string;
+    producer_type?: 'cooperative' | 'member';
+    producer_member?: {
+      id: string;
+      name_ne: string;
+      name_en: string;
+      ward_or_village?: string | null;
+      district?: string | null;
+      bio_ne?: string | null;
+      bio_en?: string | null;
+      photo_url?: string | null;
+    } | null;
   };
   images: Array<{ id: string; image_url: string; alt_text: string }>;
   deliveryConfig: {
@@ -405,6 +416,59 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 : `Available: ${product.stock_quantity}`}
             </span>
           </div>
+
+          {product.producer_type === 'member' && product.producer_member && (
+            <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#F4F7F5] border border-[#0F6B46]/25">
+              <div className="w-12 h-12 rounded-full bg-white border border-[#D2DFD7] overflow-hidden shrink-0 flex items-center justify-center text-sm font-bold text-[#0F6B46]">
+                {product.producer_member.photo_url ? (
+                  <img
+                    src={product.producer_member.photo_url}
+                    alt={lang === 'ne' ? product.producer_member.name_ne : product.producer_member.name_en}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>
+                    {(lang === 'ne' ? product.producer_member.name_ne : product.producer_member.name_en).slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0F6B46]">
+                    {lang === 'ne' ? 'उत्पादक सदस्य' : 'Produced by Member'}
+                  </span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46]" />
+                </div>
+                <p className="text-sm font-bold text-[#0C2A1E]">
+                  {lang === 'ne'
+                    ? product.producer_member.name_ne || product.producer_member.name_en
+                    : product.producer_member.name_en || product.producer_member.name_ne}
+                </p>
+                {(product.producer_member.ward_or_village || product.producer_member.district) && (
+                  <p className="text-xs text-[#496257] inline-flex items-center gap-1">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>
+                      {[product.producer_member.ward_or_village, product.producer_member.district]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
+                  </p>
+                )}
+                {(product.producer_member.bio_ne || product.producer_member.bio_en) && (
+                  <p className="text-xs text-[#284035] leading-relaxed">
+                    {lang === 'ne'
+                      ? product.producer_member.bio_ne || product.producer_member.bio_en
+                      : product.producer_member.bio_en || product.producer_member.bio_ne}
+                  </p>
+                )}
+                <p className="text-[11px] text-[#496257]">
+                  {lang === 'ne'
+                    ? 'अर्डर, भुक्तानी र डेलिभरी सुरक्षित रूपमा सहकारीमार्फत व्यवस्थापन हुन्छ।'
+                    : 'Orders, payment, and delivery are fulfilled safely through the cooperative.'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {(product.min_order_qty || product.supply_capacity || product.production_location || product.listing_type === 'service') && (
             <div className="grid grid-cols-2 gap-2 text-xs bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
