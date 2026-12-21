@@ -8,6 +8,34 @@ import {
   type SmartSearchIntent,
 } from '../gemini.ts';
 import { getSupabaseAdminClient, parseJsonField, type requireSupabaseAdmin } from '../supabase-admin.ts';
+import {
+  analyzeSmartQuery,
+  findTypoSuggestion,
+  scoreSmartMatch,
+  scoreSmartMatchDetailed,
+} from '../../shared/smart-search.ts';
+
+const AI_INTENT_CACHE_TTL_MS = 30 * 60 * 1000;
+const AI_INTENT_CACHE_MAX = 250;
+const aiIntentCache = new Map<string, { intent: SmartSearchIntent; expiresAt: number }>();
+
+function getCachedAiIntent(key: string): SmartSearchIntent | null {
+  const hit = aiIntentCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    aiIntentCache.delete(key);
+    return null;
+  }
+  return hit.intent;
+}
+
+function setCachedAiIntent(key: string, intent: SmartSearchIntent): void {
+  if (aiIntentCache.size >= AI_INTENT_CACHE_MAX) {
+    const oldestKey = aiIntentCache.keys().next().value;
+    if (oldestKey) aiIntentCache.delete(oldestKey);
+  }
+  aiIntentCache.set(key, { intent, expiresAt: Date.now() + AI_INTENT_CACHE_TTL_MS });
+}
 
 export const publicRouter = Router();
 
@@ -262,63 +290,84 @@ publicRouter.get('/cooperatives', async (req, res) => {
     const { data, error } = await query;
     if (error) throw new Error(error.message);
 
-    const search = q && String(q).trim().toLowerCase();
-    const cooperatives = (data || [])
-      .map((c: Record<string, unknown>) => {
-        const store = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as Record<string, unknown>;
-        const prods = (c.products as Array<{ status: string; is_prohibited: boolean }>) || [];
-        return {
-          id: c.id,
-          slug: c.slug,
-          name_ne: c.name_ne,
-          name_en: c.name_en,
-          cooperative_type: c.cooperative_type,
-          province: c.province,
-          district: c.district,
-          municipality: c.municipality,
-          ward_number: c.ward_number,
-          tole_address: c.tole_address,
-          contact_phone: c.contact_phone,
-          contact_email: c.contact_email,
-          whatsapp_number: c.whatsapp_number,
-          website_url: c.website_url,
-          facebook_url: c.facebook_url,
-          production_capacity: c.production_capacity,
-          products_summary: c.products_summary,
-          authorized_rep_name: c.authorized_rep_name,
-          authorized_rep_designation: c.authorized_rep_designation,
-          org_metadata_json: parseJsonField(c.org_metadata_json, {}),
-          logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
-          is_featured: c.is_featured,
-          registration_number: c.registration_number,
-          approved_at: c.approved_at,
-          store_name_ne: store?.store_name_ne,
-          store_name_en: store?.store_name_en,
-          tagline_ne: store?.tagline_ne,
-          tagline_en: store?.tagline_en,
-          banner_url: store?.banner_url,
-          primary_color: store?.primary_color,
-          product_count: prods.filter((p) => p.status === 'published' && !p.is_prohibited).length,
-        };
-      })
-      .filter((c) => {
-        if (!search) return true;
-        return [
-          c.name_ne,
-          c.name_en,
-          c.store_name_ne,
-          c.store_name_en,
-          c.district,
-          c.municipality,
-          c.products_summary,
-          c.production_capacity,
-          c.authorized_rep_name,
-        ]
-          .filter(Boolean)
-          .some((f) => String(f).toLowerCase().includes(search));
-      });
+    const searchRaw = q ? String(q).trim() : '';
+    const analysis = searchRaw ? analyzeSmartQuery(searchRaw) : null;
+    const mappedCoops = (data || []).map((c: Record<string, unknown>) => {
+      const store = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as Record<string, unknown>;
+      const prods = (c.products as Array<{ status: string; is_prohibited: boolean }>) || [];
+      return {
+        id: c.id,
+        slug: c.slug,
+        name_ne: c.name_ne,
+        name_en: c.name_en,
+        cooperative_type: c.cooperative_type,
+        province: c.province,
+        district: c.district,
+        municipality: c.municipality,
+        ward_number: c.ward_number,
+        tole_address: c.tole_address,
+        contact_phone: c.contact_phone,
+        contact_email: c.contact_email,
+        whatsapp_number: c.whatsapp_number,
+        website_url: c.website_url,
+        facebook_url: c.facebook_url,
+        production_capacity: c.production_capacity,
+        products_summary: c.products_summary,
+        authorized_rep_name: c.authorized_rep_name,
+        authorized_rep_designation: c.authorized_rep_designation,
+        org_metadata_json: parseJsonField(c.org_metadata_json, {}),
+        logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
+        is_featured: c.is_featured,
+        registration_number: c.registration_number,
+        approved_at: c.approved_at,
+        store_name_ne: store?.store_name_ne,
+        store_name_en: store?.store_name_en,
+        tagline_ne: store?.tagline_ne,
+        tagline_en: store?.tagline_en,
+        banner_url: store?.banner_url,
+        primary_color: store?.primary_color,
+        product_count: prods.filter((p) => p.status === 'published' && !p.is_prohibited).length,
+      };
+    });
 
-    res.json({ cooperatives });
+    const cooperatives = analysis
+      ? mappedCoops
+          .map((c) => ({
+            coop: c,
+            score: scoreSmartMatch(analysis, [
+              { text: String(c.name_ne || ''), weight: 1.4 },
+              { text: String(c.name_en || ''), weight: 1.4 },
+              { text: String(c.store_name_ne || ''), weight: 1.3 },
+              { text: String(c.store_name_en || ''), weight: 1.3 },
+              { text: String(c.district || ''), weight: 1.3 },
+              { text: String(c.municipality || ''), weight: 1.0 },
+              { text: String(c.products_summary || ''), weight: 1.2 },
+              { text: String(c.production_capacity || ''), weight: 0.8 },
+              { text: String(c.authorized_rep_name || ''), weight: 0.9 },
+            ]),
+          }))
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return Number(Boolean(b.coop.is_featured)) - Number(Boolean(a.coop.is_featured));
+          })
+          .map((entry) => entry.coop)
+      : mappedCoops;
+
+    const suggestion = analysis
+      ? findTypoSuggestion(
+          searchRaw,
+          mappedCoops.flatMap((c) => [
+            String(c.name_en || ''),
+            String(c.name_ne || ''),
+            String(c.store_name_en || ''),
+            String(c.district || ''),
+            String(c.products_summary || ''),
+          ])
+        )
+      : null;
+
+    res.json({ cooperatives, suggestion });
   } catch (err) {
     console.error('[GET /cooperatives] Error:', err);
     res.status(500).json({ error: 'सहकारी सूची लोड गर्न असफल भयो।' });
@@ -535,39 +584,52 @@ publicRouter.get('/products', async (req, res) => {
       .limit(250);
     if (error) throw new Error(error.message);
 
-    const search = q && String(q).trim().toLowerCase();
+    const searchRaw = q ? String(q).trim() : '';
+    const analysis = searchRaw ? analyzeSmartQuery(searchRaw) : null;
     const maxMoqNum = maxMoq ? Number(maxMoq) : null;
 
-    let products = (data || [])
-      .map((p) => flattenProductRow(p as Record<string, unknown>))
-      .filter((p) => {
+    const allFlattened = (data || []).map((p) => flattenProductRow(p as Record<string, unknown>));
+    const scoredProducts = allFlattened
+      .map((p) => {
         if (discounted === '1') {
           if (
             p.discount_price_npr === null ||
             Number(p.discount_price_npr) <= 0 ||
             Number(p.discount_price_npr) >= Number(p.price_npr)
           ) {
-            return false;
+            return null;
           }
         }
         if (maxMoqNum && Number.isFinite(maxMoqNum) && Number(p.min_order_qty || 1) > maxMoqNum) {
-          return false;
+          return null;
         }
-        if (search) {
-          const hay = [
-            p.name_ne,
-            p.name_en,
-            p.description_ne,
-            p.description_en,
-            p.cooperative_name_ne,
-            p.cooperative_name_en,
-            p.production_location,
-            p.supply_capacity,
-          ];
-          if (!hay.filter(Boolean).some((v) => String(v).toLowerCase().includes(search))) return false;
+        if (!analysis) {
+          return { product: p, score: 0 };
         }
-        return true;
-      });
+        const match = scoreSmartMatchDetailed(analysis, [
+          { text: String(p.name_ne || ''), weight: 1.6 },
+          { text: String(p.name_en || ''), weight: 1.6 },
+          { text: String(p.short_description_ne || ''), weight: 1.1 },
+          { text: String(p.short_description_en || ''), weight: 1.1 },
+          { text: String(p.description_ne || ''), weight: 0.8 },
+          { text: String(p.description_en || ''), weight: 0.8 },
+          { text: String(p.cooperative_name_ne || ''), weight: 1.1 },
+          { text: String(p.cooperative_name_en || ''), weight: 1.1 },
+          { text: String(p.cooperative_district || ''), weight: 1.25 },
+          { text: String(p.category_name_ne || ''), weight: 1.2 },
+          { text: String(p.category_name_en || ''), weight: 1.2 },
+          { text: String(p.production_location || ''), weight: 1.0 },
+          { text: String(p.supply_capacity || ''), weight: 0.7 },
+          { text: String(p.sku || ''), weight: 1.0 },
+          {
+            text: Array.isArray(p.seo_keywords_json) ? (p.seo_keywords_json as string[]).join(' ') : '',
+            weight: 1.2,
+          },
+        ]);
+        if (match.score <= 0) return null;
+        return { product: p, score: match.score };
+      })
+      .filter((entry): entry is { product: Record<string, unknown>; score: number } => Boolean(entry));
 
     const effectivePrice = (p: Record<string, unknown>) =>
       p.discount_price_npr !== null &&
@@ -577,22 +639,37 @@ publicRouter.get('/products', async (req, res) => {
         : Number(p.price_npr);
 
     if (sort === 'price_asc') {
-      products.sort((a, b) => effectivePrice(a) - effectivePrice(b));
+      scoredProducts.sort((a, b) => effectivePrice(a.product) - effectivePrice(b.product));
     } else if (sort === 'price_desc') {
-      products.sort((a, b) => effectivePrice(b) - effectivePrice(a));
+      scoredProducts.sort((a, b) => effectivePrice(b.product) - effectivePrice(a.product));
     } else if (sort === 'newest') {
-      products.sort((a, b) => new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime());
+      scoredProducts.sort(
+        (a, b) => new Date(String(b.product.created_at)).getTime() - new Date(String(a.product.created_at)).getTime()
+      );
     } else {
-      products.sort((a, b) => {
-        if (Boolean(b.is_platform_featured) !== Boolean(a.is_platform_featured)) {
-          return b.is_platform_featured ? 1 : -1;
+      scoredProducts.sort((a, b) => {
+        if (analysis && b.score !== a.score) return b.score - a.score;
+        if (Boolean(b.product.is_platform_featured) !== Boolean(a.product.is_platform_featured)) {
+          return b.product.is_platform_featured ? 1 : -1;
         }
-        return new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime();
+        return new Date(String(b.product.created_at)).getTime() - new Date(String(a.product.created_at)).getTime();
       });
     }
 
-    products = products.slice(0, 60);
-    res.json({ products });
+    const suggestion = analysis
+      ? findTypoSuggestion(
+          searchRaw,
+          allFlattened.flatMap((p) => [
+            String(p.name_en || ''),
+            String(p.name_ne || ''),
+            String(p.cooperative_district || ''),
+            String(p.category_name_en || ''),
+          ])
+        )
+      : null;
+
+    const products = scoredProducts.slice(0, 60).map((entry) => entry.product);
+    res.json({ products, suggestion });
   } catch (err) {
     console.error('[GET /products] Error:', err);
     res.status(500).json({ error: 'उत्पादन सूची लोड गर्न असफल भयो।' });
@@ -751,23 +828,24 @@ publicRouter.get('/legal/:doc', async (req, res) => {
   res.json({ doc, custom: data ? parseJsonField(data.value_json, null) : null });
 });
 
-// Smart Romanized/Nepali/English Search (uses Gemini Flash-Lite if available, gracefully falls back to DB text search)
+// Hybrid Smart Search: Layer 1 (free, instant bilingual/Romanized/typo matching) first;
+// Layer 2 (cached Gemini AI fallback) only when < 3 matches or natural-language/price sentence.
 publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 1000), async (req, res) => {
   try {
     const rawQuery = String(req.query.q || '').trim();
     const language: 'ne' | 'en' = req.query.lang === 'en' ? 'en' : 'ne';
     if (rawQuery.length < 2) {
-      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false });
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false, suggestion: null, correctedFrom: null });
     }
 
     const sb = getSupabaseAdminClient();
     if (!sb) {
-      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false, unconfigured: true });
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false, suggestion: null, correctedFrom: null, unconfigured: true });
     }
 
     const activeCoopIds = await getActiveSubscribedCoopIds(sb);
     if (activeCoopIds.length === 0) {
-      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false });
+      return res.json({ products: [], cooperatives: [], intent: null, aiUsed: false, suggestion: null, correctedFrom: null });
     }
 
     const [catsRes, prodsRes, coopsRes] = await Promise.all([
@@ -791,7 +869,7 @@ publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 
       sb
         .from('cooperatives')
         .select(
-          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, logo_url, is_featured,
+          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, products_summary, logo_url, is_featured,
            stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, is_published),
            products (id, status, is_prohibited)`
         )
@@ -803,27 +881,91 @@ publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 
     ]);
 
     const categories = (catsRes.data || []) as Array<{ id: string; slug: string; name_ne: string; name_en: string }>;
+    const allProducts = (prodsRes.data || []).map((p) => flattenProductRow(p as Record<string, unknown>));
+    const allCoops = (coopsRes.data || []).map((c: Record<string, unknown>) => {
+      const store = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as Record<string, unknown>;
+      const prods = (c.products as Array<{ status: string; is_prohibited: boolean }>) || [];
+      return {
+        id: c.id,
+        slug: c.slug,
+        name_ne: c.name_ne,
+        name_en: c.name_en,
+        district: c.district,
+        municipality: c.municipality,
+        products_summary: c.products_summary,
+        logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
+        store_name_ne: store?.store_name_ne,
+        store_name_en: store?.store_name_en,
+        product_count: prods.filter((p) => p.status === 'published' && !p.is_prohibited).length,
+      };
+    });
+
+    const analysis = analyzeSmartQuery(rawQuery);
+    const productFields = (p: Record<string, unknown>) => [
+      { text: String(p.name_ne || ''), weight: 1.6 },
+      { text: String(p.name_en || ''), weight: 1.6 },
+      { text: String(p.short_description_ne || ''), weight: 1.1 },
+      { text: String(p.short_description_en || ''), weight: 1.1 },
+      { text: String(p.description_ne || ''), weight: 0.8 },
+      { text: String(p.description_en || ''), weight: 0.8 },
+      { text: String(p.cooperative_name_ne || ''), weight: 1.1 },
+      { text: String(p.cooperative_name_en || ''), weight: 1.1 },
+      { text: String(p.cooperative_district || ''), weight: 1.25 },
+      { text: String(p.category_name_ne || ''), weight: 1.2 },
+      { text: String(p.category_name_en || ''), weight: 1.2 },
+      { text: String(p.sku || ''), weight: 1.0 },
+      {
+        text: Array.isArray(p.seo_keywords_json) ? (p.seo_keywords_json as string[]).join(' ') : '',
+        weight: 1.2,
+      },
+    ];
+    const coopFields = (c: (typeof allCoops)[number]) => [
+      { text: String(c.name_ne || ''), weight: 1.4 },
+      { text: String(c.name_en || ''), weight: 1.4 },
+      { text: String(c.store_name_ne || ''), weight: 1.3 },
+      { text: String(c.store_name_en || ''), weight: 1.3 },
+      { text: String(c.district || ''), weight: 1.3 },
+      { text: String(c.municipality || ''), weight: 0.9 },
+      { text: String(c.products_summary || ''), weight: 1.2 },
+    ];
+
+    // Layer 1: instant local bilingual + synonym + fuzzy-typo matching
+    const layer1Products = allProducts
+      .map((p) => ({ product: p, match: scoreSmartMatchDetailed(analysis, productFields(p)) }))
+      .filter((item) => item.match.score > 0)
+      .sort((a, b) => b.match.score - a.match.score);
+
+    const layer1Coops = allCoops
+      .map((c) => ({ coop: c, score: scoreSmartMatch(analysis, coopFields(c)) }))
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    // Layer 2: Gemini AI only when Layer 1 finds < 3 products OR query is natural-language/price sentence
     let intent: SmartSearchIntent | null = null;
     let aiUsed = false;
+    const needsAiFallback =
+      isGeminiConfigured() &&
+      rawQuery.length >= 3 &&
+      rawQuery.length <= 120 &&
+      (layer1Products.length < 3 || analysis.isNaturalLanguage);
 
-    const shouldUseAi = isGeminiConfigured() && rawQuery.length >= 3 && rawQuery.length <= 120;
-    if (shouldUseAi) {
-      try {
-        intent = await parseSmartSearchIntentWithGemini({ query: rawQuery, language, categories });
+    if (needsAiFallback) {
+      const cacheKey = `${language}:${analysis.normalized}`;
+      const cached = getCachedAiIntent(cacheKey);
+      if (cached) {
+        intent = cached;
         aiUsed = true;
-      } catch {
-        // Fallback silently to standard search so typing remains fast and never fails
-        intent = null;
+      } else {
+        try {
+          intent = await parseSmartSearchIntentWithGemini({ query: rawQuery, language, categories });
+          setCachedAiIntent(cacheKey, intent);
+          aiUsed = true;
+        } catch {
+          // Fallback silently to Layer 1 so typing remains fast and never fails
+          intent = null;
+        }
       }
     }
-
-    const searchTerms = Array.from(
-      new Set(
-        [rawQuery.toLowerCase(), ...(intent?.keywords || []).map((k) => k.toLowerCase()), intent?.districtHint?.toLowerCase() || '']
-          .map((s) => s.trim())
-          .filter((s) => s.length >= 2)
-      )
-    );
 
     const effectivePrice = (p: Record<string, unknown>) =>
       p.discount_price_npr !== null &&
@@ -832,82 +974,87 @@ publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 
         ? Number(p.discount_price_npr)
         : Number(p.price_npr);
 
-    const matchedProducts = (prodsRes.data || [])
-      .map((p) => flattenProductRow(p as Record<string, unknown>))
-      .map((p) => {
-        if (intent?.maxPriceNpr && effectivePrice(p) > intent.maxPriceNpr) return null;
-        if (intent?.discountedOnly) {
-          const hasDisc =
-            p.discount_price_npr !== null &&
-            Number(p.discount_price_npr) > 0 &&
-            Number(p.discount_price_npr) < Number(p.price_npr);
-          if (!hasDisc) return null;
-        }
-        const hay = [
-          p.name_ne,
-          p.name_en,
-          p.short_description_ne,
-          p.short_description_en,
-          p.description_ne,
-          p.description_en,
-          p.cooperative_name_ne,
-          p.cooperative_name_en,
-          p.cooperative_district,
-          p.category_name_ne,
-          p.category_name_en,
-          ...(Array.isArray(p.seo_keywords_json) ? (p.seo_keywords_json as string[]) : []),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
+    let matchedProducts: Record<string, unknown>[];
+    let matchedCoops: typeof allCoops;
 
-        let score = 0;
-        if (hay.includes(rawQuery.toLowerCase())) score += 5;
-        for (const term of searchTerms) {
-          if (hay.includes(term)) score += 2;
-        }
-        if (intent?.categorySlug && p.category_slug === intent.categorySlug) score += 2;
-        if (intent?.districtHint && String(p.cooperative_district || '').toLowerCase().includes(intent.districtHint.toLowerCase())) {
-          score += 2;
-        }
-        if (score === 0) return null;
-        return { product: p, score };
-      })
-      .filter((item): item is { product: Record<string, unknown>; score: number } => Boolean(item))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((item) => item.product);
+    if (intent) {
+      const aiKeywords = Array.from(
+        new Set(
+          [...(intent.keywords || []), intent.districtHint || '']
+            .map((k) => k.trim())
+            .filter((k) => k.length >= 2)
+        )
+      );
+      const aiAnalyses = aiKeywords.map((kw) => analyzeSmartQuery(kw));
 
-    const matchedCoops = (coopsRes.data || [])
-      .map((c: Record<string, unknown>) => {
-        const store = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as Record<string, unknown>;
-        const prods = (c.products as Array<{ status: string; is_prohibited: boolean }>) || [];
-        return {
-          id: c.id,
-          slug: c.slug,
-          name_ne: c.name_ne,
-          name_en: c.name_en,
-          district: c.district,
-          logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
-          store_name_ne: store?.store_name_ne,
-          store_name_en: store?.store_name_en,
-          product_count: prods.filter((p) => p.status === 'published' && !p.is_prohibited).length,
-        };
-      })
-      .filter((c) => {
-        const hay = [c.name_ne, c.name_en, c.store_name_ne, c.store_name_en, c.district]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return searchTerms.some((term) => hay.includes(term));
-      })
-      .slice(0, 4);
+      matchedProducts = allProducts
+        .map((p) => {
+          if (intent?.maxPriceNpr && effectivePrice(p) > intent.maxPriceNpr) return null;
+          if (intent?.discountedOnly) {
+            const hasDisc =
+              p.discount_price_npr !== null &&
+              Number(p.discount_price_npr) > 0 &&
+              Number(p.discount_price_npr) < Number(p.price_npr);
+            if (!hasDisc) return null;
+          }
+          const fields = productFields(p);
+          let score = scoreSmartMatch(analysis, fields);
+          for (const kwAnalysis of aiAnalyses) {
+            const kwScore = scoreSmartMatch(kwAnalysis, fields);
+            if (kwScore > 0) score += Math.round(kwScore * 0.55);
+          }
+          if (intent?.categorySlug && p.category_slug === intent.categorySlug) score += 25;
+          if (
+            intent?.districtHint &&
+            scoreSmartMatch(intent.districtHint, [String(p.cooperative_district || '')]) > 0
+          ) {
+            score += 20;
+          }
+          if (score <= 0) return null;
+          return { product: p, score };
+        })
+        .filter((item): item is { product: Record<string, unknown>; score: number } => Boolean(item))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6)
+        .map((item) => item.product);
+
+      matchedCoops = allCoops
+        .map((c) => {
+          const fields = coopFields(c);
+          let score = scoreSmartMatch(analysis, fields);
+          for (const kwAnalysis of aiAnalyses) {
+            const kwScore = scoreSmartMatch(kwAnalysis, fields);
+            if (kwScore > 0) score += Math.round(kwScore * 0.55);
+          }
+          if (score <= 0) return null;
+          return { coop: c, score };
+        })
+        .filter((item): item is { coop: (typeof allCoops)[number]; score: number } => Boolean(item))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map((item) => item.coop);
+    } else {
+      matchedProducts = layer1Products.slice(0, 6).map((item) => item.product);
+      matchedCoops = layer1Coops.slice(0, 4).map((item) => item.coop);
+    }
+
+    const suggestion = findTypoSuggestion(rawQuery, [
+      ...allProducts.flatMap((p) => [
+        String(p.name_en || ''),
+        String(p.name_ne || ''),
+        String(p.cooperative_district || ''),
+        String(p.category_name_en || ''),
+      ]),
+      ...allCoops.flatMap((c) => [String(c.name_en || ''), String(c.name_ne || ''), String(c.district || '')]),
+    ]);
 
     res.json({
       products: matchedProducts,
       cooperatives: matchedCoops,
       intent,
       aiUsed,
+      suggestion,
+      correctedFrom: suggestion ? rawQuery : null,
     });
   } catch (err) {
     console.error('[GET /search/smart] Error:', err);

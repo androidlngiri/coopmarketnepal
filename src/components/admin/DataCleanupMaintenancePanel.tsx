@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { scoreSmartMatch } from '../../../shared/smart-search';
 import { apiFetch } from '../../lib/utils';
 import { formatDateBS, toNepaliDigits } from '../../lib/bs-date';
 import { Button } from '../ui/button';
@@ -311,7 +312,7 @@ export function DataCleanupMaintenancePanel() {
 
   const filteredRecords = useMemo(() => {
     if (!scan) return [];
-    const q = searchText.trim().toLowerCase();
+    const q = searchText.trim();
     return scan.records.filter((r) => {
       if (tableFilter !== 'all' && r.table !== tableFilter) return false;
       if (classFilter !== 'all' && r.classification !== classFilter) return false;
@@ -319,8 +320,15 @@ export function DataCleanupMaintenancePanel() {
       if (dateFrom && r.createdAt && r.createdAt.slice(0, 10) < dateFrom) return false;
       if (dateTo && r.createdAt && r.createdAt.slice(0, 10) > dateTo) return false;
       if (q) {
-        const hay = `${r.id} ${r.table} ${r.label} ${r.sublabel} ${r.cooperativeName || ''} ${r.reasons.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const score = scoreSmartMatch(q, [
+          r.id,
+          r.table,
+          r.label,
+          r.sublabel,
+          r.cooperativeName,
+          r.reasons.join(' '),
+        ]);
+        if (score <= 0) return false;
       }
       return true;
     });

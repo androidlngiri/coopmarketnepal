@@ -25,6 +25,7 @@ import {
   type CleanupMode,
   type TargetRef,
 } from '../services/maintenance.ts';
+import { scoreSmartMatch } from '../../shared/smart-search.ts';
 
 export const adminRouter = Router();
 
@@ -1118,34 +1119,36 @@ adminRouter.get('/outreach/organizations', async (req, res) => {
   const { data, error } = await query;
   if (error) return res.status(500).json({ error: error.message });
 
-  const search = q && String(q).trim().toLowerCase();
-  const organizations = (data || [])
-    .map((org: Record<string, unknown>): Record<string, unknown> & { product_count: number; product_names: string[] } => {
-      const prods = ((org.products as Array<Record<string, unknown>>) || []).filter((p) => p.status !== 'archived');
-      const { products: _p, ...rest } = org;
-      return {
-        ...rest,
-        product_count: prods.length,
-        product_names: prods.map((p) => `${p.name_ne || ''} ${p.name_en || ''}`.trim()).filter(Boolean),
-      };
-    })
-    .filter((org) => {
-      if (!search) return true;
-      const hay = [
-        org.name_ne,
-        org.name_en,
-        org.district,
-        org.municipality,
-        org.products_summary,
-        org.production_capacity,
-        org.authorized_rep_name,
-        ...(org.product_names || []),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(search);
-    });
+  const searchRaw = q ? String(q).trim() : '';
+  const mappedOrgs = (data || []).map((org: Record<string, unknown>): Record<string, unknown> & { product_count: number; product_names: string[] } => {
+    const prods = ((org.products as Array<Record<string, unknown>>) || []).filter((p) => p.status !== 'archived');
+    const { products: _p, ...rest } = org;
+    return {
+      ...rest,
+      product_count: prods.length,
+      product_names: prods.map((p) => `${p.name_ne || ''} ${p.name_en || ''}`.trim()).filter(Boolean),
+    };
+  });
+
+  const organizations = searchRaw
+    ? mappedOrgs
+        .map((org) => ({
+          org,
+          score: scoreSmartMatch(searchRaw, [
+            { text: String(org.name_ne || ''), weight: 1.4 },
+            { text: String(org.name_en || ''), weight: 1.4 },
+            { text: String(org.district || ''), weight: 1.3 },
+            { text: String(org.municipality || ''), weight: 1.0 },
+            { text: String(org.products_summary || ''), weight: 1.2 },
+            { text: String(org.production_capacity || ''), weight: 0.8 },
+            { text: String(org.authorized_rep_name || ''), weight: 0.9 },
+            ...(org.product_names || []).map((pn) => ({ text: pn, weight: 1.1 })),
+          ]),
+        }))
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((entry) => entry.org)
+    : mappedOrgs;
 
   res.json({ organizations });
 });

@@ -64,6 +64,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
   const [coops, setCoops] = useState<SearchCoopHit[]>([]);
   const [smartIntent, setSmartIntent] = useState<SmartSearchIntent | null>(null);
   const [aiUsed, setAiUsed] = useState(false);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +100,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
       setCoops([]);
       setSmartIntent(null);
       setAiUsed(false);
+      setSuggestion(null);
       setLoading(false);
       setErrorMsg('');
       setActiveIndex(-1);
@@ -117,6 +119,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
           cooperatives: SearchCoopHit[];
           intent?: SmartSearchIntent | null;
           aiUsed?: boolean;
+          suggestion?: string | null;
         }>(`/api/public/search/smart?q=${encoded}&lang=${lang}`, {
           signal: controller.signal,
         });
@@ -129,11 +132,13 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
           setCoops([]);
           setSmartIntent(null);
           setAiUsed(false);
+          setSuggestion(null);
         } else {
           setProducts((res.data.products || []).slice(0, 5));
           setCoops((res.data.cooperatives || []).slice(0, 4));
           setSmartIntent(res.data.intent || null);
           setAiUsed(Boolean(res.data.aiUsed));
+          setSuggestion(res.data.suggestion || null);
         }
         setLoading(false);
         setActiveIndex(-1);
@@ -260,6 +265,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
               setCoops([]);
               setSmartIntent(null);
               setAiUsed(false);
+              setSuggestion(null);
               setOpen(false);
               inputRef.current?.focus();
             }}
@@ -299,6 +305,22 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
             <div className="px-4 py-3 text-xs text-[#DC2626]">{errorMsg}</div>
           ) : !hasResults ? (
             <div className="px-4 py-5 text-center space-y-2">
+              {suggestion && (
+                <div className="pb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery(suggestion);
+                      inputRef.current?.focus();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E8EFEA] hover:bg-[#D2DFD7] text-xs font-medium text-[#0C2A1E] cursor-pointer transition-colors"
+                  >
+                    <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
+                    <span className="font-bold text-[#0F6B46] underline">&ldquo;{suggestion}&rdquo;</span>
+                    <span>{lang === 'ne' ? 'खोज्नुभएको हो?' : '?'}</span>
+                  </button>
+                </div>
+              )}
               <p className="text-xs text-[#284035]">
                 {lang === 'ne'
                   ? `"${trimmed}" सँग मिल्ने उत्पादन वा सहकारी फेला परेन।`
@@ -315,6 +337,21 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
             </div>
           ) : (
             <div className="divide-y divide-[#E8EFEA]">
+              {suggestion && (
+                <div className="px-3.5 py-2 bg-[#F4F7F5] flex flex-wrap items-center gap-1.5 text-xs text-[#284035]">
+                  <span>{lang === 'ne' ? 'के तपाईँले खोज्नुभएको:' : 'Did you mean:'}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery(suggestion);
+                      inputRef.current?.focus();
+                    }}
+                    className="font-semibold text-[#0F6B46] hover:underline cursor-pointer"
+                  >
+                    &ldquo;{suggestion}&rdquo;
+                  </button>
+                </div>
+              )}
               {aiUsed && smartIntent?.interpretation && (
                 <div className="px-3.5 py-2 bg-[#F4F7F5] flex items-center gap-2 text-xs text-[#284035]">
                   <Sparkles className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" aria-hidden="true" />

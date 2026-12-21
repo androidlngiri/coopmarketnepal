@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { scoreSmartMatch } from '../../shared/smart-search';
 import {
   ArrowDown,
   ArrowUp,
@@ -2921,11 +2922,17 @@ export function CooperativeDashboardPage() {
                     {products
                       .filter((p) => {
                         if (productStatusFilter !== 'all' && String(p.status) !== productStatusFilter) return false;
-                        const q = productSearch.trim().toLowerCase();
+                        const q = productSearch.trim();
                         if (!q) return true;
-                        return [p.name_ne, p.name_en, p.sku]
-                          .map((v) => String(v || '').toLowerCase())
-                          .some((v) => v.includes(q));
+                        return (
+                          scoreSmartMatch(q, [
+                            { text: String(p.name_ne || ''), weight: 1.5 },
+                            { text: String(p.name_en || ''), weight: 1.5 },
+                            { text: String(p.sku || ''), weight: 1.2 },
+                            { text: String(p.unit_label_ne || ''), weight: 0.7 },
+                            { text: String(p.unit_label_en || ''), weight: 0.7 },
+                          ]) > 0
+                        );
                       })
                       .map((p) => {
                         const pid = String(p.id);

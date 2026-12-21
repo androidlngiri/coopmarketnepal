@@ -33,6 +33,7 @@ export function MarketplacePage() {
   const [b2bOnly, setB2bOnly] = useState(initialParams.get('b2bOnly') === '1');
   const [discounted, setDiscounted] = useState(initialParams.get('discounted') === '1');
   const [sort, setSort] = useState(initialParams.get('sort') || 'featured');
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [compareList, setCompareList] = useState<ProductRecord[]>([]);
@@ -73,8 +74,13 @@ export function MarketplacePage() {
     if (nextDisc) params.set('discounted', '1');
     if (nextSort) params.set('sort', nextSort);
 
-    const res = await apiFetch<{ products: ProductRecord[] }>(`/api/public/products?${params.toString()}`);
-    if (res.ok) setProducts(res.data.products);
+    const res = await apiFetch<{ products: ProductRecord[]; suggestion?: string | null }>(
+      `/api/public/products?${params.toString()}`
+    );
+    if (res.ok) {
+      setProducts(res.data.products);
+      setSuggestion(res.data.suggestion || null);
+    }
     setLoading(false);
   };
 
@@ -295,6 +301,23 @@ export function MarketplacePage() {
           </div>
         </div>
       </form>
+
+      {suggestion && q.trim() && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+          <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setQ(suggestion);
+              loadProducts({ q: suggestion });
+            }}
+            className="font-semibold text-[#0F6B46] underline hover:text-[#0C2A1E] cursor-pointer"
+          >
+            &ldquo;{suggestion}&rdquo;
+          </button>
+          <span>{lang === 'ne' ? 'खोज्नुभएको हो?' : '?'}</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

@@ -67,6 +67,7 @@ export function CooperativesPage() {
   const [q, setQ] = useState(initialQ);
   const [province, setProvince] = useState('');
   const [type, setType] = useState('');
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchDirectory = async (overrides?: { q?: string; province?: string; type?: string }) => {
@@ -79,8 +80,13 @@ export function CooperativesPage() {
     if (nextQ.trim()) params.set('q', nextQ.trim());
     if (nextProv) params.set('province', nextProv);
     if (nextType) params.set('type', nextType);
-    const res = await apiFetch<{ cooperatives: DirectoryCoop[] }>(`/api/public/cooperatives?${params.toString()}`);
-    if (res.ok) setCoops(res.data.cooperatives);
+    const res = await apiFetch<{ cooperatives: DirectoryCoop[]; suggestion?: string | null }>(
+      `/api/public/cooperatives?${params.toString()}`
+    );
+    if (res.ok) {
+      setCoops(res.data.cooperatives);
+      setSuggestion(res.data.suggestion || null);
+    }
     setLoading(false);
   };
 
@@ -179,6 +185,23 @@ export function CooperativesPage() {
           )}
         </div>
       </form>
+
+      {suggestion && q.trim() && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+          <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setQ(suggestion);
+              fetchDirectory({ q: suggestion });
+            }}
+            className="font-semibold text-[#0F6B46] underline hover:text-[#0C2A1E] cursor-pointer"
+          >
+            &ldquo;{suggestion}&rdquo;
+          </button>
+          <span>{lang === 'ne' ? 'खोज्नुभएको हो?' : '?'}</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

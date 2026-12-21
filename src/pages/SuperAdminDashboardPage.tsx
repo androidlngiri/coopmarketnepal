@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
+import { scoreSmartMatch } from '../../shared/smart-search';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatDateBS, formatNPR, toNepaliDigits } from '../lib/bs-date';
@@ -633,20 +634,20 @@ export function SuperAdminDashboardPage() {
                 .filter((c) => {
                   if (orgTypeFilter && String(c.cooperative_type) !== orgTypeFilter) return false;
                   if (orgStatusFilter && String(c.status) !== orgStatusFilter) return false;
-                  const s = orgSearch.trim().toLowerCase();
+                  const s = orgSearch.trim();
                   if (!s) return true;
-                  return [
-                    c.name_ne,
-                    c.name_en,
-                    c.district,
-                    c.municipality,
-                    c.registration_number,
-                    c.products_summary,
-                    c.production_capacity,
-                    c.authorized_rep_name,
-                  ]
-                    .filter(Boolean)
-                    .some((v) => String(v).toLowerCase().includes(s));
+                  return (
+                    scoreSmartMatch(s, [
+                      { text: String(c.name_ne || ''), weight: 1.4 },
+                      { text: String(c.name_en || ''), weight: 1.4 },
+                      { text: String(c.district || ''), weight: 1.3 },
+                      { text: String(c.municipality || ''), weight: 1.0 },
+                      { text: String(c.registration_number || ''), weight: 1.2 },
+                      { text: String(c.products_summary || ''), weight: 1.2 },
+                      { text: String(c.production_capacity || ''), weight: 0.8 },
+                      { text: String(c.authorized_rep_name || ''), weight: 0.9 },
+                    ]) > 0
+                  );
                 })
                 .map((c) => (
                 <div key={String(c.id)} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
@@ -1758,11 +1759,17 @@ export function SuperAdminDashboardPage() {
                   <tbody className="divide-y divide-[#E8EFEA]">
                     {marketCtrl.products
                       .filter((p) => {
-                        const q = productFilter.trim().toLowerCase();
+                        const q = productFilter.trim();
                         if (!q) return true;
-                        return [p.name_ne, p.name_en, p.sku, p.cooperative_name_ne, p.cooperative_name_en]
-                          .map((v) => String(v || '').toLowerCase())
-                          .some((v) => v.includes(q));
+                        return (
+                          scoreSmartMatch(q, [
+                            { text: String(p.name_ne || ''), weight: 1.5 },
+                            { text: String(p.name_en || ''), weight: 1.5 },
+                            { text: String(p.sku || ''), weight: 1.2 },
+                            { text: String(p.cooperative_name_ne || ''), weight: 1.1 },
+                            { text: String(p.cooperative_name_en || ''), weight: 1.1 },
+                          ]) > 0
+                        );
                       })
                       .map((p) => (
                         <tr key={String(p.id)}>
