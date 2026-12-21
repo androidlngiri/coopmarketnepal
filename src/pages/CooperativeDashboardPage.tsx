@@ -64,6 +64,8 @@ import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationA
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { CoopMembersTab } from '../components/coop/CoopMembersTab';
 import { QuickAddMemberModal, type CoopMemberItem } from '../components/coop/QuickAddMemberModal';
+import { AmpisCommodityPickerModal } from '../components/coop/AmpisCommodityPickerModal';
+import { AMPIS_SOURCE_URL, type AmpisCommodity } from '../../shared/ampis-commodities';
 import { toast } from 'sonner';
 
 type CoopTab =
@@ -179,6 +181,7 @@ export function CooperativeDashboardPage() {
   });
   const [members, setMembers] = useState<CoopMemberItem[]>([]);
   const [quickMemberModalTarget, setQuickMemberModalTarget] = useState<'create' | 'edit' | null>(null);
+  const [ampisPickerOpen, setAmpisPickerOpen] = useState(false);
   const [newProdRich, setNewProdRich] = useState<ProductRichFormFields>(EMPTY_RICH_FIELDS);
   const [newProdRichExpanded, setNewProdRichExpanded] = useState(false);
 
@@ -2250,33 +2253,55 @@ export function CooperativeDashboardPage() {
                       : 'Use "Generate with AI", scan a product photo, or fill manually.'}
                   </span>
                 </div>
-                <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] cursor-pointer">
-                  {visionScanning === 'create' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" />
-                  ) : (
-                    <Camera className="w-3.5 h-3.5 text-[#0F6B46]" />
-                  )}
-                  <span>
-                    {visionScanning === 'create'
-                      ? lang === 'ne'
-                        ? 'फोटो स्क्यान हुँदैछ...'
-                        : 'Scanning photo...'
-                      : lang === 'ne'
-                      ? 'फोटोबाट AI भर्नुहोस्'
-                      : 'Scan Photo to Fill'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={visionScanning === 'create'}
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void handleProductVisionScan('create', f);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAmpisPickerOpen(true)}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#0F6B46]/35 bg-[#E8EFEA] hover:bg-[#D2DFD7] text-xs font-medium text-[#0C2A1E] cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
+                    <span>
+                      {lang === 'ne' ? 'सरकारी सूचीबाट छान्नुहोस् (AMPIS)' : 'Pick from Govt List (AMPIS)'}
+                    </span>
+                  </button>
+                  <a
+                    href={AMPIS_SOURCE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#F4F7F5] text-xs font-medium text-[#0F6B46] transition-colors"
+                    title={lang === 'ne' ? 'कृषि विभागको आधिकारिक थोक बजारभाउ हेर्नुहोस्' : 'Check official Dept. of Agriculture wholesale prices'}
+                  >
+                    <span>{lang === 'ne' ? 'सरकारी बजारभाउ' : 'Govt Prices'}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] cursor-pointer">
+                    {visionScanning === 'create' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5 text-[#0F6B46]" />
+                    )}
+                    <span>
+                      {visionScanning === 'create'
+                        ? lang === 'ne'
+                          ? 'फोटो स्क्यान हुँदैछ...'
+                          : 'Scanning photo...'
+                        : lang === 'ne'
+                        ? 'फोटोबाट AI भर्नुहोस्'
+                        : 'Scan Photo to Fill'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={visionScanning === 'create'}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleProductVisionScan('create', f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Quick Add Essential Row: Name + Price + Stock + Category */}
@@ -4573,6 +4598,26 @@ export function CooperativeDashboardPage() {
                 : prev
             );
           }
+        }}
+      />
+
+      <AmpisCommodityPickerModal
+        open={ampisPickerOpen}
+        lang={lang}
+        onClose={() => setAmpisPickerOpen(false)}
+        onSelect={(item: AmpisCommodity) => {
+          setNewProd((prev) => ({
+            ...prev,
+            nameNe: item.name_ne,
+            sku: `AMP-${item.code}`,
+            unitLabelNe: item.unit_ne,
+            unitLabelEn: item.unit_en,
+          }));
+          toast.success(
+            lang === 'ne'
+              ? `"${item.name_ne}" (कोड: AMP-${item.code}) स्वतः भरियो। मूल्य र फोटो हालेर सुरक्षित गर्नुहोस्।`
+              : `Filled "${item.name_ne}" (Code: AMP-${item.code}). Add price and save.`
+          );
         }}
       />
     </div>

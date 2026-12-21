@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
 import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
+import { AMPIS_SOURCE_URL } from '../../shared/ampis-commodities';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
@@ -190,15 +191,35 @@ export function MarketplacePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-24">
-      <div className="space-y-2 border-b border-[#D2DFD7] pb-5">
-        <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
-          {lang === 'ne' ? 'राष्ट्रिय साझा वस्तु तथा सेवा बजार' : 'National Products & Services Marketplace'}
-        </h1>
-        <p className="text-sm text-[#284035]">
-          {lang === 'ne'
-            ? 'सहकारी, उत्पादक, किसान, महिला समूह तथा घरेलु उद्योगहरूद्वारा उत्पादित वस्तु र सेवा खोज्नुहोस्, तुलना गर्नुहोस् र सिधै व्यापार गर्नुहोस्।'
-            : 'Search and compare verified products, services, and supply capacities from cooperatives, farmers, producer groups, and cottage industries across Nepal.'}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-5">
+        <div className="space-y-2 max-w-3xl">
+          <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
+            {lang === 'ne' ? 'राष्ट्रिय साझा वस्तु तथा सेवा बजार' : 'National Products & Services Marketplace'}
+          </h1>
+          <p className="text-sm text-[#284035]">
+            {lang === 'ne'
+              ? 'सहकारी, उत्पादक, किसान, महिला समूह तथा घरेलु उद्योगहरूद्वारा उत्पादित वस्तु र सेवा खोज्नुहोस्, तुलना गर्नुहोस् र सिधै व्यापार गर्नुहोस्।'
+              : 'Search and compare verified products, services, and supply capacities from cooperatives, farmers, producer groups, and cottage industries across Nepal.'}
+          </p>
+        </div>
+        <a
+          href={AMPIS_SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] transition-colors shrink-0 max-w-xs"
+        >
+          <ExternalLink className="w-4 h-4 text-[#0F6B46] mt-0.5 shrink-0" />
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-[#0C2A1E]">
+              {lang === 'ne' ? 'आजको सरकारी बजारभाउ हेर्नुहोस् (AMPIS)' : 'Official Govt Wholesale Prices (AMPIS)'}
+            </p>
+            <p className="text-[11px] text-[#496257] leading-snug">
+              {lang === 'ne'
+                ? 'कृषि विभागको थोक सन्दर्भ मूल्य (खुद्रा/अर्ग्यानिक फरक हुन सक्छ)।'
+                : 'Dept. of Agriculture wholesale reference (retail/organic may vary).'}
+            </p>
+          </div>
+        </a>
       </div>
 
       {/* Filter Bar */}
