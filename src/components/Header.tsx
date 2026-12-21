@@ -117,7 +117,7 @@ export function Header() {
             {lang === 'ne' ? 'EN' : 'नेपाली'}
           </button>
 
-          <PWAInstallButton className="hidden xl:inline-flex" />
+          <PWAInstallButton className="hidden md:inline-flex" />
 
           {user && <NotificationBell />}
 

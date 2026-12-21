@@ -7,6 +7,8 @@ import {
   Briefcase,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Download,
   ExternalLink,
@@ -19,6 +21,7 @@ import {
   Package,
   Paintbrush,
   Pencil,
+  QrCode,
   Share2,
   Sparkles,
   ShoppingCart,
@@ -57,6 +60,7 @@ import { NotificationBell } from '../components/NotificationBell';
 import { B2BWorkspaceTab } from '../components/b2b/B2BWorkspaceTab';
 import { DashboardLaunchChecklist } from '../components/coop/DashboardLaunchChecklist';
 import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationAndDocsPanel';
+import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { toast } from 'sonner';
 
 type CoopTab =
@@ -122,6 +126,9 @@ export function CooperativeDashboardPage() {
     productsSummary: '',
   });
   const [savingOrgProfile, setSavingOrgProfile] = useState(false);
+  const [shareQrOpen, setShareQrOpen] = useState(false);
+  const [showMoreProdFields, setShowMoreProdFields] = useState(false);
+  const [showMoreStoreFields, setShowMoreStoreFields] = useState(false);
 
   // Products, Categories & AI Assistant state
   const [products, setProducts] = useState<Array<Record<string, unknown>>>([]);
@@ -267,13 +274,18 @@ export function CooperativeDashboardPage() {
       const c = res.data.cooperative as Record<string, unknown> | undefined;
       if (c) {
         setOrgProfile({
-          whatsappNumber: String(c.whatsapp_number || ''),
+          whatsappNumber: String(c.whatsapp_number || c.contact_phone || ''),
           websiteUrl: String(c.website_url || ''),
           facebookUrl: String(c.facebook_url || ''),
           contactEmail: String(c.contact_email || ''),
           productionCapacity: String(c.production_capacity || ''),
           productsSummary: String(c.products_summary || ''),
         });
+        setNewProd((prev) => ({
+          ...prev,
+          originDistrict: prev.originDistrict || String(c.district || ''),
+          producerName: prev.producerName || String(c.name_ne || c.name_en || ''),
+        }));
       }
     }
   };
@@ -1099,10 +1111,24 @@ export function CooperativeDashboardPage() {
       return;
     }
     setSavingProduct(true);
+    const autoNameEn =
+      newProd.nameEn.trim() ||
+      newProd.nameNe
+        .trim()
+        .slice(0, 80);
+    const autoSku =
+      newProd.sku.trim() ||
+      `${(String(coop?.slug || 'PRD').replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'PRD')}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const autoOrigin = newProd.originDistrict.trim() || String(coop?.district || '');
+    const autoProducer = newProd.producerName.trim() || String(coop?.name_ne || coop?.name_en || '');
     const res = await apiFetch('/api/coop-dashboard/products', {
       method: 'POST',
       body: JSON.stringify({
         ...newProd,
+        nameEn: autoNameEn,
+        sku: autoSku,
+        originDistrict: autoOrigin,
+        producerName: autoProducer,
         shortDescriptionNe: newProdRich.shortDescriptionNe,
         shortDescriptionEn: newProdRich.shortDescriptionEn,
         aiDetails: newProdRich.aiDetails,
@@ -1113,7 +1139,7 @@ export function CooperativeDashboardPage() {
         seoKeywords: newProdRich.seoKeywords,
         priceNpr: Number(newProd.priceNpr),
         discountPriceNpr: newProd.discountPriceNpr ? Number(newProd.discountPriceNpr) : null,
-        stockQuantity: Number(newProd.stockQuantity),
+        stockQuantity: Number(newProd.stockQuantity || 10),
         lowStockThreshold: Number(newProd.lowStockThreshold || 5),
         minOrderQty: Math.max(1, Number(newProd.minOrderQty || 1)),
       }),
@@ -1503,10 +1529,18 @@ export function CooperativeDashboardPage() {
                   </p>
                 </div>
               </div>
-              <Button size="sm" variant="outline" onClick={() => setTab('products')}>
-                <Sparkles className="w-3.5 h-3.5" />
-                {lang === 'ne' ? 'AI बाट उत्पादन थप्नुहोस्' : 'Add Product with AI'}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {coop && String(coop.slug || '') && (
+                  <Button size="sm" onClick={() => setShareQrOpen(true)}>
+                    <QrCode className="w-3.5 h-3.5" />
+                    {lang === 'ne' ? 'पसल सेयर / QR प्रिन्ट' : 'Share Shop / QR'}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={() => setTab('products')}>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {lang === 'ne' ? 'AI बाट उत्पादन थप्नुहोस्' : 'Add Product with AI'}
+                </Button>
+              </div>
             </div>
 
             {/* 14-day sales chart + Plan summary */}
@@ -1662,6 +1696,12 @@ export function CooperativeDashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {(storeSlug || String(coop?.slug || '')) && (
+                  <Button variant="outline" size="sm" onClick={() => setShareQrOpen(true)}>
+                    <QrCode className="w-3.5 h-3.5 text-[#0F6B46]" />
+                    {lang === 'ne' ? 'सेयर / QR पोस्टर' : 'Share / QR'}
+                  </Button>
+                )}
                 <Button variant="outline" size="sm" onClick={() => navigate(`/store/${storeSlug}?preview=1`)}>
                   <ExternalLink className="w-3.5 h-3.5" />
                   {lang === 'ne' ? 'पूर्वावलोकन' : 'Preview'}
@@ -2062,38 +2102,72 @@ export function CooperativeDashboardPage() {
                   {savingOrgProfile ? (lang === 'ne' ? 'सुरक्षित हुँदै...' : 'Saving...') : lang === 'ne' ? 'प्रोफाइल सुरक्षित' : 'Save Org Profile'}
                 </Button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  placeholder={lang === 'ne' ? 'WhatsApp नम्बर (उदा: 98XXXXXXXX)' : 'WhatsApp Number'}
-                  value={orgProfile.whatsappNumber}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, whatsappNumber: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'Facebook पेज URL' : 'Facebook Page URL'}
-                  value={orgProfile.facebookUrl}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, facebookUrl: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'वेबसाइट URL' : 'Website URL'}
-                  value={orgProfile.websiteUrl}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, websiteUrl: e.target.value })}
-                />
-                <Input
-                  type="email"
-                  placeholder={lang === 'ne' ? 'सम्पर्क इमेल' : 'Contact Email'}
-                  value={orgProfile.contactEmail}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, contactEmail: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'उत्पादन/आपूर्ति क्षमता (उदा: ५०० केजी/हप्ता)' : 'Production / Supply Capacity (e.g. 500 kg/week)'}
-                  value={orgProfile.productionCapacity}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, productionCapacity: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'मुख्य उत्पादन तथा सेवा सारांश' : 'Key Products & Services Summary'}
-                  value={orgProfile.productsSummary}
-                  onChange={(e) => setOrgProfile({ ...orgProfile, productsSummary: e.target.value })}
-                />
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    className="flex-1 min-w-[200px]"
+                    placeholder={lang === 'ne' ? 'WhatsApp नम्बर (उदा: 98XXXXXXXX)' : 'WhatsApp Number'}
+                    value={orgProfile.whatsappNumber}
+                    onChange={(e) => setOrgProfile({ ...orgProfile, whatsappNumber: e.target.value })}
+                  />
+                  {Boolean(coop?.contact_phone) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setOrgProfile({ ...orgProfile, whatsappNumber: String(coop?.contact_phone || '') })
+                      }
+                    >
+                      {lang === 'ne' ? 'सम्पर्क नम्बर नै राख्नुहोस्' : 'Same as Phone'}
+                    </Button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreStoreFields((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F6B46] hover:underline cursor-pointer"
+                >
+                  {showMoreStoreFields ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  {lang === 'ne'
+                    ? showMoreStoreFields
+                      ? 'ऐच्छिक सोसल र क्षमता लुकाउनुहोस्'
+                      : 'सोसल लिंक, वेबसाइट र उत्पादन क्षमता थप्नुहोस् (ऐच्छिक)'
+                    : showMoreStoreFields
+                    ? 'Hide optional links & capacity'
+                    : 'Add social links, website & capacity (Optional)'}
+                </button>
+                {showMoreStoreFields && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <Input
+                      placeholder={lang === 'ne' ? 'Facebook पेज URL' : 'Facebook Page URL'}
+                      value={orgProfile.facebookUrl}
+                      onChange={(e) => setOrgProfile({ ...orgProfile, facebookUrl: e.target.value })}
+                    />
+                    <Input
+                      placeholder={lang === 'ne' ? 'वेबसाइट URL' : 'Website URL'}
+                      value={orgProfile.websiteUrl}
+                      onChange={(e) => setOrgProfile({ ...orgProfile, websiteUrl: e.target.value })}
+                    />
+                    <Input
+                      type="email"
+                      placeholder={lang === 'ne' ? 'सम्पर्क इमेल' : 'Contact Email'}
+                      value={orgProfile.contactEmail}
+                      onChange={(e) => setOrgProfile({ ...orgProfile, contactEmail: e.target.value })}
+                    />
+                    <Input
+                      placeholder={lang === 'ne' ? 'उत्पादन/आपूर्ति क्षमता (उदा: ५०० केजी/हप्ता)' : 'Production / Supply Capacity (e.g. 500 kg/week)'}
+                      value={orgProfile.productionCapacity}
+                      onChange={(e) => setOrgProfile({ ...orgProfile, productionCapacity: e.target.value })}
+                    />
+                    <Input
+                      className="sm:col-span-2"
+                      placeholder={lang === 'ne' ? 'मुख्य उत्पादन तथा सेवा सारांश' : 'Key Products & Services Summary'}
+                      value={orgProfile.productsSummary}
+                      onChange={(e) => setOrgProfile({ ...orgProfile, productsSummary: e.target.value })}
+                    />
+                  </div>
+                )}
               </div>
             </form>
 
@@ -2161,26 +2235,88 @@ export function CooperativeDashboardPage() {
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Quick Add Essential Row: Name + Price + Stock + Category */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <NepaliInput
                   required
                   defaultAutoNepali={true}
-                  placeholder={lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}
+                  placeholder={lang === 'ne' ? 'उत्पादनको नाम (नेपाली / रोमन) *' : 'Product Name *'}
                   value={newProd.nameNe}
                   onValueChange={(val) => setNewProd((prev) => ({ ...prev, nameNe: val }))}
                 />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    required
+                    type="number"
+                    placeholder={lang === 'ne' ? 'मूल्य (रु.) *' : 'Price NPR *'}
+                    value={newProd.priceNpr}
+                    onChange={(e) => setNewProd({ ...newProd, priceNpr: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder={lang === 'ne' ? 'स्टक (डिफल्ट १०)' : 'Stock (default 10)'}
+                    value={newProd.stockQuantity}
+                    onChange={(e) => setNewProd({ ...newProd, stockQuantity: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* 1-Tap Quick Unit Chips */}
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[#496257] mr-1">
+                    {lang === 'ne' ? 'एकाइ छान्नुहोस्:' : 'Quick unit:'}
+                  </span>
+                  {[
+                    { ne: '१ के.जी.', en: '1 kg' },
+                    { ne: '५०० ग्राम', en: '500 g' },
+                    { ne: '१ लिटर', en: '1 litre' },
+                    { ne: '१ दर्जन', en: '1 dozen' },
+                    { ne: '१ थान', en: '1 piece' },
+                    { ne: '१ प्याकेट', en: '1 packet' },
+                    { ne: '१ पाथी', en: '1 pathi' },
+                    { ne: '१ बक्स', en: '1 box' },
+                  ].map((u) => {
+                    const active = newProd.unitLabelNe === u.ne || newProd.unitLabelEn === u.en;
+                    return (
+                      <button
+                        key={u.en}
+                        type="button"
+                        onClick={() => setNewProd((prev) => ({ ...prev, unitLabelNe: u.ne, unitLabelEn: u.en }))}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                            : 'bg-[#F4F7F5] text-[#284035] border-[#D2DFD7] hover:bg-[#E8EFEA]'
+                        }`}
+                      >
+                        {lang === 'ne' ? u.ne : u.en}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Select
+                  value={newProd.globalCategoryId}
+                  onChange={(e) => setNewProd({ ...newProd, globalCategoryId: e.target.value })}
+                >
+                  <option value="">{lang === 'ne' ? 'मुख्य वर्ग छान्नुहोस्' : 'Select Category'}</option>
+                  {globalCats.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {lang === 'ne' ? c.name_ne : c.name_en}
+                    </option>
+                  ))}
+                </Select>
                 <Input
-                  required
-                  placeholder={lang === 'ne' ? 'English Name *' : 'English Name *'}
-                  value={newProd.nameEn}
-                  onChange={(e) => setNewProd({ ...newProd, nameEn: e.target.value })}
+                  placeholder={lang === 'ne' ? 'एकाइ (जस्तै: १ के.जी.)' : 'Custom Unit (e.g. 1 kg)'}
+                  value={newProd.unitLabelNe}
+                  onChange={(e) => setNewProd({ ...newProd, unitLabelNe: e.target.value, unitLabelEn: e.target.value })}
                 />
-                <Input
-                  required
-                  placeholder="SKU (e.g. COOP-001) *"
-                  value={newProd.sku}
-                  onChange={(e) => setNewProd({ ...newProd, sku: e.target.value })}
-                />
+                <Select value={newProd.status} onChange={(e) => setNewProd({ ...newProd, status: e.target.value })}>
+                  <option value="published">{lang === 'ne' ? 'सिधै प्रकाशित (Publish)' : 'Publish Now'}</option>
+                  <option value="draft">{lang === 'ne' ? 'मस्यौदा (Draft)' : 'Save as Draft'}</option>
+                </Select>
               </div>
 
               <AiProductAssistantPanel
@@ -2199,146 +2335,140 @@ export function CooperativeDashboardPage() {
                 onRefreshHistory={loadAiQuotaAndHistory}
               />
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Input
-                  required
-                  type="number"
-                  placeholder={lang === 'ne' ? 'मूल्य (रु.) *' : 'Price NPR *'}
-                  value={newProd.priceNpr}
-                  onChange={(e) => setNewProd({ ...newProd, priceNpr: e.target.value })}
-                />
-                <Input
-                  type="number"
-                  placeholder={lang === 'ne' ? 'छुट मूल्य' : 'Discount NPR'}
-                  value={newProd.discountPriceNpr}
-                  onChange={(e) => setNewProd({ ...newProd, discountPriceNpr: e.target.value })}
-                />
-                <Input
-                  required
-                  type="number"
-                  placeholder={lang === 'ne' ? 'स्टक संख्या *' : 'Stock Qty *'}
-                  value={newProd.stockQuantity}
-                  onChange={(e) => setNewProd({ ...newProd, stockQuantity: e.target.value })}
-                />
-                <Select
-                  value={newProd.globalCategoryId}
-                  onChange={(e) => setNewProd({ ...newProd, globalCategoryId: e.target.value })}
+              {/* Collapsible Optional & B2B Details (keeps Quick Add super fast!) */}
+              <div className="rounded-lg border border-[#D2DFD7] bg-[#F4F7F5]/60 p-3 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowMoreProdFields((v) => !v)}
+                  className="w-full flex items-center justify-between text-xs font-semibold text-[#0C2A1E] cursor-pointer"
                 >
-                  <option value="">{lang === 'ne' ? 'मुख्य वर्ग छान्नुहोस्' : 'Select Category'}</option>
-                  {globalCats.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {lang === 'ne' ? c.name_ne : c.name_en}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+                  <span>
+                    {lang === 'ne'
+                      ? 'थप विवरण / B2B / SKU / विवरण (ऐच्छिक — SKU र जिल्ला स्वतः भरिन्छ)'
+                      : 'More Details / B2B / SKU / Descriptions (Optional — auto-filled if blank)'}
+                  </span>
+                  {showMoreProdFields ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <Input
-                  placeholder={lang === 'ne' ? 'एकाइ (जस्तै: १ के.जी.)' : 'Unit (e.g. 1 kg)'}
-                  value={newProd.unitLabelNe}
-                  onChange={(e) => setNewProd({ ...newProd, unitLabelNe: e.target.value, unitLabelEn: e.target.value })}
-                />
-                <Select
-                  value={newProd.coopCategoryId}
-                  onChange={(e) => setNewProd({ ...newProd, coopCategoryId: e.target.value })}
-                >
-                  <option value="">{lang === 'ne' ? 'पसल आन्तरिक वर्ग' : 'Store Category (Optional)'}</option>
-                  {coopCats.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {lang === 'ne' ? c.name_ne : c.name_en}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  placeholder={lang === 'ne' ? 'उत्पादन जिल्ला' : 'Origin District'}
-                  value={newProd.originDistrict}
-                  onChange={(e) => setNewProd({ ...newProd, originDistrict: e.target.value })}
-                />
-                <Select value={newProd.status} onChange={(e) => setNewProd({ ...newProd, status: e.target.value })}>
-                  <option value="draft">{lang === 'ne' ? 'मस्यौदा (Draft)' : 'Draft'}</option>
-                  <option value="published">{lang === 'ne' ? 'प्रकाशित (Publish)' : 'Publish'}</option>
-                </Select>
-              </div>
+                {showMoreProdFields && (
+                  <div className="space-y-3 pt-2 border-t border-[#D2DFD7]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Input
+                        placeholder={lang === 'ne' ? 'English Name (खाली राखे स्वतः)' : 'English Name (auto if blank)'}
+                        value={newProd.nameEn}
+                        onChange={(e) => setNewProd({ ...newProd, nameEn: e.target.value })}
+                      />
+                      <Input
+                        placeholder={lang === 'ne' ? 'SKU (खाली राखे स्वतः बन्छ)' : 'SKU (auto-generated if blank)'}
+                        value={newProd.sku}
+                        onChange={(e) => setNewProd({ ...newProd, sku: e.target.value })}
+                      />
+                      <Input
+                        type="number"
+                        placeholder={lang === 'ne' ? 'छुट मूल्य (रु.)' : 'Discount NPR'}
+                        value={newProd.discountPriceNpr}
+                        onChange={(e) => setNewProd({ ...newProd, discountPriceNpr: e.target.value })}
+                      />
+                    </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-                <Input
-                  placeholder={lang === 'ne' ? 'उत्पादक / कृषक समूह नाम' : 'Producer / Farmer Group'}
-                  value={newProd.producerName}
-                  onChange={(e) => setNewProd({ ...newProd, producerName: e.target.value })}
-                />
-                <Input
-                  type="number"
-                  placeholder={lang === 'ne' ? 'न्यूनतम स्टक चेतावनी (५)' : 'Low Stock Alert Threshold (5)'}
-                  value={newProd.lowStockThreshold}
-                  onChange={(e) => setNewProd({ ...newProd, lowStockThreshold: e.target.value })}
-                />
-                <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
-                  <input
-                    type="checkbox"
-                    checked={newProd.isFeatured}
-                    onChange={(e) => setNewProd({ ...newProd, isFeatured: e.target.checked })}
-                  />
-                  <span>{lang === 'ne' ? 'पसलमा विशेष सूची बनाउनुहोस्' : 'Feature on Storefront'}</span>
-                </label>
-              </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <Select
+                        value={newProd.coopCategoryId}
+                        onChange={(e) => setNewProd({ ...newProd, coopCategoryId: e.target.value })}
+                      >
+                        <option value="">{lang === 'ne' ? 'पसल आन्तरिक वर्ग' : 'Store Category (Optional)'}</option>
+                        {coopCats.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {lang === 'ne' ? c.name_ne : c.name_en}
+                          </option>
+                        ))}
+                      </Select>
+                      <Input
+                        placeholder={lang === 'ne' ? 'उत्पादन जिल्ला' : 'Origin District'}
+                        value={newProd.originDistrict}
+                        onChange={(e) => setNewProd({ ...newProd, originDistrict: e.target.value })}
+                      />
+                      <Input
+                        placeholder={lang === 'ne' ? 'उत्पादक / कृषक समूह नाम' : 'Producer / Farmer Group'}
+                        value={newProd.producerName}
+                        onChange={(e) => setNewProd({ ...newProd, producerName: e.target.value })}
+                      />
+                      <Input
+                        type="number"
+                        placeholder={lang === 'ne' ? 'न्यूनतम स्टक चेतावनी (५)' : 'Low Stock Alert (5)'}
+                        value={newProd.lowStockThreshold}
+                        onChange={(e) => setNewProd({ ...newProd, lowStockThreshold: e.target.value })}
+                      />
+                    </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-center p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
-                <Select
-                  value={newProd.listingType}
-                  onChange={(e) => setNewProd({ ...newProd, listingType: e.target.value })}
-                >
-                  <option value="product">{lang === 'ne' ? 'उत्पादन (Product)' : 'Product'}</option>
-                  <option value="service">{lang === 'ne' ? 'सेवा (Service)' : 'Service'}</option>
-                </Select>
-                <Input
-                  type="number"
-                  min="1"
-                  placeholder={lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}
-                  value={newProd.minOrderQty}
-                  onChange={(e) => setNewProd({ ...newProd, minOrderQty: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'आपूर्ति क्षमता (उदा: २ टन/महिना)' : 'Supply Capacity'}
-                  value={newProd.supplyCapacity}
-                  onChange={(e) => setNewProd({ ...newProd, supplyCapacity: e.target.value })}
-                />
-                <Input
-                  placeholder={lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}
-                  value={newProd.productionLocation}
-                  onChange={(e) => setNewProd({ ...newProd, productionLocation: e.target.value })}
-                />
-                <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
-                  <input
-                    type="checkbox"
-                    checked={newProd.b2bEnabled}
-                    onChange={(e) => setNewProd({ ...newProd, b2bEnabled: e.target.checked })}
-                  />
-                  <span>{lang === 'ne' ? 'B2B / कोटेशन खुला' : 'Enable B2B / RFQ'}</span>
-                </label>
-              </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-center p-3 rounded-lg bg-white border border-[#D2DFD7]">
+                      <Select
+                        value={newProd.listingType}
+                        onChange={(e) => setNewProd({ ...newProd, listingType: e.target.value })}
+                      >
+                        <option value="product">{lang === 'ne' ? 'उत्पादन (Product)' : 'Product'}</option>
+                        <option value="service">{lang === 'ne' ? 'सेवा (Service)' : 'Service'}</option>
+                      </Select>
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder={lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}
+                        value={newProd.minOrderQty}
+                        onChange={(e) => setNewProd({ ...newProd, minOrderQty: e.target.value })}
+                      />
+                      <Input
+                        placeholder={lang === 'ne' ? 'आपूर्ति क्षमता (उदा: २ टन/महिना)' : 'Supply Capacity'}
+                        value={newProd.supplyCapacity}
+                        onChange={(e) => setNewProd({ ...newProd, supplyCapacity: e.target.value })}
+                      />
+                      <Input
+                        placeholder={lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}
+                        value={newProd.productionLocation}
+                        onChange={(e) => setNewProd({ ...newProd, productionLocation: e.target.value })}
+                      />
+                      <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
+                        <input
+                          type="checkbox"
+                          checked={newProd.b2bEnabled}
+                          onChange={(e) => setNewProd({ ...newProd, b2bEnabled: e.target.checked })}
+                        />
+                        <span>{lang === 'ne' ? 'B2B / कोटेशन खुला' : 'Enable B2B / RFQ'}</span>
+                      </label>
+                    </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <NepaliTextarea
-                  defaultAutoNepali={true}
-                  placeholder={lang === 'ne' ? 'विस्तृत विवरण (नेपाली)' : 'Detailed description (Nepali)'}
-                  value={newProd.descriptionNe}
-                  onValueChange={(val) => setNewProd((prev) => ({ ...prev, descriptionNe: val }))}
-                />
-                <Textarea
-                  placeholder={lang === 'ne' ? 'विस्तृत विवरण (English)' : 'Detailed description (English)'}
-                  value={newProd.descriptionEn}
-                  onChange={(e) => setNewProd({ ...newProd, descriptionEn: e.target.value })}
-                />
-              </div>
+                    <label className="inline-flex items-center gap-2 text-xs text-[#0C2A1E]">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isFeatured}
+                        onChange={(e) => setNewProd({ ...newProd, isFeatured: e.target.checked })}
+                      />
+                      <span>{lang === 'ne' ? 'पसलमा विशेष सूची बनाउनुहोस्' : 'Feature on Storefront'}</span>
+                    </label>
 
-              <ProductRichFieldsEditor
-                key={newProdRichExpanded ? 'new-expanded' : 'new-collapsed'}
-                lang={lang}
-                value={newProdRich}
-                onChange={setNewProdRich}
-                defaultExpanded={newProdRichExpanded}
-              />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <NepaliTextarea
+                        defaultAutoNepali={true}
+                        placeholder={lang === 'ne' ? 'विस्तृत विवरण (नेपाली)' : 'Detailed description (Nepali)'}
+                        value={newProd.descriptionNe}
+                        onValueChange={(val) => setNewProd((prev) => ({ ...prev, descriptionNe: val }))}
+                      />
+                      <Textarea
+                        placeholder={lang === 'ne' ? 'विस्तृत विवरण (English)' : 'Detailed description (English)'}
+                        value={newProd.descriptionEn}
+                        onChange={(e) => setNewProd({ ...newProd, descriptionEn: e.target.value })}
+                      />
+                    </div>
+
+                    <ProductRichFieldsEditor
+                      key={newProdRichExpanded ? 'new-expanded' : 'new-collapsed'}
+                      lang={lang}
+                      value={newProdRich}
+                      onChange={setNewProdRich}
+                      defaultExpanded={newProdRichExpanded}
+                    />
+                  </div>
+                )}
+              </div>
 
               {newProd.aiAssisted && (
                 <label className="flex items-start gap-2 p-3 rounded-lg bg-red-50/70 border border-red-200 text-xs text-[#0C2A1E] cursor-pointer">
@@ -3455,6 +3585,31 @@ export function CooperativeDashboardPage() {
                     : 'AI Suggest Coupon'}
                 </Button>
               </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { labelNe: '१०% छुट', labelEn: '10% OFF', code: 'SAVE10', titleNe: 'विशेष १०% छुट', type: 'percentage', val: '10' },
+                  { labelNe: '१५% छुट', labelEn: '15% OFF', code: 'SAVE15', titleNe: 'बम्पर १५% छुट', type: 'percentage', val: '15' },
+                  { labelNe: 'रु. १०० छुट', labelEn: 'Rs. 100 OFF', code: 'FLAT100', titleNe: 'रु. १०० सिधा छुट', type: 'flat', val: '100' },
+                  { labelNe: 'रु. २५० छुट', labelEn: 'Rs. 250 OFF', code: 'FLAT250', titleNe: 'रु. २५० विशेष छुट', type: 'flat', val: '250' },
+                ].map((preset) => (
+                  <button
+                    key={preset.code}
+                    type="button"
+                    onClick={() =>
+                      setNewPromo({
+                        ...newPromo,
+                        code: `${preset.code}-${Math.floor(10 + Math.random() * 89)}`,
+                        titleNe: preset.titleNe,
+                        discountType: preset.type,
+                        discountValue: preset.val,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#F4F7F5] border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA] cursor-pointer"
+                  >
+                    {lang === 'ne' ? preset.labelNe : preset.labelEn}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                 <Input
                   required
@@ -3603,10 +3758,43 @@ export function CooperativeDashboardPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'सेवा क्षेत्रहरू (अल्पविराम "," ले छुट्टाउनुहोस्)' : 'Delivery Areas (comma-separated)'}
+            <div className="space-y-2">
+              <label className="block text-xs font-medium">
+                {lang === 'ne' ? 'सेवा क्षेत्रहरू छान्नुहोस् (१-ट्याप प्रिसेट वा चिप्स)' : 'Delivery Areas (1-Tap Presets or Chips)'}
               </label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    ne: 'मेरो जिल्ला मात्र',
+                    en: 'My District Only',
+                    areas: coop?.district ? [String(coop.district)] : ['काठमाडौँ'],
+                  },
+                  {
+                    ne: 'काठमाडौँ उपत्यका',
+                    en: 'Kathmandu Valley',
+                    areas: ['काठमाडौँ', 'ललितपुर', 'भक्तपुर'],
+                  },
+                  {
+                    ne: 'प्रमुख सहरहरू',
+                    en: 'Major Cities',
+                    areas: ['काठमाडौँ', 'ललितपुर', 'भक्तपुर', 'पोखरा', 'चितवन', 'विराटनगर', 'बुटवल'],
+                  },
+                  {
+                    ne: 'देशभर (All Nepal)',
+                    en: 'All Nepal',
+                    areas: ['नेपालभर डेलिभरी उपलब्ध'],
+                  },
+                ].map((p) => (
+                  <button
+                    key={p.en}
+                    type="button"
+                    onClick={() => setDeliveryConfig({ ...deliveryConfig, delivery_areas: p.areas })}
+                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#E8F4EE] border border-[#B6DCC9] text-[#0F6B46] hover:bg-[#D1EADF] cursor-pointer"
+                  >
+                    {lang === 'ne' ? p.ne : p.en}
+                  </button>
+                ))}
+              </div>
               <Input
                 value={
                   Array.isArray(deliveryConfig.delivery_areas)
@@ -3679,7 +3867,44 @@ export function CooperativeDashboardPage() {
               }}
               className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
             >
-              <h2 className="font-semibold text-base">{lang === 'ne' ? 'नयाँ कर्मचारी थप्नुहोस्' : 'Add Cooperative Staff'}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-base">{lang === 'ne' ? 'नयाँ कर्मचारी थप्नुहोस्' : 'Add Cooperative Staff'}</h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    {
+                      role: 'manager',
+                      ne: 'म्यानेजर (सबै)',
+                      en: 'Manager',
+                      perms: { manage_products: true, manage_orders: true, manage_inventory: true, manage_store: true, view_reports: true },
+                    },
+                    {
+                      role: 'order_handler',
+                      ne: 'अर्डर सहायक',
+                      en: 'Order Handler',
+                      perms: { manage_products: false, manage_orders: true, manage_inventory: false, manage_store: false, view_reports: false },
+                    },
+                    {
+                      role: 'inventory_staff',
+                      ne: 'स्टक सहायक',
+                      en: 'Inventory Staff',
+                      perms: { manage_products: true, manage_orders: false, manage_inventory: true, manage_store: false, view_reports: false },
+                    },
+                  ].map((preset) => (
+                    <button
+                      key={preset.role}
+                      type="button"
+                      onClick={() => setNewStaff({ ...newStaff, staffRole: preset.role, ...preset.perms })}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                        newStaff.staffRole === preset.role
+                          ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                          : 'bg-[#F4F7F5] text-[#284035] border-[#D2DFD7] hover:bg-[#E8EFEA]'
+                      }`}
+                    >
+                      {lang === 'ne' ? preset.ne : preset.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <Input
                   required
@@ -4121,6 +4346,21 @@ export function CooperativeDashboardPage() {
         lang={lang}
         cooperativeSlug={String(coop?.slug || storeSlug || '')}
         onApplied={handleCopilotApplied}
+      />
+
+      <ShopShareQrModal
+        open={shareQrOpen && Boolean(coop?.slug || storeSlug)}
+        onClose={() => setShareQrOpen(false)}
+        lang={lang}
+        slug={String(coop?.slug || storeSlug || '')}
+        storeNameNe={String(coopStore?.store_name_ne || coop?.name_ne || '')}
+        storeNameEn={String(coopStore?.store_name_en || coop?.name_en || '')}
+        taglineNe={String(coopStore?.tagline_ne || '')}
+        taglineEn={String(coopStore?.tagline_en || '')}
+        district={String(coop?.district || '')}
+        contactPhone={String(coop?.whatsapp_number || coop?.contact_phone || '')}
+        logoUrl={String(coopStore?.logo_url || coop?.logo_url || '')}
+        primaryColor={String(coopStore?.primary_color || '#0F6B46')}
       />
     </div>
   );

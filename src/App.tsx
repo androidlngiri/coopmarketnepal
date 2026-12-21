@@ -6,6 +6,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAMobileBanner } from './components/PWAMobileBanner';
 import { HomePage } from './pages/HomePage';
 import { MarketplacePage } from './pages/MarketplacePage';
 import { CooperativesPage } from './pages/CooperativesPage';
@@ -82,11 +83,12 @@ export default function App() {
     <AppProvider>
       <div className="min-h-screen flex flex-col bg-[#F4F7F5] text-[#0C2A1E]">
         <Header />
-        <main className="flex-1">
+        <main className="flex-1 pb-[68px] md:pb-0">
           <RouterView />
         </main>
         <Footer />
         <MobileBottomNav />
+        <PWAMobileBanner />
         <OfflineIndicator />
         <CartDrawer />
         <Toaster position="bottom-right" richColors />

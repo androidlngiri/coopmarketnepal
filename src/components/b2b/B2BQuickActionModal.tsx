@@ -68,7 +68,19 @@ export function B2BQuickActionModal({
     setQty(String(Math.max(1, defaultMoq || 10)));
     setUnitLabel(defaultUnitLabel || 'kg');
     setUnitPrice(defaultUnitPriceNpr > 0 ? String(defaultUnitPriceNpr) : '');
-  }, [open, initialMode, productTitleNe, productTitleEn, cooperativeNameNe, cooperativeNameEn, defaultMoq, defaultUnitLabel, defaultUnitPriceNpr, lang]);
+    if (user) {
+      apiFetch<{
+        addresses: Array<{ province: string; district: string; municipality: string; street_address: string }>;
+      }>('/api/buyer/addresses').then((res) => {
+        if (!res.ok || !res.data.addresses?.length) return;
+        const a = res.data.addresses[0];
+        if (a.province && NEPAL_PROVINCES[a.province]) setProvince(a.province);
+        if (a.district) setDistrict(a.district);
+        const fullAddr = [a.street_address, a.municipality].filter(Boolean).join(', ');
+        if (fullAddr) setDeliveryAddress((prev) => prev || fullAddr);
+      });
+    }
+  }, [open, initialMode, productTitleNe, productTitleEn, cooperativeNameNe, cooperativeNameEn, defaultMoq, defaultUnitLabel, defaultUnitPriceNpr, lang, user]);
 
   if (!open) return null;
 

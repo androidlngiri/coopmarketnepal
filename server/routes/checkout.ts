@@ -275,61 +275,67 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
   );
 
   const sb = requireSupabaseAdmin();
-
-  if (!hasVerifiedSessionPhone) {
-    if (!otpCode) {
-      return res.status(400).json({
-        error: 'अर्डर पुष्टि गर्न मोबाइल OTP प्रमाणीकरण आवश्यक छ।',
-        code: 'OTP_REQUIRED',
-      });
-    }
-    const otpCheck = await verifyOtpCode({
-      phone: normalizedPhone,
-      purpose: 'guest_checkout',
-      code: String(otpCode),
-    });
-    if (!otpCheck.valid) {
-      return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
-    }
-
-    // Stamp verified phone onto logged-in account if empty or matching so future checkouts are 1-click
-    if (authUser && (!authUser.phone || normalizeNepalPhone(authUser.phone) === normalizedPhone)) {
-      const { data: phoneTaken } = await sb
-        .from('profiles')
-        .select('id')
-        .eq('phone', normalizedPhone)
-        .neq('id', authUser.id)
-        .limit(1)
-        .maybeSingle();
-
-      if (!phoneTaken) {
-        await sb
-          .from('profiles')
-          .update({
-            phone: normalizedPhone,
-            phone_verified_at: new Date().toISOString(),
-          })
-          .eq('id', authUser.id);
-      }
-    }
-  }
-
-  const scopedIdempotencyKey = rawIdem
-    ? crypto
-        .createHash('sha256')
-        .update(`${authUser?.id || normalizedPhone}:${rawIdem}`)
-        .digest('hex')
-        .slice(0, 48)
-    : null;
+  const COD_OTP_THRESHOLD_NPR = Number(process.env.COD_OTP_THRESHOLD_NPR || 10000);
 
   try {
     const groups = await buildValidatedGroups(items, coopOptions);
+    const grandTotal = groups.reduce((acc, g) => acc + Number(g.total || 0), 0);
 
     for (const g of groups) {
       if (g.deliveryMode === 'delivery' && (!deliveryProvince || !deliveryDistrict || !deliveryAddress)) {
         return res.status(400).json({ error: 'डेलिभरीको लागि प्रदेश, जिल्ला र ठेगाना आवश्यक छ।' });
       }
     }
+
+    // Cost-saving & frictionless QR/guest checkout:
+    // Require SMS OTP only for high-value unverified COD orders (> NPR 10,000)
+    const requiresOtp = !hasVerifiedSessionPhone && paymentMethod === 'cod' && grandTotal > COD_OTP_THRESHOLD_NPR;
+
+    if (requiresOtp) {
+      if (!otpCode) {
+        return res.status(400).json({
+          error: `रु. ${COD_OTP_THRESHOLD_NPR} भन्दा बढीको COD अर्डर पुष्टि गर्न मोबाइल OTP प्रमाणीकरण आवश्यक छ।`,
+          code: 'OTP_REQUIRED',
+        });
+      }
+      const otpCheck = await verifyOtpCode({
+        phone: normalizedPhone,
+        purpose: 'guest_checkout',
+        code: String(otpCode),
+      });
+      if (!otpCheck.valid) {
+        return res.status(400).json({ error: otpCheck.error || 'गलत OTP कोड।' });
+      }
+
+      // Stamp verified phone onto logged-in account if empty or matching so future checkouts are 1-click
+      if (authUser && (!authUser.phone || normalizeNepalPhone(authUser.phone) === normalizedPhone)) {
+        const { data: phoneTaken } = await sb
+          .from('profiles')
+          .select('id')
+          .eq('phone', normalizedPhone)
+          .neq('id', authUser.id)
+          .limit(1)
+          .maybeSingle();
+
+        if (!phoneTaken) {
+          await sb
+            .from('profiles')
+            .update({
+              phone: normalizedPhone,
+              phone_verified_at: new Date().toISOString(),
+            })
+            .eq('id', authUser.id);
+        }
+      }
+    }
+
+    const scopedIdempotencyKey = rawIdem
+      ? crypto
+          .createHash('sha256')
+          .update(`${authUser?.id || normalizedPhone}:${rawIdem}`)
+          .digest('hex')
+          .slice(0, 48)
+      : null;
 
     const payload = {
       idempotencyKey: scopedIdempotencyKey,
@@ -381,14 +387,21 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
     }
 
     const createdOrders = result.orders || [];
-    const orderListText = createdOrders.map((o) => `${o.orderNumber} (Rs.${o.totalNpr})`).join(', ');
-    await sendAkashSms({
-      to: normalizedPhone,
-      text: `National Common Marketplace: Order confirmed (${orderListText}). Thank you!`,
-      purpose: 'order_confirmation',
-    });
+    // Send paid order confirmation SMS only when explicitly enabled to keep SMS costs minimal
+    if (process.env.ENABLE_ORDER_CONFIRMATION_SMS === 'true') {
+      const orderListText = createdOrders.map((o) => `${o.orderNumber} (Rs.${o.totalNpr})`).join(', ');
+      await sendAkashSms({
+        to: normalizedPhone,
+        text: `National Common Marketplace: Order confirmed (${orderListText}). Thank you!`,
+        purpose: 'order_confirmation',
+      });
+    }
 
-    res.status(201).json({ orders: createdOrders, phoneVerifiedUpdated: !hasVerifiedSessionPhone && Boolean(authUser) });
+    res.status(201).json({
+      orders: createdOrders,
+      phoneVerifiedUpdated: requiresOtp && Boolean(authUser),
+      otpRequiredForOrder: requiresOtp,
+    });
   } catch (err) {
     console.error('[place-order] Error:', err);
     const msg = err instanceof Error ? err.message : '';

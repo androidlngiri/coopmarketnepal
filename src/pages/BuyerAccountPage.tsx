@@ -81,8 +81,8 @@ export function BuyerAccountPage() {
 
   const emptyAddr = {
     label: 'Home',
-    recipientName: '',
-    phone: '',
+    recipientName: user?.full_name || '',
+    phone: user?.phone || '',
     province: 'बागमती प्रदेश',
     district: 'काठमाडौँ',
     municipality: '',
@@ -486,12 +486,34 @@ export function BuyerAccountPage() {
                 </button>
               )}
             </div>
-            <Input
-              required
-              placeholder={lang === 'ne' ? 'लेबल (उदा: Home, Office)' : 'Label (e.g. Home, Office)'}
-              value={newAddr.label}
-              onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })}
-            />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { val: 'Home', ne: 'घर (Home)', en: 'Home' },
+                  { val: 'Office', ne: 'अफिस (Office)', en: 'Office' },
+                  { val: 'Shop', ne: 'पसल (Shop)', en: 'Shop' },
+                ].map((chip) => (
+                  <button
+                    key={chip.val}
+                    type="button"
+                    onClick={() => setNewAddr({ ...newAddr, label: chip.val })}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                      newAddr.label === chip.val
+                        ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                        : 'bg-[#F4F7F5] text-[#284035] border-[#D2DFD7] hover:bg-[#E8EFEA]'
+                    }`}
+                  >
+                    {lang === 'ne' ? chip.ne : chip.en}
+                  </button>
+                ))}
+              </div>
+              <Input
+                required
+                placeholder={lang === 'ne' ? 'लेबल (उदा: Home, Office)' : 'Label (e.g. Home, Office)'}
+                value={newAddr.label}
+                onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })}
+              />
+            </div>
             <Input
               required
               placeholder={lang === 'ne' ? 'प्राप्तकर्ताको नाम' : 'Recipient Name'}

@@ -9,8 +9,10 @@ import {
   MessageSquare,
   PackageCheck,
   Phone,
+  QrCode,
   Quote,
   Scale,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -20,6 +22,7 @@ import { COOP_TYPES, labelFor } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
+import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { Button } from '../components/ui/button';
 
 function safeUrl(raw?: string | null): string | null {
@@ -101,13 +104,18 @@ export function StorefrontPage({ slug }: { slug: string }) {
   const [error, setError] = useState('');
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [b2bMode, setB2bMode] = useState<B2BActionMode | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const isPreview = window.location.search.includes('preview=1');
+  const isFromQr = window.location.search.includes('src=qr');
 
   useEffect(() => {
     setError('');
     apiFetch<StorePayload>(`/api/public/stores/${slug}${isPreview ? '?preview=1' : ''}`).then((res) => {
-      if (res.ok) setData(res.data);
-      else setError(res.error || 'Store not found');
+      if (res.ok) {
+        setData(res.data);
+        const sName = res.data.store?.store_name_ne || res.data.cooperative?.name_ne || res.data.store?.store_name_en;
+        if (sName) document.title = `${sName} — साझा बजार नेपाल`;
+      } else setError(res.error || 'Store not found');
     });
   }, [slug, isPreview]);
 
@@ -218,6 +226,16 @@ export function StorefrontPage({ slug }: { slug: string }) {
           <button type="button" onClick={() => navigate('/cooperative')} className="underline cursor-pointer">
             {lang === 'ne' ? 'ड्यासबोर्डमा फर्कनुहोस्' : 'Return to Dashboard'}
           </button>
+        </div>
+      )}
+      {isFromQr && !isPreview && (
+        <div className="p-3.5 rounded-xl bg-[#E8F4EE] border border-[#B6DCC9] text-[#0C2E22] text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <QrCode className="w-4 h-4 text-[#0F6B46] shrink-0" />
+            {lang === 'ne'
+              ? 'QR स्क्यानबाट स्वागत छ! मनपर्ने वस्तु छानेर लगइन/OTP बिना सिधै गेस्ट अर्डर गर्नुहोस्।'
+              : 'Welcome via QR! Add products to cart and place an express guest order with zero signup.'}
+          </span>
         </div>
       )}
 
@@ -347,6 +365,10 @@ export function StorefrontPage({ slug }: { slug: string }) {
                   <Button type="button" size="sm" variant="outline" onClick={() => setB2bMode('chat')}>
                     <MessageSquare className="w-3.5 h-3.5" />
                     {lang === 'ne' ? '१:१ च्याट' : '1:1 Chat'}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setShareOpen(true)}>
+                    <Share2 className="w-3.5 h-3.5 text-[#0F6B46]" />
+                    {lang === 'ne' ? 'सेयर / QR' : 'Share / QR'}
                   </Button>
                 </div>
               </div>
@@ -538,6 +560,21 @@ export function StorefrontPage({ slug }: { slug: string }) {
         cooperativeNameNe={cooperative.name_ne}
         cooperativeNameEn={cooperative.name_en}
         onClose={() => setB2bMode(null)}
+      />
+
+      <ShopShareQrModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        lang={lang}
+        slug={cooperative.slug}
+        storeNameNe={store.store_name_ne || cooperative.name_ne}
+        storeNameEn={store.store_name_en || cooperative.name_en}
+        taglineNe={store.tagline_ne}
+        taglineEn={store.tagline_en}
+        district={cooperative.district}
+        contactPhone={cooperative.whatsapp_number || cooperative.contact_phone}
+        logoUrl={store.logo_url || cooperative.logo_url || ''}
+        primaryColor={primaryColor}
       />
     </div>
   );

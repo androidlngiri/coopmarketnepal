@@ -103,7 +103,37 @@ export function CheckoutPage() {
       user.phone &&
       normalizeLocalPhone(customerPhone) === normalizeLocalPhone(user.phone)
   );
-  const needsOtp = !isVerifiedBuyerPhone;
+  const COD_OTP_THRESHOLD_NPR = 10000;
+  const needsOtp = !isVerifiedBuyerPhone && paymentMethod === 'cod' && grandTotal > COD_OTP_THRESHOLD_NPR;
+
+  // Restore last guest checkout details from localStorage for lowest typing
+  useEffect(() => {
+    if (user) return;
+    try {
+      const raw = window.localStorage.getItem('guest_checkout_address_v1');
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<{
+        customerName: string;
+        customerPhone: string;
+        customerEmail: string;
+        province: string;
+        district: string;
+        municipality: string;
+        ward: string;
+        address: string;
+      }>;
+      if (saved.customerName) setCustomerName((v) => v || saved.customerName || '');
+      if (saved.customerPhone) setCustomerPhone((v) => v || saved.customerPhone || '');
+      if (saved.customerEmail) setCustomerEmail((v) => v || saved.customerEmail || '');
+      if (saved.province && NEPAL_PROVINCES[saved.province]) setProvince(saved.province);
+      if (saved.district) setDistrict(saved.district);
+      if (saved.municipality) setMunicipality((v) => v || saved.municipality || '');
+      if (saved.ward) setWard((v) => v || saved.ward || '');
+      if (saved.address) setAddress((v) => v || saved.address || '');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -111,7 +141,21 @@ export function CheckoutPage() {
       if (!customerPhone && user.phone) setCustomerPhone(user.phone);
       if (!customerEmail && user.email) setCustomerEmail(user.email);
       apiFetch<{ addresses: SavedAddress[] }>('/api/buyer/addresses').then((res) => {
-        if (res.ok) setSavedAddresses(res.data.addresses || []);
+        if (res.ok) {
+          const list = res.data.addresses || [];
+          setSavedAddresses(list);
+          // Auto-fill the first (default) saved address if street address is still blank
+          if (list.length > 0 && !address) {
+            const a = list[0];
+            if (NEPAL_PROVINCES[a.province]) setProvince(a.province);
+            setDistrict(a.district);
+            setMunicipality(a.municipality);
+            setWard(a.ward_number);
+            setAddress(a.street_address);
+            if (!customerName && a.recipient_name) setCustomerName(a.recipient_name);
+            if (!customerPhone && a.phone) setCustomerPhone(a.phone);
+          }
+        }
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -244,6 +288,23 @@ export function CheckoutPage() {
     }
     if (res.data.phoneVerifiedUpdated) {
       refreshSession().catch(() => undefined);
+    }
+    try {
+      window.localStorage.setItem(
+        'guest_checkout_address_v1',
+        JSON.stringify({
+          customerName,
+          customerPhone,
+          customerEmail,
+          province,
+          district,
+          municipality,
+          ward,
+          address,
+        })
+      );
+    } catch {
+      // Ignore storage errors
     }
     setConfirmedOrders(res.data.orders);
     clearCart();
@@ -465,7 +526,7 @@ export function CheckoutPage() {
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
 
-            {/* Mobile OTP Verification (required for guest or unverified phone; seamless for verified logged-in buyers) */}
+            {/* Mobile OTP Verification (only for high-value unverified COD orders > NPR 10,000) */}
             <div className="pt-3 border-t border-[#D2DFD7] space-y-2.5">
               {isVerifiedBuyerPhone ? (
                 <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0F6B46] bg-green-50 border border-green-200 px-3 py-2 rounded-lg">
@@ -476,14 +537,23 @@ export function CheckoutPage() {
                       : `Verified mobile number (${user?.phone}) — ready for 1-click checkout`}
                   </span>
                 </div>
+              ) : !needsOtp ? (
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0F6B46] bg-[#E8F4EE] border border-[#B6DCC9] px-3 py-2 rounded-lg">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {lang === 'ne'
+                      ? 'छिटो गेस्ट चेकआउट — यो अर्डरमा OTP आवश्यक छैन (QR/सामान्य अर्डर)।'
+                      : 'Express guest checkout — no OTP needed for this order.'}
+                  </span>
+                </div>
               ) : (
                 <div className="space-y-2 p-3.5 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#0C2A1E]">
                     <ShieldCheck className="w-4 h-4 text-[#0F6B46] shrink-0" />
                     <span>
                       {lang === 'ne'
-                        ? 'मोबाइल नम्बर OTP प्रमाणीकरण * (सुरक्षित अर्डरको लागि अनिवार्य)'
-                        : 'Mobile OTP Verification * (Required to prevent fake orders)'}
+                        ? `रु. ${toNepaliDigits(COD_OTP_THRESHOLD_NPR)} भन्दा बढीको COD अर्डरको लागि मोबाइल OTP प्रमाणीकरण *`
+                        : `Mobile OTP Verification * (Required for COD orders over NPR ${COD_OTP_THRESHOLD_NPR})`}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">

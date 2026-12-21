@@ -1,4 +1,5 @@
-import { ArrowRight, CheckCircle2, Circle, Rocket } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Rocket } from 'lucide-react';
 import { getOrgTypeDef } from '../../../shared/organization-types';
 import { toNepaliDigits } from '../../lib/bs-date';
 import { Button } from '../ui/button';
@@ -20,6 +21,7 @@ export function DashboardLaunchChecklist({
   documentsCount,
   onNavigateTab,
 }: DashboardLaunchChecklistProps) {
+  const [showOptional, setShowOptional] = useState(false);
   const orgDef = getOrgTypeDef(String(coop.cooperative_type || 'other'));
   const orgMeta =
     coop.org_metadata_json && typeof coop.org_metadata_json === 'object'
@@ -51,7 +53,7 @@ export function DashboardLaunchChecklist({
   );
   const hasProducts = Number(productStats?.total_products || 0) > 0;
 
-  const items = [
+  const essentialItems = [
     {
       id: 'otp',
       done: otpVerified,
@@ -61,7 +63,7 @@ export function DashboardLaunchChecklist({
         ? 'तपाईंको सम्पर्क मोबाइल प्रमाणित भइसकेको छ।'
         : 'माथि दिइएको फारमबाट ६-अंकको OTP प्रमाणित गर्नुहोस्।',
       descEn: otpVerified
-        ? 'Your mobile contact is verified via SMS OTP.'
+        ? 'Your mobile contact is verified.'
         : 'Enter the 6-digit OTP in the banner above to continue.',
       actionLabelNe: '',
       actionLabelEn: '',
@@ -70,79 +72,76 @@ export function DashboardLaunchChecklist({
     {
       id: 'core_identity',
       done: hasCoreIdentity,
-      titleNe: 'संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्ति (स्वीकृतिको लागि आवश्यक)',
-      titleEn: 'Organization Category, Address & Contact Person (Required)',
+      titleNe: 'संस्थाको वर्ग र ठेगाना (आवश्यक)',
+      titleEn: 'Category & Address (Required)',
       descNe: hasCoreIdentity
-        ? 'संस्थाको प्रकार, प्रदेश/जिल्ला/पालिका र सम्पर्क व्यक्ति पूरा भइसकेको छ।'
-        : 'सुपर एडमिन स्वीकृतिको लागि संस्थाको प्रकार, ठेगाना र सम्पर्क व्यक्तिको नाम भर्नुहोस्।',
+        ? 'संस्थाको प्रकार, ठेगाना र सम्पर्क व्यक्ति पूरा भइसकेको छ।'
+        : 'पसल स्वीकृतिको लागि प्रकार, जिल्ला/पालिका र सम्पर्क व्यक्ति छान्नुहोस्।',
       descEn: hasCoreIdentity
-        ? 'Category, full Nepal address, and contact person details are saved.'
-        : 'Select your organization type, province/district/municipality, and contact person for approval.',
-      actionLabelNe: hasCoreIdentity ? 'सम्पादन' : 'विवरण भर्नुहोस्',
-      actionLabelEn: hasCoreIdentity ? 'Edit' : 'Complete Now',
+        ? 'Category, address, and contact person details are saved.'
+        : 'Pick your organization type, address, and contact person.',
+      actionLabelNe: hasCoreIdentity ? 'सम्पादन' : 'पूरा गर्नुहोस्',
+      actionLabelEn: hasCoreIdentity ? 'Edit' : 'Complete',
       onAction: () => onNavigateTab('store_builder', 'org-core-identity'),
     },
     {
+      id: 'products',
+      done: hasProducts,
+      titleNe: 'पहिलो उत्पादन / सेवा थप्नुहोस्',
+      titleEn: 'Add Your First Product',
+      descNe: 'फोटो वा नाम + मूल्य मात्र हालेर १ मिनेटमा पहिलो उत्पादन राख्नुहोस्।',
+      descEn: 'Add your first item with just photo or name + price.',
+      actionLabelNe: hasProducts ? 'हेर्नुहोस्' : 'थप्नुहोस्',
+      actionLabelEn: hasProducts ? 'View' : 'Add Product',
+      onAction: () => onNavigateTab('products'),
+    },
+  ];
+
+  const optionalItems = [
+    {
       id: 'logo',
       done: hasCustomLogo,
-      titleNe: 'संस्थाको लोगो र पसल स्वरूप अपलोड',
-      titleEn: 'Upload Organization Logo & Store Theme',
-      descNe: 'ग्राहक विश्वासको लागि संस्थाको लोगो, ब्यानर र रङ छान्नुहोस्।',
-      descEn: 'Add your organization logo, banner, and preferred storefront colors.',
-      actionLabelNe: hasCustomLogo ? 'सम्पादन' : 'लोगो थप्नुहोस्',
+      titleNe: 'लोगो र पसल स्वरूप',
+      titleEn: 'Logo & Store Theme',
+      descNe: 'ग्राहक विश्वासका लागि आफ्नै लोगो र ब्यानर थप्नुहोस्।',
+      descEn: 'Add your own logo and banner photo.',
+      actionLabelNe: hasCustomLogo ? 'सम्पादन' : 'थप्नुहोस्',
       actionLabelEn: hasCustomLogo ? 'Edit' : 'Add Logo',
       onAction: () => onNavigateTab('store_builder'),
     },
     {
       id: 'docs',
       done: hasLegalDocOrPan,
-      titleNe: orgDef.requiresFormalReg
-        ? 'दर्ता विवरण र प्रमाणपत्र अपलोड (सिफारिस गरिएको)'
-        : 'दर्ता / PAN र प्रमाणपत्र कागजात (ऐच्छिक)',
-      titleEn: orgDef.requiresFormalReg
-        ? 'Legal Registration Details & Certificate (Recommended)'
-        : 'Registration / PAN & Supporting Document (Optional)',
-      descNe: orgDef.requiresFormalReg
-        ? 'दर्ता नम्बर, निकाय र प्रमाणपत्र स्क्यान अपलोड गरी छिटो प्रमाणीकरण प्राप्त गर्नुहोस्।'
-        : 'विश्वसनीयताको लागि PAN वा समूह प्रमाणपत्र स्क्यान अपलोड गर्न सक्नुहुन्छ।',
-      descEn: orgDef.requiresFormalReg
-        ? 'Add registration number, authority, and certificate scan for faster Super Admin verification.'
-        : 'Upload your PAN or local group registration proof to boost buyer trust.',
-      actionLabelNe: hasLegalDocOrPan ? 'हेर्नुहोस्' : 'कागजात थप्नुहोस्',
-      actionLabelEn: hasLegalDocOrPan ? 'Manage' : 'Add Docs',
+      titleNe: orgDef.requiresFormalReg ? 'दर्ता प्रमाणपत्र / PAN' : 'PAN / समूह प्रमाणपत्र (ऐच्छिक)',
+      titleEn: orgDef.requiresFormalReg ? 'Registration / PAN Certificate' : 'PAN / Group Proof (Optional)',
+      descNe: 'विश्वसनीयता र छिटो प्रमाणीकरणका लागि कागजात अपलोड गर्न सक्नुहुन्छ।',
+      descEn: 'Upload certificate or PAN to boost buyer trust.',
+      actionLabelNe: hasLegalDocOrPan ? 'हेर्नुहोस्' : 'अपलोड',
+      actionLabelEn: hasLegalDocOrPan ? 'Manage' : 'Upload',
       onAction: () => onNavigateTab('store_builder', 'org-verification-docs'),
     },
     {
       id: 'outreach',
       done: hasOutreachAndCapacity,
-      titleNe: 'उत्पादन क्षमता र सामाजिक सञ्जाल (WhatsApp / Facebook)',
-      titleEn: 'Supply Capacity & Social Outreach Links',
-      descNe: 'B2B क्रेताहरूका लागि आपूर्ति क्षमता, मुख्य उत्पादन सारांश र लिंक राख्नुहोस्।',
-      descEn: 'Add supply capacity, key products summary, website, and Facebook page.',
-      actionLabelNe: hasOutreachAndCapacity ? 'सम्पादन' : 'विवरण भर्नुहोस्',
+      titleNe: 'उत्पादन क्षमता र सोसल लिंक',
+      titleEn: 'Supply Capacity & Social Links',
+      descNe: 'B2B क्रेताहरूका लागि WhatsApp/Facebook लिंक र क्षमता थप्नुहोस्।',
+      descEn: 'Optional links and capacity for wholesale buyers.',
+      actionLabelNe: hasOutreachAndCapacity ? 'सम्पादन' : 'थप्नुहोस्',
       actionLabelEn: hasOutreachAndCapacity ? 'Edit' : 'Add Details',
       onAction: () => onNavigateTab('store_builder', 'org-outreach-profile'),
     },
-    {
-      id: 'products',
-      done: hasProducts,
-      titleNe: 'पहिलो उत्पादन वा सेवा थप्नुहोस्',
-      titleEn: 'Add Your First Product or Service',
-      descNe: 'म्यानुअल वा AI सहायकको मद्दतले पहिलो उत्पादन मस्यौदा तयार गर्नुहोस्।',
-      descEn: 'Create your first listing manually or with the AI Product Assistant.',
-      actionLabelNe: hasProducts ? 'उत्पादन हेर्नुहोस्' : 'उत्पादन थप्नुहोस्',
-      actionLabelEn: hasProducts ? 'View Catalog' : 'Add Product',
-      onAction: () => onNavigateTab('products'),
-    },
   ];
 
-  const completedCount = items.filter((i) => i.done).length;
-  const allDone = completedCount === items.length;
+  const essentialDoneCount = essentialItems.filter((i) => i.done).length;
+  const optionalDoneCount = optionalItems.filter((i) => i.done).length;
+  const allEssentialDone = essentialDoneCount === essentialItems.length;
+  const allDone = allEssentialDone && optionalDoneCount === optionalItems.length;
   if (allDone && String(coop.status) === 'approved') {
     return null;
   }
 
-  const pct = Math.round((completedCount / items.length) * 100);
+  const pct = Math.round((essentialDoneCount / essentialItems.length) * 100);
 
   return (
     <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
@@ -153,32 +152,33 @@ export function DashboardLaunchChecklist({
           </div>
           <div>
             <h2 className="font-semibold text-sm text-[#0C2A1E]">
-              {lang === 'ne' ? 'पसल सुरुवात तयारी सूची (Launch Checklist)' : 'Organization Launch Checklist'}
+              {lang === 'ne' ? 'पसल सुरुवातका ३ मुख्य चरण' : '3 Essential Steps to Go Live'}
             </h2>
             <p className="text-xs text-[#284035]">
-              {lang === 'ne'
-                ? 'नाम र OTP बाट खाता तयार भइसकेको छ — अब तलका चरणहरू पूरा गरी पसल प्रकाशित गर्नुहोस्।'
-                : 'Your account is active via Name & OTP — complete these steps to get approved and launch.'}
+              {allEssentialDone
+                ? lang === 'ne'
+                  ? 'मुख्य चरणहरू पूरा भयो! चाहेमा तलबाट पसललाई अझ राम्रो बनाउनुहोस्।'
+                  : 'All essentials complete! Polish your store anytime below.'
+                : lang === 'ne'
+                ? 'कम भन्दा कम चरणमा पसल तयार पारी बिक्री सुरु गर्नुहोस्।'
+                : 'Launch fast with minimal steps — extra profile details are optional.'}
             </p>
           </div>
         </div>
         <div className="text-right tabular-nums">
           <p className="text-xs font-bold text-[#0C2A1E]">
             {lang === 'ne'
-              ? `${toNepaliDigits(completedCount)} / ${toNepaliDigits(items.length)} पूरा`
-              : `${completedCount} / ${items.length} Completed`}
+              ? `${toNepaliDigits(essentialDoneCount)} / ${toNepaliDigits(essentialItems.length)} मुख्य पूरा`
+              : `${essentialDoneCount} / ${essentialItems.length} Essential`}
           </p>
           <div className="w-28 h-1.5 rounded-full bg-[#E8EFEA] overflow-hidden mt-1">
-            <div
-              className="h-full bg-[#0F6B46] transition-all duration-300"
-              style={{ width: `${pct}%` }}
-            />
+            <div className="h-full bg-[#0F6B46] transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
         </div>
       </div>
 
       <div className="divide-y divide-[#E8EFEA] border-t border-[#E8EFEA]">
-        {items.map((item) => (
+        {essentialItems.map((item) => (
           <div key={item.id} className="py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
               {item.done ? (
@@ -209,6 +209,52 @@ export function DashboardLaunchChecklist({
             )}
           </div>
         ))}
+      </div>
+
+      <div className="pt-2 border-t border-[#E8EFEA]">
+        <button
+          type="button"
+          onClick={() => setShowOptional((v) => !v)}
+          className="w-full flex items-center justify-between text-xs font-semibold text-[#284035] hover:text-[#0C2A1E] py-1 cursor-pointer"
+        >
+          <span>
+            {lang === 'ne'
+              ? `स्टोरलाई अझ राम्रो बनाउनुहोस् (ऐच्छिक · ${toNepaliDigits(optionalDoneCount)}/${toNepaliDigits(optionalItems.length)})`
+              : `Improve Your Store (Optional · ${optionalDoneCount}/${optionalItems.length})`}
+          </span>
+          {showOptional ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showOptional && (
+          <div className="divide-y divide-[#E8EFEA] mt-2">
+            {optionalItems.map((item) => (
+              <div key={item.id} className="py-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  {item.done ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#0F6B46] shrink-0 mt-0.5" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-[#496257] shrink-0 mt-0.5" />
+                  )}
+                  <div className="min-w-0">
+                    <p className={`text-xs font-medium ${item.done ? 'text-[#284035] line-through' : 'text-[#0C2A1E]'}`}>
+                      {lang === 'ne' ? item.titleNe : item.titleEn}
+                    </p>
+                    <p className="text-[11px] text-[#496257]">{lang === 'ne' ? item.descNe : item.descEn}</p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={item.onAction}
+                  className="whitespace-nowrap shrink-0 h-7 text-xs"
+                >
+                  <span>{lang === 'ne' ? item.actionLabelNe : item.actionLabelEn}</span>
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
