@@ -263,6 +263,19 @@ export function StorefrontPage({ slug }: { slug: string }) {
       className={`max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12 ${activeTheme.pageSurface}`}
       style={{ fontFamily: activeFont.body }}
     >
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#496257] -mb-6">
+        <button type="button" onClick={() => navigate('/')} className="hover:text-[#0C2A1E] hover:underline cursor-pointer">
+          {lang === 'ne' ? 'गृहपृष्ठ' : 'Home'}
+        </button>
+        <span aria-hidden="true">/</span>
+        <button type="button" onClick={() => navigate('/cooperatives')} className="hover:text-[#0C2A1E] hover:underline cursor-pointer">
+          {lang === 'ne' ? 'संस्था निर्देशिका' : 'Directory'}
+        </button>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#0C2A1E] font-medium truncate max-w-[220px]">
+          {lang === 'ne' ? store.store_name_ne : store.store_name_en}
+        </span>
+      </nav>
       {data.subscriptionActive === false && (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
           <span>
@@ -321,7 +334,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       {cooperative.cooperative_type && (
                         <>
                           <span className="text-[#496257]">·</span>
-                          <span className="text-[#284035]">{labelFor(COOP_TYPES, cooperative.cooperative_type, lang)}</span>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/cooperatives?type=${encodeURIComponent(cooperative.cooperative_type || '')}`)}
+                            className="text-[#284035] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                          >
+                            {labelFor(COOP_TYPES, cooperative.cooperative_type, lang)}
+                          </button>
                         </>
                       )}
                     </div>
@@ -336,7 +355,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
                 <p className="text-base text-[#284035]">{lang === 'ne' ? store.tagline_ne : store.tagline_en}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#284035] pt-1">
                   {(cooperative.municipality || cooperative.district) && (
-                    <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/cooperatives?q=${encodeURIComponent(cooperative.district || cooperative.municipality || '')}`)
+                      }
+                      className="inline-flex items-center gap-1 hover:text-[#1D4E89] hover:underline cursor-pointer"
+                    >
                       <MapPin className="w-3.5 h-3.5" />
                       {[
                         cooperative.municipality
@@ -348,7 +373,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       ]
                         .filter(Boolean)
                         .join(', ')}
-                    </span>
+                    </button>
                   )}
                   {cooperative.contact_phone && (
                     <a href={`tel:${cooperative.contact_phone}`} className="inline-flex items-center gap-1 tabular-nums hover:text-[#0C2A1E]">

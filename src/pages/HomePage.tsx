@@ -83,9 +83,13 @@ export function HomePage() {
       <div>
         {/* Slim Announcement Strip */}
         {(data?.branding?.announcement_ne || data?.branding?.announcement_en) && (
-          <div className="bg-[#0C2E22] text-[#F0B44C] text-xs font-medium py-2 px-4 text-center border-b border-[#144433]">
+          <button
+            type="button"
+            onClick={() => navigate('/marketplace')}
+            className="w-full bg-[#0C2E22] hover:bg-[#144433] text-[#F0B44C] text-xs font-medium py-2 px-4 text-center border-b border-[#144433] cursor-pointer transition-colors"
+          >
             {lang === 'ne' ? data.branding.announcement_ne : data.branding.announcement_en}
-          </div>
+          </button>
         )}
 
         {/* Section 1: Botanical Mist Cooperative Hero + 4-Column Proof Strip */}
@@ -114,54 +118,84 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[280px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#D2DFD7] bg-[#E8EFEA] shadow-sm">
+              <button
+                type="button"
+                onClick={() => navigate('/marketplace')}
+                className="w-full h-full min-h-[280px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#D2DFD7] hover:border-[#0F6B46]/60 bg-[#E8EFEA] shadow-sm block cursor-pointer transition-colors"
+                aria-label={t('exploreMarketplace', lang)}
+              >
                 <SafeImage
                   src="/images/hero-nepal-cooperative.jpg"
                   alt={t('heroTitle', lang)}
                   className="w-full h-full object-cover"
                 />
-              </div>
+              </button>
             </div>
           </div>
 
           {/* Full-Width 4-Column Quantitative Proof Row */}
-          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#D2DFD7] shadow-xs">
-            <div className="p-5">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'सूचीकृत संस्था तथा समूह' : 'Verified Organizations'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
-                {loading
-                  ? '—'
-                  : lang === 'ne'
-                  ? toNepaliDigits(data?.stats.approved_cooperatives ?? 0)
-                  : data?.stats.approved_cooperatives ?? 0}
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#D2DFD7] shadow-xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => navigate('/cooperatives')}
+              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+            >
+              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सूचीकृत संस्था तथा समूह' : 'Verified Organizations'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+                <span>
+                  {loading
+                    ? '—'
+                    : lang === 'ne'
+                    ? toNepaliDigits(data?.stats.approved_cooperatives ?? 0)
+                    : data?.stats.approved_cooperatives ?? 0}
+                </span>
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
               </p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'उपलब्ध वस्तु तथा सेवा' : 'Products & Services'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
-                {loading
-                  ? '—'
-                  : lang === 'ne'
-                  ? toNepaliDigits(data?.stats.published_products ?? 0)
-                  : data?.stats.published_products ?? 0}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/marketplace')}
+              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+            >
+              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'उपलब्ध वस्तु तथा सेवा' : 'Products & Services'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+                <span>
+                  {loading
+                    ? '—'
+                    : lang === 'ne'
+                    ? toNepaliDigits(data?.stats.published_products ?? 0)
+                    : data?.stats.published_products ?? 0}
+                </span>
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
               </p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums">
-                {loading
-                  ? '—'
-                  : lang === 'ne'
-                  ? toNepaliDigits(data?.stats.covered_districts ?? 0)
-                  : data?.stats.covered_districts ?? 0}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/cooperatives')}
+              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+            >
+              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+                <span>
+                  {loading
+                    ? '—'
+                    : lang === 'ne'
+                    ? toNepaliDigits(data?.stats.covered_districts ?? 0)
+                    : data?.stats.covered_districts ?? 0}
+                </span>
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
               </p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'कारोबार प्रणाली' : 'Trade Modes'}</p>
-              <p className="mt-1 text-base font-semibold text-[#1D4E89]">
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/marketplace?b2bOnly=1')}
+              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+            >
+              <p className="text-xs text-[#284035] group-hover:text-[#1D4E89]">{lang === 'ne' ? 'कारोबार प्रणाली' : 'Trade Modes'}</p>
+              <p className="mt-1 text-base font-semibold text-[#1D4E89] group-hover:underline">
                 {lang === 'ne' ? 'खुद्रा, थोक अर्डर, कोटेशन र १:१ वार्ता' : 'Retail, Bulk B2B, RFQ & Live Chat'}
               </p>
-            </div>
+            </button>
             </div>
           </div>
         </section>
@@ -217,8 +251,16 @@ export function HomePage() {
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="py-12 text-center border border-[#D2DFD7] rounded-xl bg-white text-sm text-[#284035]">
-            {lang === 'ne' ? 'यस वर्गमा हाल उत्पादन उपलब्ध छैन।' : 'No products found in this category.'}
+          <div className="py-12 text-center border border-[#D2DFD7] rounded-xl bg-white text-sm text-[#284035] space-y-3">
+            <p>{lang === 'ne' ? 'यस वर्गमा हाल उत्पादन उपलब्ध छैन।' : 'No products found in this category.'}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategory('all')}>
+                {t('allCategories', lang)}
+              </Button>
+              <Button size="sm" onClick={() => navigate('/marketplace')}>
+                {lang === 'ne' ? 'पूर्ण बजार हेर्नुहोस्' : 'Browse Full Marketplace'}
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -229,7 +271,12 @@ export function HomePage() {
         )}
 
         <div className="flex justify-end">
-          <Button variant="outline" onClick={() => navigate('/marketplace')}>
+          <Button
+            variant="outline"
+            onClick={() =>
+              navigate(selectedCategory !== 'all' ? `/marketplace?category=${encodeURIComponent(selectedCategory)}` : '/marketplace')
+            }
+          >
             {lang === 'ne' ? 'सबै उत्पादन हेर्नुहोस्' : 'View Full Catalog'}
             <ArrowRight className="w-4 h-4" />
           </Button>
@@ -281,9 +328,33 @@ export function HomePage() {
                 </div>
                 <div className="p-4 pt-7 space-y-2">
                   {(coop.district || coop.province) && (
-                    <div className="flex items-center gap-1.5 text-xs text-[#496257]">
+                    <div className="flex flex-wrap items-center gap-1 text-xs text-[#496257]">
                       <MapPin className="w-3.5 h-3.5 shrink-0 text-[#1D4E89]" />
-                      <span>{[coop.district, coop.province].filter(Boolean).join(' · ')}</span>
+                      {coop.district && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/cooperatives?q=${encodeURIComponent(coop.district)}`);
+                          }}
+                          className="hover:text-[#1D4E89] hover:underline cursor-pointer"
+                        >
+                          {coop.district}
+                        </button>
+                      )}
+                      {coop.district && coop.province && <span aria-hidden="true">·</span>}
+                      {coop.province && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/cooperatives?province=${encodeURIComponent(coop.province)}`);
+                          }}
+                          className="hover:text-[#1D4E89] hover:underline cursor-pointer"
+                        >
+                          {coop.province}
+                        </button>
+                      )}
                     </div>
                   )}
                   <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug group-hover:text-[#0F6B46] transition-colors">
@@ -310,13 +381,18 @@ export function HomePage() {
 
         {/* Cooperative Craftsmanship Story — Deep Forest Showcase */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-[#0C2E22] border border-[#144433] rounded-xl overflow-hidden shadow-sm">
-          <div className="lg:col-span-6 min-h-[260px] bg-[#144433]">
+          <button
+            type="button"
+            onClick={() => navigate(coopCtaPath)}
+            className="lg:col-span-6 min-h-[260px] bg-[#144433] block cursor-pointer overflow-hidden"
+            aria-label={coopCtaLabel}
+          >
             <SafeImage
               src="/images/banner-cooperative-artisan.jpg"
               alt={lang === 'ne' ? 'नेपाली सहकारी कृषक र उद्यमी' : 'Nepali Cooperative Artisans'}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
             />
-          </div>
+          </button>
           <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#F0B44C]">
               <ShieldCheck className="w-4 h-4 shrink-0" />

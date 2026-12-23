@@ -457,7 +457,14 @@ export function MarketplacePage() {
                       {compareItems.map((item) => (
                         <th key={item.id} className="py-3 px-3 min-w-[180px] align-top">
                           <div className="space-y-2">
-                            <div className="h-24 w-full rounded-lg overflow-hidden bg-[#E8EFEA] border border-[#D2DFD7]">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCompareOpen(false);
+                                navigate(`/product/${item.slug}`);
+                              }}
+                              className="h-24 w-full rounded-lg overflow-hidden bg-[#E8EFEA] border border-[#D2DFD7] block cursor-pointer hover:opacity-90 transition-opacity"
+                            >
                               <SafeImage
                                 src={item.image_url}
                                 alt={lang === 'ne' ? item.name_ne : item.name_en}
@@ -466,7 +473,7 @@ export function MarketplacePage() {
                                 lang={lang}
                                 className="w-full h-full object-cover"
                               />
-                            </div>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -498,7 +505,18 @@ export function MarketplacePage() {
                       <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'किसिम' : 'Listing Type'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">
-                          {item.listing_type === 'service' ? (lang === 'ne' ? 'सेवा' : 'Service') : lang === 'ne' ? 'उत्पादन' : 'Product'}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextType = item.listing_type === 'service' ? 'service' : 'product';
+                              setCompareOpen(false);
+                              setListingType(nextType);
+                              loadProducts({ listingType: nextType });
+                            }}
+                            className="hover:text-[#0F6B46] hover:underline cursor-pointer"
+                          >
+                            {item.listing_type === 'service' ? (lang === 'ne' ? 'सेवा' : 'Service') : lang === 'ne' ? 'उत्पादन' : 'Product'}
+                          </button>
                         </td>
                       ))}
                     </tr>
@@ -528,7 +546,27 @@ export function MarketplacePage() {
                       <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3 font-sans">
-                          {item.production_location || item.cooperative_district || '—'}
+                          {item.production_location || item.cooperative_district ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCompareOpen(false);
+                                if (item.cooperative_district && !item.production_location) {
+                                  setDistrict(item.cooperative_district);
+                                  loadProducts({ district: item.cooperative_district });
+                                } else {
+                                  const loc = item.production_location || item.cooperative_district || '';
+                                  setQ(loc);
+                                  loadProducts({ q: loc });
+                                }
+                              }}
+                              className="hover:text-[#0F6B46] hover:underline text-left cursor-pointer"
+                            >
+                              {item.production_location || item.cooperative_district}
+                            </button>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -548,7 +586,16 @@ export function MarketplacePage() {
                             <ExternalLink className="w-3 h-3" />
                           </button>
                           {item.cooperative_type && (
-                            <p className="text-xs text-[#496257]">{labelFor(COOP_TYPES, item.cooperative_type, lang)}</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCompareOpen(false);
+                                navigate(`/cooperatives?type=${encodeURIComponent(item.cooperative_type || '')}`);
+                              }}
+                              className="text-xs text-[#496257] hover:text-[#0F6B46] hover:underline block cursor-pointer"
+                            >
+                              {labelFor(COOP_TYPES, item.cooperative_type, lang)}
+                            </button>
                           )}
                         </td>
                       ))}

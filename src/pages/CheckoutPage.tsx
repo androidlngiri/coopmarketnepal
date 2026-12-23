@@ -21,7 +21,7 @@ interface ValidatedGroup {
     free_delivery_threshold_npr?: number;
   };
   items: Array<{
-    product: { id: string; name_ne: string; name_en: string; unit_label_ne: string };
+    product: { id: string; slug?: string | null; name_ne: string; name_en: string; unit_label_ne: string };
     quantity: number;
     unitPrice: number;
     lineTotal: number;
@@ -340,12 +340,28 @@ export function CheckoutPage() {
               <div key={o.id} className="p-4 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-sm text-[#0C2A1E]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/cooperatives?q=${encodeURIComponent(
+                            (lang === 'ne' ? o.cooperativeNameNe : o.cooperativeNameEn) ||
+                              o.cooperativeNameNe ||
+                              o.cooperativeNameEn
+                          )}`
+                        )
+                      }
+                      className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                    >
                       {lang === 'ne' ? o.cooperativeNameNe : o.cooperativeNameEn}
-                    </p>
-                    <p className="text-xs font-mono text-[#284035]">
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/track-order?orderNumber=${o.orderNumber}&token=${o.guestAccessToken}`)}
+                      className="text-xs font-mono text-[#284035] hover:text-[#0F6B46] hover:underline cursor-pointer block"
+                    >
                       {o.orderNumber} · {o.invoiceNumber}
-                    </p>
+                    </button>
                   </div>
                   <span className="font-bold text-sm text-[#0C2A1E] tabular-nums">{formatNPR(o.totalNpr, lang)}</span>
                 </div>
@@ -661,9 +677,13 @@ export function CheckoutPage() {
                   return (
                     <div key={g.cooperative.id} className="p-4 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] space-y-3">
                       <div className="flex items-center justify-between">
-                        <p className="font-semibold text-sm text-[#0C2A1E]">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/store/${g.cooperative.slug}`)}
+                          className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
+                        >
                           {lang === 'ne' ? g.cooperative.store_name_ne : g.cooperative.store_name_en}
-                        </p>
+                        </button>
                         {g.deliveryConfig?.pickup_enabled ? (
                           <select
                             value={opt.deliveryMode}
@@ -690,10 +710,21 @@ export function CheckoutPage() {
                       <div className="space-y-1.5 text-xs">
                         {g.items.map((item) => (
                           <div key={item.product.id} className="flex justify-between gap-2">
-                            <span className="text-[#284035]">
-                              {lang === 'ne' ? item.product.name_ne : item.product.name_en} ×{' '}
-                              {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity}
-                            </span>
+                            {item.product.slug ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/product/${item.product.slug}`)}
+                                className="text-[#284035] hover:text-[#0F6B46] hover:underline text-left cursor-pointer"
+                              >
+                                {lang === 'ne' ? item.product.name_ne : item.product.name_en} ×{' '}
+                                {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity}
+                              </button>
+                            ) : (
+                              <span className="text-[#284035]">
+                                {lang === 'ne' ? item.product.name_ne : item.product.name_en} ×{' '}
+                                {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity}
+                              </span>
+                            )}
                             <span className="tabular-nums font-medium">{formatNPR(item.lineTotal, lang)}</span>
                           </div>
                         ))}

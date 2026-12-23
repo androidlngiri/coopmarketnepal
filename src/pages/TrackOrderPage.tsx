@@ -27,11 +27,13 @@ interface TrackedOrderPayload {
     store_name_en: string;
     cooperative_name_ne: string;
     cooperative_name_en: string;
+    cooperative_slug?: string | null;
     cooperative_phone: string;
     created_at: string;
   };
   items: Array<{
     id: string;
+    product_slug?: string | null;
     product_name_ne: string;
     product_name_en: string;
     sku: string;
@@ -44,7 +46,7 @@ interface TrackedOrderPayload {
 }
 
 export function TrackOrderPage() {
-  const { lang } = useApp();
+  const { lang, navigate } = useApp();
   const params = new URLSearchParams(window.location.search);
   const [orderNumber, setOrderNumber] = useState(params.get('orderNumber') || '');
   const [token, setToken] = useState(params.get('token') || '');
@@ -139,9 +141,19 @@ export function TrackOrderPage() {
               <p className="text-xs font-mono text-[#496257]">
                 {data.order.order_number} · {data.order.invoice_number}
               </p>
-              <h2 className="text-xl font-bold text-[#0C2A1E] mt-1">
-                {lang === 'ne' ? data.order.store_name_ne : data.order.store_name_en}
-              </h2>
+              {data.order.cooperative_slug ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/store/${data.order.cooperative_slug}`)}
+                  className="text-xl font-bold text-[#0C2A1E] hover:text-[#0F6B46] hover:underline mt-1 text-left cursor-pointer block"
+                >
+                  {lang === 'ne' ? data.order.store_name_ne : data.order.store_name_en}
+                </button>
+              ) : (
+                <h2 className="text-xl font-bold text-[#0C2A1E] mt-1">
+                  {lang === 'ne' ? data.order.store_name_ne : data.order.store_name_en}
+                </h2>
+              )}
               <p className="text-xs text-[#284035]">{formatDateBS(data.order.created_at, lang)}</p>
             </div>
 
@@ -161,19 +173,52 @@ export function TrackOrderPage() {
             <div>
               <p className="font-semibold text-[#0C2A1E] mb-1">{lang === 'ne' ? 'ग्राहक विवरण' : 'Customer'}</p>
               <p>{data.order.customer_name}</p>
-              <p className="tabular-nums">{data.order.customer_phone}</p>
+              <a
+                href={`tel:${data.order.customer_phone}`}
+                className="tabular-nums hover:text-[#0F6B46] hover:underline inline-block"
+              >
+                {data.order.customer_phone}
+              </a>
               <p>
-                {data.order.delivery_mode === 'pickup'
-                  ? lang === 'ne'
-                    ? 'पसलबाट पिकअप'
-                    : 'Store Pickup'
-                  : `${data.order.delivery_address}, ${data.order.delivery_district}`}
+                {data.order.delivery_mode === 'pickup' ? (
+                  lang === 'ne' ? (
+                    'पसलबाट पिकअप'
+                  ) : (
+                    'Store Pickup'
+                  )
+                ) : (
+                  <>
+                    {data.order.delivery_address},{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/cooperatives?q=${encodeURIComponent(data.order.delivery_district)}`)}
+                      className="hover:text-[#0F6B46] hover:underline cursor-pointer"
+                    >
+                      {data.order.delivery_district}
+                    </button>
+                  </>
+                )}
               </p>
             </div>
             <div>
               <p className="font-semibold text-[#0C2A1E] mb-1">{lang === 'ne' ? 'विक्रेता संस्था सम्पर्क' : 'Seller Organization Contact'}</p>
-              <p>{lang === 'ne' ? data.order.cooperative_name_ne : data.order.cooperative_name_en}</p>
-              <p className="tabular-nums">{data.order.cooperative_phone}</p>
+              {data.order.cooperative_slug ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/store/${data.order.cooperative_slug}`)}
+                  className="hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                >
+                  {lang === 'ne' ? data.order.cooperative_name_ne : data.order.cooperative_name_en}
+                </button>
+              ) : (
+                <p>{lang === 'ne' ? data.order.cooperative_name_ne : data.order.cooperative_name_en}</p>
+              )}
+              <a
+                href={`tel:${data.order.cooperative_phone}`}
+                className="tabular-nums text-[#0F6B46] hover:underline inline-block"
+              >
+                {data.order.cooperative_phone}
+              </a>
             </div>
           </div>
 
@@ -191,9 +236,19 @@ export function TrackOrderPage() {
                 {data.items.map((item) => (
                   <tr key={item.id}>
                     <td className="py-2.5">
-                      <p className="font-medium text-[#0C2A1E]">
-                        {lang === 'ne' ? item.product_name_ne : item.product_name_en}
-                      </p>
+                      {item.product_slug ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/product/${item.product_slug}`)}
+                          className="font-medium text-[#0C2A1E] hover:text-[#0F6B46] hover:underline text-left cursor-pointer"
+                        >
+                          {lang === 'ne' ? item.product_name_ne : item.product_name_en}
+                        </button>
+                      ) : (
+                        <p className="font-medium text-[#0C2A1E]">
+                          {lang === 'ne' ? item.product_name_ne : item.product_name_en}
+                        </p>
+                      )}
                       <p className="text-xs font-mono text-[#496257]">{item.sku}</p>
                     </td>
                     <td className="py-2.5 text-right tabular-nums">{formatNPR(item.unit_price_npr, lang)}</td>

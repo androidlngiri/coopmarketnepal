@@ -450,11 +450,20 @@ checkoutRouter.get('/track', async (req, res) => {
   };
 
   const [itemsRes, histRes] = await Promise.all([
-    sb.from('order_items').select('*').eq('order_id', rawOrder.id),
+    sb.from('order_items').select('*, products (slug)').eq('order_id', rawOrder.id),
     sb.from('order_status_history').select('*').eq('order_id', rawOrder.id).order('created_at', { ascending: true }),
   ]);
 
-  res.json({ order, items: itemsRes.data || [], history: histRes.data || [] });
+  const items = (itemsRes.data || []).map((it: Record<string, unknown>) => {
+    const prod = (Array.isArray(it.products) ? it.products[0] : it.products) as Record<string, unknown> | null;
+    const { products: _p, ...rest } = it;
+    return {
+      ...rest,
+      product_slug: typeof prod?.slug === 'string' ? prod.slug : null,
+    };
+  });
+
+  res.json({ order, items, history: histRes.data || [] });
 });
 
 // Registered Buyer Account Router (mounted at /api/buyer and /api/checkout/buyer for compatibility)

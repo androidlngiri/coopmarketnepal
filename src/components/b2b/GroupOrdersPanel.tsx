@@ -109,7 +109,7 @@ const GRADE_LABELS: Record<QualityGrade, { ne: string; en: string }> = {
 const PROVINCE_KEYS = Object.keys(NEPAL_PROVINCES);
 
 export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProps) {
-  const { lang, user } = useApp();
+  const { lang, user, navigate } = useApp();
   const [pools, setPools] = useState<GroupOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | PoolStatus>('all');
@@ -915,11 +915,31 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                           >
                             <div className="space-y-1 text-xs min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <strong className="text-[#0C2A1E]">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(
+                                      `/cooperatives?q=${encodeURIComponent(
+                                        (lang === 'ne' ? pl.cooperative_name_ne : pl.cooperative_name_en) ||
+                                          pl.cooperative_name_ne ||
+                                          pl.cooperative_name_en
+                                      )}`
+                                    )
+                                  }
+                                  className="font-semibold text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
+                                >
                                   {lang === 'ne' ? pl.cooperative_name_ne : pl.cooperative_name_en}
-                                </strong>
+                                </button>
                                 {pl.cooperative_district && (
-                                  <span className="text-[#496257]">({pl.cooperative_district})</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      navigate(`/cooperatives?q=${encodeURIComponent(pl.cooperative_district || '')}`)
+                                    }
+                                    className="text-[#496257] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                                  >
+                                    ({pl.cooperative_district})
+                                  </button>
                                 )}
                                 <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${pMeta.cls}`}>
                                   {lang === 'ne' ? pMeta.ne : pMeta.en}

@@ -62,11 +62,11 @@ export function CooperativesPage() {
   const { lang, navigate, user, currentPath } = useApp();
   const isCoopUser = Boolean(user && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff'));
   const isSuperAdmin = user?.role === 'super_admin';
-  const initialQ = new URLSearchParams(window.location.search).get('q') || '';
+  const initialParams = new URLSearchParams(window.location.search);
   const [coops, setCoops] = useState<DirectoryCoop[]>([]);
-  const [q, setQ] = useState(initialQ);
-  const [province, setProvince] = useState('');
-  const [type, setType] = useState('');
+  const [q, setQ] = useState(initialParams.get('q') || '');
+  const [province, setProvince] = useState(initialParams.get('province') || '');
+  const [type, setType] = useState(initialParams.get('type') || '');
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -92,9 +92,14 @@ export function CooperativesPage() {
 
   useEffect(() => {
     const searchStr = currentPath.includes('?') ? currentPath.slice(currentPath.indexOf('?')) : '';
-    const urlQ = new URLSearchParams(searchStr).get('q') || '';
+    const sp = new URLSearchParams(searchStr);
+    const urlQ = sp.get('q') || sp.get('district') || '';
+    const urlProv = sp.get('province') || '';
+    const urlType = sp.get('type') || '';
     setQ(urlQ);
-    fetchDirectory({ q: urlQ });
+    setProvince(urlProv);
+    setType(urlType);
+    fetchDirectory({ q: urlQ, province: urlProv, type: urlType });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPath]);
 
@@ -249,29 +254,55 @@ export function CooperativesPage() {
                     </div>
                   </div>
                   <div className="p-5 pt-8 space-y-2.5">
-                    <div className="text-xs font-medium text-[#0F6B46]">
+                    <button
+                      type="button"
+                      onClick={() => setType(c.cooperative_type)}
+                      className="text-xs font-medium text-[#0F6B46] hover:underline cursor-pointer text-left"
+                    >
                       {labelFor(COOP_TYPES, c.cooperative_type, lang)}
-                    </div>
+                    </button>
                     <h2
                       onClick={() => navigate(`/store/${c.slug}`)}
                       className="text-lg font-bold text-[#0C2A1E] cursor-pointer hover:text-[#0F6B46] transition-colors"
                     >
                       {lang === 'ne' ? c.store_name_ne : c.store_name_en}
                     </h2>
-                    <p className="text-xs text-[#284035] font-medium">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/store/${c.slug}`)}
+                      className="text-xs text-[#284035] font-medium hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                    >
                       {lang === 'ne' ? c.name_ne : c.name_en}
-                    </p>
+                    </button>
                     {(c.municipality || c.district || c.province) && (
                       <div className="flex items-start gap-1.5 text-xs text-[#284035]">
                         <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
-                        <span>
-                          {[
-                            c.municipality ? (c.ward_number ? `${c.municipality}-${c.ward_number}` : c.municipality) : '',
-                            c.district,
-                            c.province,
-                          ]
-                            .filter(Boolean)
-                            .join(', ')}
+                        <span className="flex flex-wrap gap-x-1">
+                          {c.municipality && (
+                            <span>{c.ward_number ? `${c.municipality}-${c.ward_number},` : `${c.municipality},`}</span>
+                          )}
+                          {c.district && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQ(c.district);
+                                fetchDirectory({ q: c.district });
+                              }}
+                              className="hover:text-[#1D4E89] hover:underline cursor-pointer"
+                            >
+                              {c.district}
+                              {c.province ? ',' : ''}
+                            </button>
+                          )}
+                          {c.province && (
+                            <button
+                              type="button"
+                              onClick={() => setProvince(c.province)}
+                              className="hover:text-[#1D4E89] hover:underline cursor-pointer"
+                            >
+                              {c.province}
+                            </button>
+                          )}
                         </span>
                       </div>
                     )}
@@ -287,10 +318,14 @@ export function CooperativesPage() {
                     )}
 
                     {c.products_summary && (
-                      <div className="flex items-start gap-1.5 text-xs text-[#284035]">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/store/${c.slug}`)}
+                        className="flex items-start gap-1.5 text-xs text-[#284035] hover:text-[#0F6B46] text-left cursor-pointer w-full"
+                      >
                         <Package className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
-                        <span className="line-clamp-2">{c.products_summary}</span>
-                      </div>
+                        <span className="line-clamp-2 hover:underline">{c.products_summary}</span>
+                      </button>
                     )}
 
                     {c.production_capacity && (

@@ -176,7 +176,16 @@ export function ProductCard({
             {product.cooperative_district && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="shrink-0">{product.cooperative_district}</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/marketplace?district=${encodeURIComponent(product.cooperative_district!)}`);
+                  }}
+                  className="shrink-0 hover:text-[#1D4E89] hover:underline cursor-pointer"
+                >
+                  {product.cooperative_district}
+                </button>
               </>
             )}
           </div>
@@ -192,7 +201,16 @@ export function ProductCard({
             {product.production_location && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="truncate max-w-[140px]">{product.production_location}</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/marketplace?q=${encodeURIComponent(product.production_location!)}`);
+                  }}
+                  className="truncate max-w-[140px] hover:text-[#1D4E89] hover:underline cursor-pointer"
+                >
+                  {product.production_location}
+                </button>
               </>
             )}
           </div>

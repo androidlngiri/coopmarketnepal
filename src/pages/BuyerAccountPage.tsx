@@ -32,6 +32,7 @@ interface BuyerOrder {
   id: string;
   order_number: string;
   guest_access_token: string;
+  cooperative_slug?: string | null;
   store_name_ne: string;
   store_name_en: string;
   status: string;
@@ -69,6 +70,7 @@ export function BuyerAccountPage() {
       name_en: string;
       price_npr: number;
       discount_price_npr: number | null;
+      cooperative_slug?: string | null;
       store_name_ne: string;
       store_name_en: string;
     }>
@@ -370,10 +372,30 @@ export function BuyerAccountPage() {
               <div key={ord.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-xs text-[#496257]">{ord.order_number}</p>
-                    <p className="font-semibold text-sm text-[#0C2A1E]">
-                      {lang === 'ne' ? ord.store_name_ne : ord.store_name_en}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/track-order?orderNumber=${ord.order_number}&token=${ord.guest_access_token}`)
+                      }
+                      className="font-mono text-xs text-[#496257] hover:text-[#0F6B46] hover:underline cursor-pointer block"
+                    >
+                      {ord.order_number}
+                    </button>
+                    {(() => {
+                      const storeSlug = ord.cooperative_slug || ord.items?.[0]?.cooperative_slug;
+                      const storeName = lang === 'ne' ? ord.store_name_ne : ord.store_name_en;
+                      return storeSlug ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/store/${storeSlug}`)}
+                          className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                        >
+                          {storeName}
+                        </button>
+                      ) : (
+                        <p className="font-semibold text-sm text-[#0C2A1E]">{storeName}</p>
+                      );
+                    })()}
                     <p className="text-xs text-[#284035]">{formatDateBS(ord.created_at, lang)}</p>
                   </div>
                   <div className="text-right">
@@ -385,10 +407,21 @@ export function BuyerAccountPage() {
                   <div className="bg-[#F4F7F5] rounded-lg px-3 py-2 text-xs text-[#284035] space-y-1">
                     {ord.items.map((item, idx) => (
                       <div key={`${item.product_id}-${idx}`} className="flex justify-between gap-2">
-                        <span className="truncate">
-                          {lang === 'ne' ? item.product_name_ne : item.product_name_en} ×{' '}
-                          {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity} ({item.unit_label})
-                        </span>
+                        {item.product_slug ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/product/${item.product_slug}`)}
+                            className="truncate text-left hover:text-[#0F6B46] hover:underline cursor-pointer"
+                          >
+                            {lang === 'ne' ? item.product_name_ne : item.product_name_en} ×{' '}
+                            {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity} ({item.unit_label})
+                          </button>
+                        ) : (
+                          <span className="truncate">
+                            {lang === 'ne' ? item.product_name_ne : item.product_name_en} ×{' '}
+                            {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity} ({item.unit_label})
+                          </span>
+                        )}
                         <span className="tabular-nums font-medium shrink-0">
                           {formatNPR(item.unit_price_npr * item.quantity, lang)}
                         </span>
@@ -436,7 +469,14 @@ export function BuyerAccountPage() {
                     </p>
                     <p className="text-xs text-[#284035] tabular-nums">{a.phone}</p>
                     <p className="text-xs text-[#284035]">
-                      {a.street_address}, {a.municipality}-{a.ward_number}, {a.district}
+                      {a.street_address}, {a.municipality}-{a.ward_number},{' '}
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/cooperatives?q=${encodeURIComponent(a.district)}`)}
+                        className="hover:text-[#0F6B46] hover:underline cursor-pointer"
+                      >
+                        {a.district}
+                      </button>
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -603,10 +643,24 @@ export function BuyerAccountPage() {
               {wishlist.map((w) => (
                 <div key={w.id} className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex justify-between items-center gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-[#0C2A1E] truncate">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/product/${w.slug}`)}
+                      className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline truncate block max-w-full text-left cursor-pointer"
+                    >
                       {lang === 'ne' ? w.name_ne : w.name_en}
-                    </p>
-                    <p className="text-xs text-[#284035] truncate">{lang === 'ne' ? w.store_name_ne : w.store_name_en}</p>
+                    </button>
+                    {w.cooperative_slug ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/store/${w.cooperative_slug}`)}
+                        className="text-xs text-[#284035] hover:text-[#0F6B46] hover:underline truncate block max-w-full text-left cursor-pointer"
+                      >
+                        {lang === 'ne' ? w.store_name_ne : w.store_name_en}
+                      </button>
+                    ) : (
+                      <p className="text-xs text-[#284035] truncate">{lang === 'ne' ? w.store_name_ne : w.store_name_en}</p>
+                    )}
                     <p className="text-sm font-bold text-[#0F6B46] tabular-nums mt-1">
                       {formatNPR(w.discount_price_npr || w.price_npr, lang)}
                     </p>

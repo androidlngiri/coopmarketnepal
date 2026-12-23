@@ -127,7 +127,20 @@ export function CartDrawer() {
                 return (
                   <div key={coopId} className="space-y-3 pb-4 border-b border-[#D2DFD7] last:border-b-0">
                     <div className="flex items-center justify-between text-xs font-semibold text-[#284035]">
-                      <span>{storeName}</span>
+                      {items[0].cooperativeSlug ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCartOpen(false);
+                            navigate(`/store/${items[0].cooperativeSlug}`);
+                          }}
+                          className="text-left hover:text-[#0F6B46] hover:underline cursor-pointer"
+                        >
+                          {storeName}
+                        </button>
+                      ) : (
+                        <span>{storeName}</span>
+                      )}
                       {items[0].cooperativeSlug && (
                         <button
                           type="button"

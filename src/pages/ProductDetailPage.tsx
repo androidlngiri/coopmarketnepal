@@ -336,14 +336,26 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             {lang === 'ne' ? 'गृहपृष्ठ' : 'Home'}
           </button>
           <span>/</span>
-          <button type="button" onClick={() => navigate('/marketplace')} className="hover:text-[#0C2A1E] cursor-pointer">
+          <button type="button" onClick={() => navigate('/marketplace')} className="hover:text-[#0C2A1E] hover:underline cursor-pointer">
             {t('navMarketplace', lang)}
           </button>
+          {product.category_slug && (product.category_name_ne || product.category_name_en) && (
+            <>
+              <span>/</span>
+              <button
+                type="button"
+                onClick={() => navigate(`/marketplace?category=${encodeURIComponent(product.category_slug!)}`)}
+                className="hover:text-[#0F6B46] hover:underline cursor-pointer truncate max-w-[140px]"
+              >
+                {lang === 'ne' ? product.category_name_ne || product.category_name_en : product.category_name_en || product.category_name_ne}
+              </button>
+            </>
+          )}
           <span>/</span>
           <button
             type="button"
             onClick={() => navigate(`/store/${product.cooperative_slug}`)}
-            className="hover:text-[#0F6B46] cursor-pointer truncate max-w-[160px]"
+            className="hover:text-[#0F6B46] hover:underline cursor-pointer truncate max-w-[160px]"
           >
             {lang === 'ne' ? product.store_name_ne : product.store_name_en}
           </button>
@@ -406,7 +418,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               {product.cooperative_type && (
                 <>
                   <span className="text-[#496257]">·</span>
-                  <span className="text-[#284035]">{labelFor(COOP_TYPES, product.cooperative_type, lang)}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/cooperatives?type=${encodeURIComponent(product.cooperative_type!)}`)}
+                    className="text-[#284035] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                  >
+                    {labelFor(COOP_TYPES, product.cooperative_type, lang)}
+                  </button>
                 </>
               )}
             </div>
@@ -416,15 +434,25 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               {product.origin_district && (
                 <>
                   <span>·</span>
-                  <span className="font-sans inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/marketplace?district=${encodeURIComponent(product.origin_district)}`)}
+                    className="font-sans inline-flex items-center gap-1 hover:text-[#1D4E89] hover:underline cursor-pointer"
+                  >
                     <MapPin className="w-3 h-3" /> {product.origin_district}
-                  </span>
+                  </button>
                 </>
               )}
               {product.producer_name && (
                 <>
                   <span>·</span>
-                  <span className="font-sans">{product.producer_name}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/store/${product.cooperative_slug}`)}
+                    className="font-sans hover:text-[#0F6B46] hover:underline cursor-pointer"
+                  >
+                    {product.producer_name}
+                  </button>
                 </>
               )}
             </div>
@@ -483,14 +511,20 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                     : product.producer_member.name_en || product.producer_member.name_ne}
                 </p>
                 {(product.producer_member.ward_or_village || product.producer_member.district) && (
-                  <p className="text-xs text-[#496257] inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/cooperatives?q=${encodeURIComponent(product.producer_member!.district || product.producer_member!.ward_or_village || '')}`)
+                    }
+                    className="text-xs text-[#496257] hover:text-[#1D4E89] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span>
                       {[product.producer_member.ward_or_village, product.producer_member.district]
                         .filter(Boolean)
                         .join(', ')}
                     </span>
-                  </p>
+                  </button>
                 )}
                 {(product.producer_member.bio_ne || product.producer_member.bio_en) && (
                   <p className="text-xs text-[#284035] leading-relaxed">
@@ -512,9 +546,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             <div className="grid grid-cols-2 gap-2 text-xs bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
               <div>
                 <span className="text-[#496257] block">{lang === 'ne' ? 'सूची प्रकार' : 'Listing Type'}</span>
-                <span className="font-medium text-[#0C2A1E]">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/marketplace?listingType=${encodeURIComponent(product.listing_type || 'product')}`)}
+                  className="font-medium text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                >
                   {product.listing_type === 'service' ? (lang === 'ne' ? 'सेवा' : 'Service') : lang === 'ne' ? 'उत्पादन' : 'Product'}
-                </span>
+                </button>
               </div>
               <div className="tabular-nums">
                 <span className="text-[#496257] block">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty'}</span>
@@ -532,7 +570,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               {product.production_location && (
                 <div>
                   <span className="text-[#496257] block">{lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}</span>
-                  <span className="font-medium text-[#0C2A1E]">{product.production_location}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/marketplace?q=${encodeURIComponent(product.production_location!)}`)}
+                    className="font-medium text-[#0C2A1E] hover:text-[#1D4E89] hover:underline cursor-pointer text-left"
+                  >
+                    {product.production_location}
+                  </button>
                 </div>
               )}
             </div>
