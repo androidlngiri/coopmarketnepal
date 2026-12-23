@@ -59,11 +59,11 @@ export function labelFor(map: Record<string, { ne: string; en: string }>, key: s
 }
 
 export const DICT = {
-  brand: { ne: 'राष्ट्रिय साझा बजार', en: 'National Common Marketplace' },
-  brandShort: { ne: 'साझा बजार नेपाल', en: 'Common Marketplace' },
+  brand: { ne: 'सहकारी बजार नेपाल', en: 'Sahakari Bazar Nepal' },
+  brandShort: { ne: 'सहकारी बजार', en: 'Sahakari Bazar' },
   fullPlatformTitle: {
-    ne: 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार',
-    en: 'National Common Marketplace for Cooperatives, Producers, Farmers and Groups',
+    ne: 'सहकारी बजार नेपाल — सहकारी, उत्पादक, किसान तथा समूहहरूको साझा मञ्च',
+    en: 'Sahakari Bazar Nepal — Marketplace for Cooperatives, Producers, Farmers and Groups',
   },
   navMarketplace: { ne: 'बजार', en: 'Marketplace' },
   navCooperatives: { ne: 'संस्था तथा समूहहरू', en: 'Directory' },
@@ -82,8 +82,8 @@ export const DICT = {
     en: 'Search products, services, producers, or districts...',
   },
   heroTitle: {
-    ne: 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार',
-    en: 'National Common Marketplace for Cooperatives, Producers, Farmers and Groups',
+    ne: 'सहकारी बजार नेपाल — सहकारी, उत्पादक, किसान तथा समूहहरूको साझा मञ्च',
+    en: 'Sahakari Bazar Nepal — Marketplace for Cooperatives, Producers, Farmers and Groups',
   },
   heroSubtitle: {
     ne: 'नेपालभरका सहकारी संस्था, कृषि फर्म, महिला उत्पादक समूह, बीउ/दुग्ध/तरकारी उत्पादक, संकलक तथा घरेलु उद्योगहरूबाट सिधै खुद्रा खरिद, थोक अर्डर, कोटेशन र प्रत्यक्ष मोलमोलाइ गर्नुहोस्।',

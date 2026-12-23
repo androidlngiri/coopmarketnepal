@@ -22,10 +22,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'साझा बजार नेपाल — National Common Marketplace',
-          short_name: 'साझा बजार',
+          name: 'सहकारी बजार नेपाल — Sahakari Bazar Nepal',
+          short_name: 'सहकारी बजार',
           description:
-            'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूको राष्ट्रिय साझा बजार र थोक B2B प्लेटफर्म।',
+            'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूको डिजिटल बजार र थोक B2B प्लेटफर्म।',
           theme_color: '#0F6B46',
           background_color: '#F4F7F5',
           display: 'standalone',

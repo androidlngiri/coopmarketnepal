@@ -117,7 +117,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
       if (res.ok) {
         setData(res.data);
         const sName = res.data.store?.store_name_ne || res.data.cooperative?.name_ne || res.data.store?.store_name_en;
-        if (sName) document.title = `${sName} — साझा बजार नेपाल`;
+        if (sName) document.title = `${sName} — सहकारी बजार नेपाल`;
       } else setError(res.error || 'Store not found');
     });
   }, [slug, isPreview]);

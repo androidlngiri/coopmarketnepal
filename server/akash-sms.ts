@@ -300,7 +300,7 @@ export async function issueOtp(params: {
   }
 
   // Keep GSM-7 single segment and avoid dot-adjacent words that can look like URLs to spam filters
-  const smsText = `National Common Marketplace OTP: ${code} valid for 5 minutes Do not share`;
+  const smsText = `Sahakari Bazar Nepal OTP: ${code} valid for 5 minutes Do not share`;
   const smsResult = await sendAkashSms({
     to: phone,
     text: smsText,

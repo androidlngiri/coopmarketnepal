@@ -102,8 +102,8 @@ export function ProductImageUploadField({
               </p>
               <p className="text-xs text-[#284035] leading-relaxed">
                 {lang === 'ne'
-                  ? 'वास्तविक उत्पादनको फोटो अपलोड गर्दा ग्राहकको विश्वास बढ्छ। फोटो अपलोड नभएसम्म राष्ट्रिय साझा बजारको ब्रान्डिङ देखिनेछ।'
-                  : 'Upload a clear product photo to build buyer confidence. Until uploaded, National Common Marketplace branding is displayed automatically.'}
+                  ? 'वास्तविक उत्पादनको फोटो अपलोड गर्दा ग्राहकको विश्वास बढ्छ। फोटो अपलोड नभएसम्म सहकारी बजार नेपालको ब्रान्डिङ देखिनेछ।'
+                  : 'Upload a clear product photo to build buyer confidence. Until uploaded, Sahakari Bazar Nepal branding is displayed automatically.'}
               </p>
               <p className="text-xs text-[#496257]">
                 {lang === 'ne' ? 'PNG, JPG वा WEBP छान्नुहोस् वा यहाँ ड्रप गर्नुहोस्' : 'Click to browse or drag & drop PNG, JPG, WEBP'}

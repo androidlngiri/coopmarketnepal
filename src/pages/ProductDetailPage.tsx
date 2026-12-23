@@ -126,7 +126,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     const p = data.product;
     const seoTitle =
       (lang === 'ne' ? p.seo_title_ne : p.seo_title_en) ||
-      `${lang === 'ne' ? p.name_ne : p.name_en} | ${lang === 'ne' ? 'राष्ट्रिय साझा बजार' : 'National Common Marketplace'}`;
+      `${lang === 'ne' ? p.name_ne : p.name_en} | ${lang === 'ne' ? 'सहकारी बजार नेपाल' : 'Sahakari Bazar Nepal'}`;
     const seoDesc =
       (lang === 'ne' ? p.seo_meta_description_ne : p.seo_meta_description_en) ||
       (lang === 'ne' ? p.short_description_ne || p.description_ne : p.short_description_en || p.description_en) ||
@@ -243,8 +243,8 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     const storeLabel = lang === 'ne' ? product.store_name_ne : product.store_name_en;
     const text =
       lang === 'ne'
-        ? `${title} — ${formatNPR(effectivePrice, 'ne')} (${storeLabel})\nराष्ट्रिय साझा बजारमा हेर्नुहोस्:\n${url}`
-        : `${title} — ${formatNPR(effectivePrice, 'en')} (${storeLabel})\nView on National Common Marketplace:\n${url}`;
+        ? `${title} — ${formatNPR(effectivePrice, 'ne')} (${storeLabel})\nसहकारी बजार नेपालमा हेर्नुहोस्:\n${url}`
+        : `${title} — ${formatNPR(effectivePrice, 'en')} (${storeLabel})\nView on Sahakari Bazar Nepal:\n${url}`;
     const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
     try {
       await navigator.clipboard?.writeText(text);

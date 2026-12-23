@@ -26,7 +26,7 @@ function RouterView() {
   const pathname = currentPath.split('?')[0];
 
   useEffect(() => {
-    const brandSuffix = 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार';
+    const brandSuffix = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
     const routeTitles: Record<string, string> = {
       '/': brandSuffix,
       '/marketplace': `बजार — ${brandSuffix}`,

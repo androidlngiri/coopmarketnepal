@@ -615,7 +615,7 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       bodyNe: `${cleanCoopNameNe}${districtSuffix} दर्ता भएको छ${initialStatus === 'pending_review' ? ' र समीक्षाको लागि प्रतीक्षारत छ।' : ' (मोबाइल OTP प्रतीक्षारत)।'}`,
       bodyEn: `${cleanCoopNameEn}${districtSuffix} registered (${initialStatus}).`,
       actionUrl: '/super-admin?tab=cooperatives',
-      smsText: `National Common Marketplace Alert: New Organization ${cleanCoopNameEn} (${normalizedPhone}) registered.`,
+      smsText: `Sahakari Bazar Nepal Alert: New Organization ${cleanCoopNameEn} (${normalizedPhone}) registered.`,
       smsPurpose: 'admin_alert_coop_registered',
       cooperativeId: coopId,
     });

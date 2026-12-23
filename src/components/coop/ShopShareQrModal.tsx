@@ -112,7 +112,7 @@ export function ShopShareQrModal({
   const [downloading, setDownloading] = useState<'poster' | 'social' | null>(null);
   const posterRef = useRef<HTMLDivElement | null>(null);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://coopmarketnepal.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://sahakaribazar.com';
   const shareUrl = `${origin}/store/${encodeURIComponent(slug)}`;
   const qrUrl = `${shareUrl}?src=qr`;
   const displayTitle = lang === 'ne' ? storeNameNe || storeNameEn : storeNameEn || storeNameNe;
@@ -171,7 +171,7 @@ export function ShopShareQrModal({
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
     ctx.font = `600 ${isPoster ? 28 : 24}px "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('साझा बजार नेपाल · NATIONAL COMMON MARKETPLACE', W / 2, isPoster ? 72 : 56);
+    ctx.fillText('सहकारी बजार नेपाल · SAHAKARI BAZAR NEPAL', W / 2, isPoster ? 72 : 56);
 
     // Store Name inside header
     ctx.fillStyle = '#FFFFFF';
@@ -329,7 +329,7 @@ export function ShopShareQrModal({
     ctx.fillStyle = '#496257';
     ctx.font = `600 ${isPoster ? 24 : 22}px "Noto Sans Devanagari", sans-serif`;
     ctx.fillText(
-      'साझा बजार नेपाल · स्थानीय उत्पादन, प्रत्यक्ष विश्वास',
+      'सहकारी बजार नेपाल (sahakaribazar.com) · स्थानीय उत्पादन, प्रत्यक्ष विश्वास',
       W / 2,
       H - (isPoster ? 56 : 40)
     );
@@ -497,7 +497,7 @@ export function ShopShareQrModal({
                 style={{ color: primaryColor, borderColor: `${primaryColor}40` }}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                {lang === 'ne' ? 'प्रमाणित पसल · साझा बजार' : 'Verified Store · Common Marketplace'}
+                {lang === 'ne' ? 'प्रमाणित पसल · सहकारी बजार' : 'Verified Store · Sahakari Bazar'}
               </span>
               <h3 className="font-bold text-base text-[#0C2A1E] leading-snug">{displayTitle}</h3>
               <p className="text-xs text-[#284035] line-clamp-2">{displayTagline}</p>

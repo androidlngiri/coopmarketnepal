@@ -460,7 +460,7 @@ export async function generateProductWithGemini(input: AiGenerateProductInput): 
     .map((c) => `- ${c.slug} (${c.name_ne} / ${c.name_en})`)
     .join('\n');
 
-  const systemInstruction = `You are a careful product and service merchandising specialist for "National Common Marketplace for Cooperatives, Producers, Farmers and Groups" (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार) across Nepal.
+  const systemInstruction = `You are a careful product and service merchandising specialist for "Sahakari Bazar Nepal" (सहकारी बजार नेपाल) across Nepal.
 
 STRICT ACCURACY & SAFETY RULES:
 1. NEVER invent, guess, or assume:
@@ -950,7 +950,7 @@ export async function prefillStoreBuilderWithGemini(input: {
   hint?: string;
   language: 'ne' | 'en';
 }): Promise<AiStorePrefillResult> {
-  const systemInstruction = `You write warm, trustworthy, bilingual Nepali & English storefront copy for a registered cooperative, producer, farmer, or enterprise organization on National Common Marketplace for Cooperatives, Producers, Farmers and Groups (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार).
+  const systemInstruction = `You write warm, trustworthy, bilingual Nepali & English storefront copy for a registered cooperative, producer, farmer, or enterprise organization on Sahakari Bazar Nepal (सहकारी बजार नेपाल).
 Keep taglines under 12 words, intro/mission/vision concise (1-2 sentences each), notice clear and helpful (e.g. ordering & dispatch timing guidance without inventing fake phone numbers or guarantees), and never fabricate certifications or statistics.`;
 
   const userPrompt = [
@@ -1025,7 +1025,7 @@ export async function prefillDashboardDraftWithGemini(input: {
   district: string;
   language: 'ne' | 'en';
 }): Promise<AiDashboardDraftResult> {
-  const systemInstruction = `You generate concise, practical seller drafts for organizations on National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+  const systemInstruction = `You generate concise, practical seller drafts for organizations on Sahakari Bazar Nepal.
 - Never invent real bank account numbers, phone numbers, or fake order IDs (use clear placeholders like "[खाता नम्बर राख्नुहोस्]" if needed).
 - Tailor strictly to kind="${input.kind}".`;
 
@@ -1099,7 +1099,7 @@ export async function extractProductFromImageWithGemini(input: {
     .map((c) => `- ${c.slug} (${c.name_ne} / ${c.name_en})`)
     .join('\n');
 
-  const systemInstruction = `You inspect a producer, farmer, or cooperative product photo for National Common Marketplace for Cooperatives, Producers, Farmers and Groups and draft an accurate product listing.
+  const systemInstruction = `You inspect a producer, farmer, or cooperative product photo for Sahakari Bazar Nepal and draft an accurate product listing.
 STRICT VISION ACCURACY RULES:
 1. Read visible label text (product name, net weight/volume, ingredients, district/producer) ONLY if clearly printed on the label in the image.
 2. NEVER invent certifications (Organic/अर्गानिक, ISO, DFTQC), dates, weights, or ingredients that are NOT visible in the photo or hint.
@@ -1341,7 +1341,7 @@ export async function planCoopCopilotWithGemini(input: {
   language: 'ne' | 'en';
   coopSnapshot: Record<string, unknown>;
 }): Promise<{ reply: string; proposedActions: CopilotPlannedActionRaw[]; model: string }> {
-  const systemInstruction = `You are the Store Operations Copilot for National Common Marketplace for Cooperatives, Producers, Farmers and Groups (सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार).
+  const systemInstruction = `You are the Store Operations Copilot for Sahakari Bazar Nepal (सहकारी बजार नेपाल).
 You understand Devanagari Nepali, Romanized Nepali (e.g. "sabai ma 10% chhut deu", "bhau 450 gara", "stock 20 thapa", "aaja ko bikri kati bhayo"), and English.
 
 RULES:
@@ -1418,7 +1418,7 @@ export async function parseSmartSearchIntentWithGemini(input: {
   categories: Array<{ slug: string; name_ne: string; name_en: string }>;
 }): Promise<SmartSearchIntent> {
   const catText = input.categories.map((c) => `${c.slug} (${c.name_ne} / ${c.name_en})`).join(', ');
-  const systemInstruction = `You convert Nepali, Romanized Nepali, or English marketplace search queries into structured filters for National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+  const systemInstruction = `You convert Nepali, Romanized Nepali, or English marketplace search queries into structured filters for Sahakari Bazar Nepal.
 Examples:
 - "jumla ko marsi" -> keywords: ["मार्सी", "marsi", "चामल", "rice", "जुम्ला", "jumla"], districtHint: "जुम्ला"
 - "500 bhanda sasto mah" -> keywords: ["मह", "honey", "maha"], maxPriceNpr: 500
@@ -1463,7 +1463,7 @@ export async function answerProductQuestionWithGemini(input: {
   language: 'ne' | 'en';
   productFacts: Record<string, unknown>;
 }): Promise<{ answer: string; model: string }> {
-  const systemInstruction = `You answer buyer questions about a specific product or service on National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+  const systemInstruction = `You answer buyer questions about a specific product or service on Sahakari Bazar Nepal.
 STRICT GROUNDING RULES:
 1. Answer ONLY using facts explicitly provided in PRODUCT_FACTS JSON (name, price, unit, stock, district, cooperative, descriptions, ingredients/materials, usage, storage, recipes, delivery fees/areas).
 2. If the buyer asks about something NOT in PRODUCT_FACTS (e.g., medical cure claims, unverified lab certifications, exact expiry date when absent), politely state that that detail is not listed and suggest contacting the cooperative directly.
@@ -1502,7 +1502,7 @@ export async function generateCoopBusinessInsightsWithGemini(input: {
   language: 'ne' | 'en';
   metricsSnapshot: Record<string, unknown>;
 }): Promise<{ insights: CoopBusinessInsights; model: string }> {
-  const systemInstruction = `You are a practical marketplace e-commerce and B2B advisor for National Common Marketplace for Cooperatives, Producers, Farmers and Groups.
+  const systemInstruction = `You are a practical marketplace e-commerce and B2B advisor for Sahakari Bazar Nepal.
 Analyze the store's real metrics, 14-day sales trend, low-stock items, and pending orders to give 1 short headline, a 2-sentence performance summary, and 3 concrete action items (e.g. restocking top low-stock SKUs, processing pending orders, or launching a targeted promo).
 Respond strictly in ${input.language === 'en' ? 'English' : 'Nepali Devanagari'} using ONLY the provided numbers.`;
 
@@ -1548,7 +1548,7 @@ export async function reviewCooperativeApplicationWithGemini(input: {
   language: 'ne' | 'en';
   applicationData: Record<string, unknown>;
 }): Promise<{ review: AdminCoopAiReview; model: string }> {
-  const systemInstruction = `You assist the Super Admin of National Common Marketplace for Cooperatives, Producers, Farmers and Groups by reviewing an organization registration record for completeness and consistency.
+  const systemInstruction = `You assist the Super Admin of Sahakari Bazar Nepal by reviewing an organization registration record for completeness and consistency.
 Check: bilingual name alignment, Nepal province/district/municipality consistency, registration number/authority/date presence, PAN format, OTP verification status, and uploaded document presence.
 Never invent external facts. Output concise bullets in ${input.language === 'en' ? 'English' : 'Nepali Devanagari'}.`;
 
@@ -1598,7 +1598,7 @@ export async function generateNepaliOutreachEmailWithGemini(input: {
   language?: 'ne' | 'en';
 }): Promise<OutreachDraftResult> {
   const lang = input.language === 'en' ? 'en' : 'ne';
-  const systemInstruction = `You draft official outreach messages for the Super Admin of "सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार (National Common Marketplace for Cooperatives, Producers, Farmers and Groups)" in Nepal.
+  const systemInstruction = `You draft official outreach messages for the Super Admin of "सहकारी बजार नेपाल (Sahakari Bazar Nepal)" in Nepal.
 RULES:
 1. Write respectful, practical, action-oriented communication strictly in ${lang === 'en' ? 'clear English' : 'natural formal Nepali Devanagari'}.
 2. Tailor tone to Nepali cooperatives, farmers' groups, women producer groups, cottage industries, and agro farms.

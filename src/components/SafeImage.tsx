@@ -88,7 +88,7 @@ export function SafeImage({
           <div className="relative z-10 flex flex-col items-center max-w-[88%]">
             <BrandedCrestMark />
             <p className="mt-2 font-display text-sm sm:text-base font-bold tracking-tight text-[#0C2E22] leading-tight">
-              {lang === 'ne' ? 'राष्ट्रिय साझा बजार' : 'National Common Marketplace'}
+              {lang === 'ne' ? 'सहकारी बजार नेपाल' : 'Sahakari Bazar Nepal'}
             </p>
             <p className="mt-0.5 text-xs font-semibold tracking-wider text-[#0F6B46]">
               {lang === 'ne' ? 'सहकारी, उत्पादक तथा किसान उत्पादन' : 'Verified Producer & Cooperative Goods'}

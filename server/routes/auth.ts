@@ -232,7 +232,7 @@ authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), a
     bodyNe: `${cleanName} (${contact}) ले क्रेता खाता खोल्नुभएको छ।`,
     bodyEn: `${cleanName} (${contact}) created a new buyer account.`,
     actionUrl: '/super-admin?tab=users',
-    smsText: `National Common Marketplace Alert: New Buyer ${cleanName} (${contact}) registered.`,
+    smsText: `Sahakari Bazar Nepal Alert: New Buyer ${cleanName} (${contact}) registered.`,
     smsPurpose: 'admin_alert_buyer_registered',
   });
 

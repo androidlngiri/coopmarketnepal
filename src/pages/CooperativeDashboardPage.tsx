@@ -1041,8 +1041,8 @@ export function CooperativeDashboardPage() {
         : Number(p.price_npr || 0);
     const text =
       lang === 'ne'
-        ? `${name} — ${formatNPR(effective, 'ne')}\nहाम्रो राष्ट्रिय साझा बजार पसलबाट अर्डर गर्नुहोस्:\n${url}`
-        : `${name} — ${formatNPR(effective, 'en')}\nOrder directly from our National Common Marketplace store:\n${url}`;
+        ? `${name} — ${formatNPR(effective, 'ne')}\nहाम्रो सहकारी बजार नेपाल पसलबाट अर्डर गर्नुहोस्:\n${url}`
+        : `${name} — ${formatNPR(effective, 'en')}\nOrder directly from our Sahakari Bazar Nepal store:\n${url}`;
     try {
       await navigator.clipboard?.writeText(text);
       toast.success(lang === 'ne' ? 'प्रोमो सन्देश कपी गरियो — WhatsApp खुल्दैछ।' : 'Promo message copied.');

@@ -45,7 +45,7 @@ export function PWAMobileBanner() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold leading-tight truncate">
-            {lang === 'ne' ? 'साझा बजार मोबाइल एप' : 'Install Common Marketplace'}
+            {lang === 'ne' ? 'सहकारी बजार मोबाइल एप' : 'Install Sahakari Bazar'}
           </p>
           <p className="text-[11px] text-white/80 leading-tight truncate">
             {lang === 'ne' ? 'छिटो अर्डर र होम स्क्रिन एक्सेस' : 'Faster orders right from your home screen'}

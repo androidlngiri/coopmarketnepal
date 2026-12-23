@@ -213,8 +213,8 @@ adminRouter.post('/cooperatives/:id/decision', async (req, res) => {
       to: coopInfo.contact_phone,
       text:
         status === 'approved'
-          ? `Congrats! ${cleanCoopEn} is approved & live on National Common Marketplace.`
-          : `National Common Marketplace: ${cleanCoopEn} status updated to ${status}.`,
+          ? `Congrats! ${cleanCoopEn} is approved & live on Sahakari Bazar Nepal.`
+          : `Sahakari Bazar Nepal: ${cleanCoopEn} status updated to ${status}.`,
       purpose: 'cooperative_decision',
       cooperativeId: req.params.id,
     });
@@ -838,7 +838,7 @@ adminRouter.post('/test-sms', async (req, res) => {
   if (!phone) return res.status(400).json({ error: 'परीक्षण मोबाइल नम्बर आवश्यक छ।' });
   const result = await sendAkashSms({
     to: String(phone),
-    text: String(message || 'National Common Marketplace: Akash SMS connection test successful.'),
+    text: String(message || 'Sahakari Bazar Nepal: Akash SMS connection test successful.'),
     purpose: 'admin_test_sms',
   });
   res.status(result.sent ? 200 : 400).json(result);
@@ -1180,16 +1180,16 @@ adminRouter.post('/outreach/ai-draft', async (req, res) => {
   const fallbackDraft =
     lang === 'en'
       ? {
-          subject: `National Common Marketplace Outreach: ${cleanTopic.slice(0, 80)}`,
-          emailBody: `Dear ${cleanRecipient},\n\nGreetings from the National Common Marketplace for Cooperatives, Producers, Farmers and Groups.\n\nRegarding: ${cleanTopic}\n\nWe invite your organization to update your product catalog, production capacity, B2B bulk supply availability, and quotation readiness on our national platform.\n\nWarm regards,\nMarketplace Administration Team`,
-          whatsappMessage: `Namaste ${cleanRecipient}! Greetings from National Common Marketplace. ${cleanTopic} — please reply or update your store profile for national B2B buyers.`,
+          subject: `Sahakari Bazar Nepal Outreach: ${cleanTopic.slice(0, 80)}`,
+          emailBody: `Dear ${cleanRecipient},\n\nGreetings from Sahakari Bazar Nepal (sahakaribazar.com).\n\nRegarding: ${cleanTopic}\n\nWe invite your organization to update your product catalog, production capacity, B2B bulk supply availability, and quotation readiness on our national platform.\n\nWarm regards,\nSahakari Bazar Nepal Team`,
+          whatsappMessage: `Namaste ${cleanRecipient}! Greetings from Sahakari Bazar Nepal (sahakaribazar.com). ${cleanTopic} — please reply or update your store profile for national B2B buyers.`,
           model: 'template-fallback',
           aiGenerated: false,
         }
       : {
-          subject: `राष्ट्रिय साझा बजार सूचना: ${cleanTopic.slice(0, 80)}`,
-          emailBody: `आदरणीय ${cleanRecipient} ज्यू,\n\nसहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजारको तर्फबाट हार्दिक नमस्कार।\n\nविषय: ${cleanTopic}\n\nतपाईंको संस्था/समूहको उत्पादन क्षमता, उपलब्ध वस्तु तथा सेवाहरू, थोक आपूर्ति दर र B2B कोटेशन विवरण राष्ट्रिय साझा बजार पोर्टलमा अद्यावधिक गरिदिनुहुन हार्दिक अनुरोध गर्दछौं। यसबाट देशभरका थोक खरिदकर्ता तथा साझेदार संस्थाहरूसँग प्रत्यक्ष कारोबार जोड्न सहज हुनेछ।\n\nकुनै सहयोग आवश्यक परेमा हामीलाई सिधै सम्पर्क गर्नुहोला।\n\nसधन्यवाद,\nसञ्चालन तथा समन्वय टिम\nसहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार`,
-          whatsappMessage: `नमस्कार ${cleanRecipient} ज्यू! राष्ट्रिय साझा बजारबाट सन्देश: ${cleanTopic}। कृपया आफ्नो संस्थाको उत्पादन तथा थोक आपूर्ति विवरण अद्यावधिक गर्नुहोला।`,
+          subject: `सहकारी बजार नेपाल सूचना: ${cleanTopic.slice(0, 80)}`,
+          emailBody: `आदरणीय ${cleanRecipient} ज्यू,\n\nसहकारी बजार नेपाल (sahakaribazar.com) को तर्फबाट हार्दिक नमस्कार।\n\nविषय: ${cleanTopic}\n\nतपाईंको संस्था/समूहको उत्पादन क्षमता, उपलब्ध वस्तु तथा सेवाहरू, थोक आपूर्ति दर र B2B कोटेशन विवरण सहकारी बजार नेपाल पोर्टलमा अद्यावधिक गरिदिनुहुन हार्दिक अनुरोध गर्दछौं। यसबाट देशभरका थोक खरिदकर्ता तथा साझेदार संस्थाहरूसँग प्रत्यक्ष कारोबार जोड्न सहज हुनेछ।\n\nकुनै सहयोग आवश्यक परेमा हामीलाई सिधै सम्पर्क गर्नुहोला।\n\nसधन्यवाद,\nसञ्चालन तथा समन्वय टिम\nसहकारी बजार नेपाल`,
+          whatsappMessage: `नमस्कार ${cleanRecipient} ज्यू! सहकारी बजार नेपालबाट सन्देश: ${cleanTopic}। कृपया आफ्नो संस्थाको उत्पादन तथा थोक आपूर्ति विवरण अद्यावधिक गर्नुहोला।`,
           model: 'template-fallback',
           aiGenerated: false,
         };

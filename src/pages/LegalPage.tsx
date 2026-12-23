@@ -24,14 +24,14 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
 
   const content: Record<typeof doc, LegalDocContent> = {
     about: {
-      titleNe: 'राष्ट्रिय साझा बजारको बारेमा',
-      titleEn: 'About the National Common Marketplace',
+      titleNe: 'सहकारी बजार नेपालको बारेमा',
+      titleEn: 'About Sahakari Bazar Nepal',
       bodyNe: [
-        'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार नेपालभरका उत्पादक/बजारीकरण/कृषि/बहुउद्देश्यीय सहकारी, कृषक समूह, महिला उत्पादक तथा उद्यमी समूह, बीउ/दुग्ध/फलफूल उत्पादक समूह, घरेलु उद्योग, कृषि फर्म र स्थानीय उत्पादकहरूलाई एउटै साझा डिजिटल व्यापार प्रणालीमा जोड्ने राष्ट्रिय प्लेटफर्म हो।',
+        'सहकारी बजार नेपाल (sahakaribazar.com) नेपालभरका उत्पादक/बजारीकरण/कृषि/बहुउद्देश्यीय सहकारी, कृषक समूह, महिला उत्पादक तथा उद्यमी समूह, बीउ/दुग्ध/फलफूल उत्पादक समूह, घरेलु उद्योग, कृषि फर्म र स्थानीय उत्पादकहरूलाई एउटै डिजिटल व्यापार प्रणालीमा जोड्ने साझा प्लेटफर्म हो।',
         'यहाँ खुद्रा खरिद मात्र नभई B2B थोक अर्डर, कोटेशन (RFQ), प्रत्यक्ष दरभाउ तथा सर्त वार्ता, र क्रेता–विक्रेता १:१ प्रत्यक्ष संवाद (कागजात तथा छवि आदानप्रदान सहित) को सम्पूर्ण सुविधा उपलब्ध छ।',
       ],
       bodyEn: [
-        'The National Common Marketplace for Cooperatives, Producers, Farmers and Groups unites Nepal’s cooperatives, farmers’ groups, women’s producer and entrepreneur groups, seed/dairy/vegetable producer groups, cottage and small industries, agro farms, and local manufacturers on a unified digital trading platform.',
+        'Sahakari Bazar Nepal (sahakaribazar.com) unites Nepal’s cooperatives, farmers’ groups, women’s producer and entrepreneur groups, seed/dairy/vegetable producer groups, cottage and small industries, agro farms, and local manufacturers on a unified digital trading platform.',
         'In addition to multi-vendor retail checkout, the platform provides national B2B bulk ordering, formal quotations (RFQ), direct commercial-term negotiations, and real-time 1:1 buyer-seller chat with document sharing.',
       ],
     },
@@ -53,11 +53,11 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
       titleNe: 'प्रयोगका सर्तहरू',
       titleEn: 'Terms of Service',
       bodyNe: [
-        'राष्ट्रिय साझा बजारमा वास्तविक सहकारी संस्था, उत्पादक समूह, किसान, कृषि फर्म र स्थानीय उद्योगहरूले मात्र उत्पादन तथा सेवा सूचीकरण गर्न पाउनेछन्।',
+        'सहकारी बजार नेपालमा वास्तविक सहकारी संस्था, उत्पादक समूह, किसान, कृषि फर्म र स्थानीय उद्योगहरूले मात्र उत्पादन तथा सेवा सूचीकरण गर्न पाउनेछन्।',
         'प्रत्येक बिक्रेता संस्था आफ्नो उत्पादन/सेवाको गुणस्तर, मूल्य, स्टक, कोटेशन प्रतिबद्धता र समयमै डेलिभरीका लागि स्वयं जिम्मेवार हुनेछ। निषेधित वस्तुहरू बिक्री गर्न पूर्ण प्रतिबन्ध छ।',
       ],
       bodyEn: [
-        'Only genuine cooperatives, producer groups, farmers, agricultural farms, and local enterprises in Nepal may operate seller storefronts on the National Common Marketplace.',
+        'Only genuine cooperatives, producer groups, farmers, agricultural farms, and local enterprises in Nepal may operate seller storefronts on Sahakari Bazar Nepal.',
         'Each selling organization is solely responsible for product/service quality, accurate inventory, quotation commitments, tax compliance, and timely fulfillment. Prohibited items are strictly barred.',
       ],
     },

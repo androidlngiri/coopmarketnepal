@@ -25,8 +25,8 @@ export function Footer() {
           <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">{t('fullPlatformTitle', lang)}</p>
           <p className="text-[15px] text-[#D3E3DB] max-w-md leading-relaxed">
             {lang === 'ne'
-              ? 'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी, घरेलु उद्योग तथा उत्पादक समूहहरूलाई स्वतन्त्र अनलाइन पसल, थोक B2B कारोबार, कोटेशन र प्रत्यक्ष वार्ता प्रणाली प्रदान गर्ने राष्ट्रिय साझा बजार।'
-              : "Nepal's National Common Marketplace connecting cooperatives, agricultural producers, farmers, women's producer groups, marketing organizations, and cottage industries with retail and B2B digital commerce."}
+              ? 'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी, घरेलु उद्योग तथा उत्पादक समूहहरूलाई स्वतन्त्र अनलाइन पसल, थोक B2B कारोबार, कोटेशन र प्रत्यक्ष वार्ता प्रणाली प्रदान गर्ने सहकारी बजार नेपाल।'
+              : "Sahakari Bazar Nepal connects cooperatives, agricultural producers, farmers, women's producer groups, marketing organizations, and cottage industries with retail and B2B digital commerce."}
           </p>
           <p className="text-xs sm:text-sm text-[#A9C2B6] tabular-nums">
             {lang === 'ne' ? `आजको मिति: ${todayBs} · समय क्षेत्र: Asia/Kathmandu` : `Date: ${todayBs} · Timezone: Asia/Kathmandu`}
@@ -162,8 +162,8 @@ export function Footer() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#9BB3A7]">
           <span>
             {lang === 'ne'
-              ? '© २०८३ सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार। सर्वाधिकार सुरक्षित।'
-              : '© 2026 National Common Marketplace for Cooperatives, Producers, Farmers and Groups. All rights reserved.'}
+              ? '© २०८३ सहकारी बजार नेपाल। सर्वाधिकार सुरक्षित।'
+              : '© 2026 Sahakari Bazar Nepal (sahakaribazar.com). All rights reserved.'}
           </span>
           <span>{lang === 'ne' ? 'मुद्रा: नेपाली रुपैयाँ (रु. NPR)' : 'Currency: Nepalese Rupee (NPR)'}</span>
         </div>

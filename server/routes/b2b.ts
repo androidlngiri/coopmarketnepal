@@ -539,7 +539,7 @@ b2bRouter.post('/bulk-orders', async (req, res) => {
     if (coop.contact_phone) {
       await sendAkashSms({
         to: String(coop.contact_phone),
-        text: `National Common Marketplace B2B: New Bulk Order ${bulkNumber} (${quantity} units) received. Review at coopmarketnepal.vercel.app/cooperative`,
+        text: `Sahakari Bazar Nepal B2B: New Bulk Order ${bulkNumber} (${quantity} units) received. Review at sahakaribazar.com/cooperative`,
         purpose: 'b2b_bulk_order_alert',
         cooperativeId,
       });
@@ -714,7 +714,7 @@ b2bRouter.post('/bulk-orders/:id/status', async (req, res) => {
       if (bo.buyer_contact_phone) {
         await sendAkashSms({
           to: String(bo.buyer_contact_phone),
-          text: `National Common Marketplace B2B: Bulk Order ${bo.bulk_order_number} is now ${status}.`,
+          text: `Sahakari Bazar Nepal B2B: Bulk Order ${bo.bulk_order_number} is now ${status}.`,
           purpose: 'b2b_bulk_status_update',
           cooperativeId: bo.cooperative_id,
         });

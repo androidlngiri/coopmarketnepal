@@ -284,7 +284,7 @@ export function AdminOutreachTab() {
       toast.error(lang === 'ne' ? 'चयन गरिएका संस्थामा मान्य इमेल उपलब्ध छैन।' : 'No valid email addresses found in selection.');
       return;
     }
-    const body = emailBody.trim() || whatsappMessage.trim() || topic.trim() || 'राष्ट्रिय साझा बजार सूचना';
+    const body = emailBody.trim() || whatsappMessage.trim() || topic.trim() || 'सहकारी बजार नेपाल सूचना';
     await logOutreach({
       organizationIds: targetList.filter((o) => Boolean(o.contact_email)).map((o) => o.id),
       channel: 'email',
@@ -302,11 +302,11 @@ export function AdminOutreachTab() {
     org: OutreachOrg,
     channel: 'email' | 'whatsapp' | 'messenger' | 'phone'
   ) => {
-    const textForWa = (whatsappMessage.trim() || emailBody.trim() || `नमस्कार ${org.name_ne} ज्यू! राष्ट्रिय साझा बजारबाट सम्पर्क गरिएको हो।`).replace(
+    const textForWa = (whatsappMessage.trim() || emailBody.trim() || `नमस्कार ${org.name_ne} ज्यू! सहकारी बजार नेपालबाट सम्पर्क गरिएको हो।`).replace(
       /\{name\}/gi,
       org.name_ne
     );
-    const textForEmail = (emailBody.trim() || whatsappMessage.trim() || `आदरणीय ${org.name_ne} ज्यू,\n\nराष्ट्रिय साझा बजारको तर्फबाट नमस्कार।`).replace(
+    const textForEmail = (emailBody.trim() || whatsappMessage.trim() || `आदरणीय ${org.name_ne} ज्यू,\n\nसहकारी बजार नेपालको तर्फबाट नमस्कार।`).replace(
       /\{name\}/gi,
       org.name_ne
     );

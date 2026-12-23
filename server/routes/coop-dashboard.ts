@@ -1721,7 +1721,7 @@ coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage
     const statusLabel = orderStatusSmsLabels[validStatus] || validStatus;
     const smsResult = await sendAkashSms({
       to: String(info.customer_phone),
-      text: `National Common Marketplace: Order ${info.order_number} is now ${statusLabel}. Track at coopmarketnepal.vercel.app/track-order`,
+      text: `Sahakari Bazar Nepal: Order ${info.order_number} is now ${statusLabel}. Track at sahakaribazar.com/track-order`,
       purpose: 'order_status_update',
       cooperativeId: coopId,
     });
@@ -3515,7 +3515,7 @@ coopDashboardRouter.post(
             if (info.customer_phone) {
               const smsRes = await sendAkashSms({
                 to: String(info.customer_phone),
-                text: `National Common Marketplace: Order ${info.order_number} is now ${orderStatusSmsLabels[nextStatus] || nextStatus}. Track at coopmarketnepal.vercel.app/track-order`,
+                text: `Sahakari Bazar Nepal: Order ${info.order_number} is now ${orderStatusSmsLabels[nextStatus] || nextStatus}. Track at sahakaribazar.com/track-order`,
                 purpose: 'order_status_update',
                 cooperativeId: coopId,
               });

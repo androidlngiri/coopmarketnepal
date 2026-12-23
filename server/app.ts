@@ -99,7 +99,7 @@ export function createExpressApp() {
     const host = req.get('x-forwarded-host') || req.get('host');
     const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
     if (host) return `${proto}://${host}`;
-    return 'https://coopmarketnepal.vercel.app';
+    return 'https://sahakaribazar.com';
   };
 
   const resolveOgImageUrl = (rawUrl: unknown, baseUrl: string) => {
@@ -117,9 +117,9 @@ export function createExpressApp() {
     const type = String(req.query.type || '');
     const slug = String(req.query.slug || '').trim();
 
-    let title = 'सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार — National Common Marketplace Nepal';
+    let title = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
     let description =
-      'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूका स्थानीय वस्तु, सेवा र थोक B2B कारोबारको राष्ट्रिय साझा बजार।';
+      'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूका स्थानीय वस्तु, सेवा र थोक B2B कारोबारको डिजिटल बजार।';
     let imageUrl = `${baseUrl}/images/og-sahakari-bazar.jpg`;
     let canonicalUrl = `${baseUrl}/`;
     let ogType = 'website';
@@ -139,7 +139,7 @@ export function createExpressApp() {
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (coop && store && store.is_published) {
           const storeName = String(store.store_name_ne || coop.name_ne || store.store_name_en || coop.name_en);
-          title = `${storeName} — राष्ट्रिय साझा बजार`;
+          title = `${storeName} — सहकारी बजार नेपाल`;
           const rawDesc =
             store.tagline_ne ||
             store.tagline_en ||
@@ -166,7 +166,7 @@ export function createExpressApp() {
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (prod && coop && coop.status === 'approved' && !coop.deleted_at && store?.is_published) {
           const activePrice = prod.discount_price_npr && Number(prod.discount_price_npr) > 0 ? prod.discount_price_npr : prod.price_npr;
-          const storeName = String(store.store_name_ne || coop.name_ne || 'राष्ट्रिय साझा बजार');
+          const storeName = String(store.store_name_ne || coop.name_ne || 'सहकारी बजार नेपाल');
           title = `${prod.name_ne} (रु. ${activePrice}/${prod.unit_label_ne}) — ${storeName}`;
           description = String(prod.short_description_ne || prod.description_ne || `${storeName} बाट प्रमाणित ${prod.name_ne} सिधै अर्डर गर्नुहोस्।`).slice(0, 160);
           const imgs = (prod.product_images as Array<{ image_url: string; is_primary?: boolean; sort_order?: number }>) || [];
@@ -186,7 +186,7 @@ export function createExpressApp() {
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     <meta property="og:type" content="${ogType}" />
     <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
-    <meta property="og:site_name" content="सहकारी, उत्पादक, किसान तथा समूहहरूको राष्ट्रिय साझा बजार — National Common Marketplace" />
+    <meta property="og:site_name" content="सहकारी बजार नेपाल — Sahakari Bazar Nepal" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:image" content="${escapeHtml(imageUrl)}" />
@@ -218,20 +218,22 @@ export function createExpressApp() {
 
   // Dynamic SEO Sitemap & Robots.txt backed by Supabase PostgreSQL
   app.get('/robots.txt', (req, res) => {
-    const baseUrl =
-      process.env.APP_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `${req.protocol}://${req.get('host')}`);
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
     res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /cooperative\nDisallow: /super-admin\nDisallow: /api/\nSitemap: ${baseUrl}/sitemap.xml\n`
+      `User-agent: *\nAllow: /\nDisallow: /cooperative\nDisallow: /super-admin\nDisallow: /api/\nSitemap: ${canonicalBase}/sitemap.xml\n`
     );
   });
 
   app.get('/sitemap.xml', async (req, res) => {
-    const baseUrl =
-      process.env.APP_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `${req.protocol}://${req.get('host')}`);
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
 
     let storeSlugs: string[] = [];
     let productSlugs: string[] = [];
@@ -283,7 +285,7 @@ export function createExpressApp() {
     ];
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${baseUrl}${u}</loc></url>`)
+      .map((u) => `  <url><loc>${canonicalBase}${u}</loc></url>`)
       .join('\n')}\n</urlset>`;
     res.type('application/xml').send(xml);
   });

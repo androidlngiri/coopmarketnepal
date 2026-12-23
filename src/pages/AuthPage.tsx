@@ -324,7 +324,7 @@ export function AuthPage() {
         <div className="lg:col-span-5 space-y-4">
           <div className="space-y-1">
             <p className="text-xs font-semibold text-[#0F6B46]">
-              {lang === 'ne' ? 'राष्ट्रिय साझा बजार प्रवेश र दर्ता मार्गदर्शक' : 'Sign In & Onboarding Guide'}
+              {lang === 'ne' ? 'सहकारी बजार नेपाल प्रवेश र दर्ता मार्गदर्शक' : 'Sign In & Onboarding Guide'}
             </p>
             <h2 className="font-display text-2xl font-bold text-[#0C2A1E]">
               {lang === 'ne' ? 'तपाईं कुन भूमिकामा आबद्ध हुन चाहनुहुन्छ?' : 'How would you like to continue?'}
@@ -332,7 +332,7 @@ export function AuthPage() {
             <p className="text-xs text-[#284035] leading-relaxed">
               {lang === 'ne'
                 ? 'तपाईंको उद्देश्य अनुसार तलका फरक विकल्पहरू छान्नुहोस्।'
-                : 'Choose the distinct path that matches what you want to do on National Common Marketplace.'}
+                : 'Choose the distinct path that matches what you want to do on Sahakari Bazar Nepal.'}
             </p>
           </div>
 
@@ -592,7 +592,7 @@ export function AuthPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="flex justify-between items-center">
               <h1 className="font-display text-xl font-bold text-[#0C2A1E]">
-                {lang === 'ne' ? 'खातामा प्रवेश गर्नुहोस्' : 'Sign In to National Common Marketplace'}
+                {lang === 'ne' ? 'खातामा प्रवेश गर्नुहोस्' : 'Sign In to Sahakari Bazar Nepal'}
               </h1>
               <button
                 type="button"

@@ -392,7 +392,7 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
       const orderListText = createdOrders.map((o) => `${o.orderNumber} (Rs.${o.totalNpr})`).join(', ');
       await sendAkashSms({
         to: normalizedPhone,
-        text: `National Common Marketplace: Order confirmed (${orderListText}). Thank you!`,
+        text: `Sahakari Bazar Nepal: Order confirmed (${orderListText}). Thank you!`,
         purpose: 'order_confirmation',
       });
     }
