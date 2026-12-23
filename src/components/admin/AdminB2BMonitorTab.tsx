@@ -6,6 +6,7 @@ import { formatDateBS, formatNPR, toNepaliDigits } from '../../lib/bs-date';
 import { labelFor, STATUS_LABELS } from '../../lib/i18n';
 import { Button } from '../ui/button';
 import { toast } from 'sonner';
+import { GroupOrdersPanel } from '../b2b/GroupOrdersPanel';
 
 interface AdminB2BOverview {
   metrics: {
@@ -26,7 +27,7 @@ export function AdminB2BMonitorTab() {
   const { lang } = useApp();
   const [data, setData] = useState<AdminB2BOverview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [subTab, setSubTab] = useState<'quotations' | 'bulk' | 'negotiations' | 'chats' | 'retail'>('quotations');
+  const [subTab, setSubTab] = useState<'quotations' | 'bulk' | 'group_orders' | 'negotiations' | 'chats' | 'retail'>('quotations');
 
   const load = async () => {
     setLoading(true);
@@ -160,6 +161,7 @@ export function AdminB2BMonitorTab() {
         {[
           { id: 'quotations', ne: 'कोटेशन', en: 'Quotations', count: data?.quotations.length || 0 },
           { id: 'bulk', ne: 'थोक अर्डर', en: 'Bulk Orders', count: data?.bulkOrders.length || 0 },
+          { id: 'group_orders', ne: 'सामूहिक अर्डर', en: 'Group Orders', count: null },
           { id: 'negotiations', ne: 'वार्ता', en: 'Negotiations', count: data?.negotiations.length || 0 },
           { id: 'chats', ne: '१:१ च्याट', en: '1:1 Chats', count: data?.conversations.length || 0 },
           { id: 'retail', ne: 'खुद्रा लेजर', en: 'Retail Orders', count: data?.recentRetailOrders.length || 0 },
@@ -172,11 +174,15 @@ export function AdminB2BMonitorTab() {
               subTab === t.id ? 'border-[#0F6B46] text-[#0C2A1E]' : 'border-transparent text-[#284035]'
             }`}
           >
-            {lang === 'ne' ? t.ne : t.en} ({lang === 'ne' ? toNepaliDigits(t.count) : t.count})
+            {lang === 'ne' ? t.ne : t.en}
+            {t.count !== null ? ` (${lang === 'ne' ? toNepaliDigits(t.count) : t.count})` : ''}
           </button>
         ))}
       </div>
 
+      {subTab === 'group_orders' ? (
+        <GroupOrdersPanel scope="admin" onOrderCreated={load} />
+      ) : (
       <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-x-auto">
         {subTab === 'quotations' && (
           <table className="w-full text-xs">
@@ -313,6 +319,7 @@ export function AdminB2BMonitorTab() {
           </table>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,17 @@ import { sendAkashSms } from '../akash-sms.ts';
 import { broadcastB2BUpdate } from '../realtime.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { requireSupabaseAdmin } from '../supabase-admin.ts';
+import {
+  computePoolTotals,
+  generatePoolNumber,
+  listGroupOrderPools,
+  sanitizePoolForViewer,
+  saveGroupOrderPools,
+  type GroupOrderPledge,
+  type GroupOrderPool,
+  type GroupOrderStatus,
+  type GroupQualityGrade,
+} from '../services/group-orders.ts';
 
 export const b2bRouter = Router();
 
@@ -1515,5 +1526,400 @@ b2bRouter.get('/transactions', async (req, res) => {
   } catch (err) {
     console.error('[GET /b2b/transactions] Error:', err);
     res.status(500).json({ error: 'एकीकृत कारोबार इतिहास लोड गर्न असफल भयो।' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 6. Group Demand Pools (सामूहिक अर्डर — Phase 1)
+// ---------------------------------------------------------------------------
+
+const VALID_POOL_GRADES: GroupQualityGrade[] = ['any', 'grade_a', 'grade_b', 'organic', 'standard'];
+
+b2bRouter.get('/group-orders', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    const pools = await listGroupOrderPools(sb);
+
+    const visible = pools.filter((pool) => {
+      if (user.role === 'super_admin') return true;
+      if (pool.created_by_user_id === user.id || pool.buyer_user_id === user.id) return true;
+      if (user.cooperative_id) {
+        if (pool.status === 'open' || pool.status === 'filled') return true;
+        return pool.pledges.some((p) => p.cooperative_id === user.cooperative_id);
+      }
+      return false;
+    });
+
+    res.json({
+      groupOrders: visible.map((p) =>
+        sanitizePoolForViewer(p, {
+          userId: user.id,
+          role: user.role,
+          cooperativeId: user.cooperative_id,
+        })
+      ),
+    });
+  } catch (err) {
+    console.error('[GET /b2b/group-orders] Error:', err);
+    res.status(500).json({ error: 'सामूहिक अर्डर सूची लोड गर्न असफल भयो।' });
+  }
+});
+
+b2bRouter.post('/group-orders', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    const b = req.body || {};
+
+    const itemTitle = String(b.itemTitle || '').trim();
+    const targetQty = Number(b.targetQty);
+    const maxUnitPriceRaw = b.maxUnitPriceNpr !== undefined && b.maxUnitPriceNpr !== '' ? Number(b.maxUnitPriceNpr) : null;
+    const deliveryProvince = String(b.deliveryProvince || '').trim();
+    const deliveryDistrict = String(b.deliveryDistrict || '').trim();
+    const deliveryAddress = String(b.deliveryAddress || '').trim();
+
+    if (
+      !itemTitle ||
+      !Number.isFinite(targetQty) ||
+      targetQty <= 0 ||
+      targetQty > 1_000_000 ||
+      !deliveryProvince ||
+      !deliveryDistrict ||
+      !deliveryAddress
+    ) {
+      return res.status(400).json({ error: 'वस्तुको नाम, जम्मा परिमाण र डेलिभरी ठेगाना अनिवार्य छ।' });
+    }
+    if (maxUnitPriceRaw !== null && (!Number.isFinite(maxUnitPriceRaw) || maxUnitPriceRaw <= 0)) {
+      return res.status(400).json({ error: 'अमान्य अधिकतम प्रति एकाइ मूल्य।' });
+    }
+
+    const gradeRaw = String(b.qualityGradeRequired || 'any') as GroupQualityGrade;
+    const qualityGradeRequired: GroupQualityGrade = VALID_POOL_GRADES.includes(gradeRaw) ? gradeRaw : 'any';
+    const now = new Date().toISOString();
+
+    const pool: GroupOrderPool = {
+      id: crypto.randomUUID(),
+      pool_number: generatePoolNumber(),
+      created_by_user_id: user.id,
+      created_by_role: user.role === 'super_admin' ? 'super_admin' : 'buyer',
+      buyer_user_id: user.id,
+      buyer_name: String(b.buyerName || user.full_name || 'Buyer').trim().slice(0, 120),
+      buyer_contact_phone: String(b.buyerContactPhone || user.phone || '').trim().slice(0, 30) || null,
+      item_title: itemTitle.slice(0, 180),
+      ampis_code: b.ampisCode ? String(b.ampisCode).trim().slice(0, 40) : null,
+      target_qty: Number(targetQty.toFixed(2)),
+      unit_label: String(b.unitLabel || 'के.जी.').trim().slice(0, 40) || 'के.जी.',
+      max_unit_price_npr: maxUnitPriceRaw ? Number(maxUnitPriceRaw.toFixed(2)) : null,
+      quality_grade_required: qualityGradeRequired,
+      delivery_province: deliveryProvince.slice(0, 100),
+      delivery_district: deliveryDistrict.slice(0, 100),
+      delivery_address: deliveryAddress.slice(0, 300),
+      deadline_date: b.deadlineDate ? String(b.deadlineDate).slice(0, 10) : null,
+      expected_delivery_date: b.expectedDeliveryDate ? String(b.expectedDeliveryDate).slice(0, 10) : null,
+      notes: b.notes ? String(b.notes).trim().slice(0, 800) : null,
+      status: 'open',
+      pledges: [],
+      created_at: now,
+      updated_at: now,
+    };
+
+    const pools = await listGroupOrderPools(sb);
+    pools.unshift(pool);
+    await saveGroupOrderPools(sb, pools);
+
+    res.status(201).json({
+      groupOrder: sanitizePoolForViewer(pool, {
+        userId: user.id,
+        role: user.role,
+        cooperativeId: user.cooperative_id,
+      }),
+    });
+  } catch (err) {
+    console.error('[POST /b2b/group-orders] Error:', err);
+    res.status(500).json({ error: 'सामूहिक अर्डर माग सिर्जना गर्न सकिएन।' });
+  }
+});
+
+b2bRouter.post('/group-orders/:id/pledge', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    if (!user.cooperative_id) {
+      return res.status(403).json({ error: 'सहकारी खाताले मात्र हिस्सा (Pledge) दिन सक्छ।' });
+    }
+
+    const { data: coop } = await sb
+      .from('cooperatives')
+      .select('id, name_ne, name_en, district, status')
+      .eq('id', user.cooperative_id)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (!coop || coop.status !== 'approved') {
+      return res.status(403).json({ error: 'स्वीकृत सहकारीले मात्र सामूहिक अर्डरमा सहभागी हुन सक्छ।' });
+    }
+
+    const pools = await listGroupOrderPools(sb);
+    const pool = pools.find((p) => p.id === req.params.id);
+    if (!pool) return res.status(404).json({ error: 'सामूहिक अर्डर फेला परेन।' });
+    if (pool.status !== 'open' && pool.status !== 'filled') {
+      return res.status(400).json({ error: 'यो सामूहिक अर्डर अब खुला छैन।' });
+    }
+
+    const b = req.body || {};
+    const offeredQty = Number(b.offeredQty);
+    const offeredUnitPrice = Number(b.offeredUnitPriceNpr);
+    if (!Number.isFinite(offeredQty) || offeredQty <= 0 || offeredQty > pool.target_qty * 2) {
+      return res.status(400).json({ error: 'मान्य परिमाण प्रविष्ट गर्नुहोस्।' });
+    }
+    if (!Number.isFinite(offeredUnitPrice) || offeredUnitPrice <= 0 || offeredUnitPrice > 10_000_000) {
+      return res.status(400).json({ error: 'मान्य प्रति एकाइ दर प्रविष्ट गर्नुहोस्।' });
+    }
+
+    const gradeRaw = String(b.qualityGrade || 'standard') as GroupQualityGrade;
+    const qualityGrade: GroupQualityGrade = VALID_POOL_GRADES.includes(gradeRaw) ? gradeRaw : 'standard';
+    const now = new Date().toISOString();
+
+    const existingIdx = pool.pledges.findIndex(
+      (p) => p.cooperative_id === coop.id && (p.status === 'pending' || p.status === 'backup')
+    );
+    if (existingIdx >= 0) {
+      pool.pledges[existingIdx] = {
+        ...pool.pledges[existingIdx],
+        offered_qty: Number(offeredQty.toFixed(2)),
+        offered_unit_price_npr: Number(offeredUnitPrice.toFixed(2)),
+        quality_grade: qualityGrade,
+        ready_date: b.readyDate ? String(b.readyDate).slice(0, 10) : null,
+        note: b.note ? String(b.note).trim().slice(0, 500) : null,
+        updated_at: now,
+      };
+    } else {
+      const pledge: GroupOrderPledge = {
+        id: crypto.randomUUID(),
+        cooperative_id: String(coop.id),
+        cooperative_name_ne: String(coop.name_ne || coop.name_en || ''),
+        cooperative_name_en: String(coop.name_en || coop.name_ne || ''),
+        cooperative_district: coop.district ? String(coop.district) : null,
+        pledged_by_user_id: user.id,
+        offered_qty: Number(offeredQty.toFixed(2)),
+        offered_unit_price_npr: Number(offeredUnitPrice.toFixed(2)),
+        quality_grade: qualityGrade,
+        ready_date: b.readyDate ? String(b.readyDate).slice(0, 10) : null,
+        note: b.note ? String(b.note).trim().slice(0, 500) : null,
+        status: 'pending',
+        bulk_order_id: null,
+        bulk_order_number: null,
+        created_at: now,
+        updated_at: now,
+      };
+      pool.pledges.unshift(pledge);
+    }
+
+    pool.updated_at = now;
+    await saveGroupOrderPools(sb, pools);
+
+    res.status(201).json({
+      groupOrder: sanitizePoolForViewer(pool, {
+        userId: user.id,
+        role: user.role,
+        cooperativeId: user.cooperative_id,
+      }),
+    });
+  } catch (err) {
+    console.error('[POST /b2b/group-orders/:id/pledge] Error:', err);
+    res.status(500).json({ error: 'प्रस्ताव पठाउन सकिएन।' });
+  }
+});
+
+b2bRouter.post('/group-orders/:id/pledges/:pledgeId/withdraw', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    if (!user.cooperative_id) {
+      return res.status(403).json({ error: 'अनुमति छैन।' });
+    }
+    const pools = await listGroupOrderPools(sb);
+    const pool = pools.find((p) => p.id === req.params.id);
+    if (!pool) return res.status(404).json({ error: 'सामूहिक अर्डर फेला परेन।' });
+
+    const pledge = pool.pledges.find((p) => p.id === req.params.pledgeId && p.cooperative_id === user.cooperative_id);
+    if (!pledge) return res.status(404).json({ error: 'प्रस्ताव फेला परेन।' });
+    if (pledge.status !== 'pending' && pledge.status !== 'backup') {
+      return res.status(400).json({ error: 'स्वीकृत भइसकेको प्रस्ताव फिर्ता गर्न मिल्दैन।' });
+    }
+
+    pledge.status = 'withdrawn';
+    pledge.updated_at = new Date().toISOString();
+    pool.updated_at = new Date().toISOString();
+    await saveGroupOrderPools(sb, pools);
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[POST /b2b/group-orders/:id/pledges/:pledgeId/withdraw] Error:', err);
+    res.status(500).json({ error: 'प्रस्ताव फिर्ता गर्न सकिएन।' });
+  }
+});
+
+b2bRouter.post('/group-orders/:id/pledges/:pledgeId/decide', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    const decision = String(req.body?.decision || '');
+    if (!['approved', 'backup', 'rejected'].includes(decision)) {
+      return res.status(400).json({ error: 'अमान्य निर्णय।' });
+    }
+
+    const pools = await listGroupOrderPools(sb);
+    const pool = pools.find((p) => p.id === req.params.id);
+    if (!pool) return res.status(404).json({ error: 'सामूहिक अर्डर फेला परेन।' });
+
+    const canManage =
+      user.role === 'super_admin' || pool.created_by_user_id === user.id || pool.buyer_user_id === user.id;
+    if (!canManage) {
+      return res.status(403).json({ error: 'यो निर्णय गर्ने अनुमति तपाईँलाई छैन।' });
+    }
+
+    const pledge = pool.pledges.find((p) => p.id === req.params.pledgeId);
+    if (!pledge) return res.status(404).json({ error: 'प्रस्ताव फेला परेन।' });
+
+    const now = new Date().toISOString();
+    let createdBulkOrder: Record<string, unknown> | null = null;
+
+    if (decision === 'approved' && !pledge.bulk_order_id) {
+      // Automatically create a real individual Bulk Order so billing, delivery & chat stay crystal clear!
+      const bulkNumber = generateRefNumber('BULK');
+      const totalNpr = Number((pledge.offered_qty * pledge.offered_unit_price_npr).toFixed(2));
+      const { data: created, error } = await sb
+        .from('bulk_orders')
+        .insert({
+          bulk_order_number: bulkNumber,
+          buyer_user_id: pool.buyer_user_id,
+          cooperative_id: pledge.cooperative_id,
+          product_id: null,
+          item_title: `[${pool.pool_number}] ${pool.item_title}`.slice(0, 200),
+          quantity: pledge.offered_qty,
+          unit_label: pool.unit_label,
+          proposed_unit_price_npr: pledge.offered_unit_price_npr,
+          transport_cost_npr: 0,
+          total_npr: totalNpr,
+          quality_requirements: [
+            pool.ampis_code ? `AMPIS: ${pool.ampis_code}` : '',
+            `Grade: ${pledge.quality_grade}`,
+            pool.notes || '',
+          ]
+            .filter(Boolean)
+            .join(' | ')
+            .slice(0, 800) || null,
+          delivery_province: pool.delivery_province,
+          delivery_district: pool.delivery_district,
+          delivery_address: pool.delivery_address,
+          expected_delivery_date: pledge.ready_date || pool.expected_delivery_date || null,
+          buyer_contact_name: pool.buyer_name,
+          buyer_contact_phone: pool.buyer_contact_phone,
+          status: 'accepted',
+        })
+        .select('*')
+        .single();
+
+      if (error || !created) {
+        return res.status(400).json({ error: error?.message || 'थोक अर्डर सिर्जना गर्न सकिएन।' });
+      }
+
+      createdBulkOrder = created;
+      pledge.bulk_order_id = String(created.id);
+      pledge.bulk_order_number = bulkNumber;
+
+      await Promise.all([
+        sb.from('bulk_order_proposals').insert({
+          bulk_order_id: created.id,
+          actor_user_id: user.id,
+          actor_side: 'buyer',
+          proposed_qty: pledge.offered_qty,
+          proposed_unit_price_npr: pledge.offered_unit_price_npr,
+          proposed_transport_cost_npr: 0,
+          proposed_delivery_date: pledge.ready_date || pool.expected_delivery_date || null,
+          quality_notes: pledge.quality_grade,
+          message: `सामूहिक अर्डर ${pool.pool_number} बाट स्वीकृत हिस्सा (${pledge.offered_qty} ${pool.unit_label})।`,
+          decision: 'accepted',
+        }),
+        sb.from('notifications').insert({
+          cooperative_id: pledge.cooperative_id,
+          type: 'b2b_bulk_order_new',
+          title_ne: `सामूहिक अर्डर स्वीकृत (${bulkNumber})`,
+          title_en: `Group Order Share Approved (${bulkNumber})`,
+          body_ne: `${pool.pool_number}: ${pool.item_title} को ${pledge.offered_qty} ${pool.unit_label} हिस्सा स्वीकृत भई थोक अर्डर बन्यो।`,
+          body_en: `Your share of ${pledge.offered_qty} ${pool.unit_label} for ${pool.item_title} was approved as ${bulkNumber}.`,
+          action_url: '/cooperative?tab=b2b',
+        }),
+      ]);
+
+      broadcastB2BUpdate({
+        buyerUserId: pool.buyer_user_id,
+        cooperativeId: pledge.cooperative_id,
+        event: 'bulk_order:update',
+        payload: { bulkOrderId: created.id, status: 'accepted' },
+      });
+    }
+
+    pledge.status = decision as GroupOrderPledge['status'];
+    pledge.updated_at = now;
+
+    const totals = computePoolTotals(pool);
+    if (totals.approved_qty >= pool.target_qty && pool.status === 'open') {
+      pool.status = 'filled';
+    } else if (totals.approved_qty < pool.target_qty && pool.status === 'filled') {
+      pool.status = 'open';
+    }
+    pool.updated_at = now;
+
+    await saveGroupOrderPools(sb, pools);
+
+    res.json({
+      ok: true,
+      bulkOrder: createdBulkOrder,
+      groupOrder: sanitizePoolForViewer(pool, {
+        userId: user.id,
+        role: user.role,
+        cooperativeId: user.cooperative_id,
+      }),
+    });
+  } catch (err) {
+    console.error('[POST /b2b/group-orders/:id/pledges/:pledgeId/decide] Error:', err);
+    res.status(500).json({ error: 'निर्णय सुरक्षित गर्न सकिएन।' });
+  }
+});
+
+b2bRouter.patch('/group-orders/:id/status', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const user = req.authUser!;
+    const status = String(req.body?.status || '') as GroupOrderStatus;
+    if (!['open', 'filled', 'closed', 'cancelled'].includes(status)) {
+      return res.status(400).json({ error: 'अमान्य स्थिति।' });
+    }
+    const pools = await listGroupOrderPools(sb);
+    const pool = pools.find((p) => p.id === req.params.id);
+    if (!pool) return res.status(404).json({ error: 'सामूहिक अर्डर फेला परेन।' });
+
+    const canManage =
+      user.role === 'super_admin' || pool.created_by_user_id === user.id || pool.buyer_user_id === user.id;
+    if (!canManage) {
+      return res.status(403).json({ error: 'अनुमति छैन।' });
+    }
+
+    pool.status = status;
+    pool.updated_at = new Date().toISOString();
+    await saveGroupOrderPools(sb, pools);
+
+    res.json({
+      groupOrder: sanitizePoolForViewer(pool, {
+        userId: user.id,
+        role: user.role,
+        cooperativeId: user.cooperative_id,
+      }),
+    });
+  } catch (err) {
+    console.error('[PATCH /b2b/group-orders/:id/status] Error:', err);
+    res.status(500).json({ error: 'स्थिति परिवर्तन गर्न सकिएन।' });
   }
 });

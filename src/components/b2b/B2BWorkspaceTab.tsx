@@ -8,6 +8,7 @@ import {
   Quote,
   Receipt,
   Scale,
+  Users,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -16,6 +17,7 @@ import { formatDateBS, formatNPR, toNepaliDigits } from '../../lib/bs-date';
 import { labelFor, STATUS_LABELS } from '../../lib/i18n';
 import { useB2BRealtime } from '../../lib/b2b-realtime';
 import { B2BChatPanel } from './B2BChatPanel';
+import { GroupOrdersPanel } from './GroupOrdersPanel';
 import { Input, Textarea } from '../ui/input';
 import { Button } from '../ui/button';
 import { toast } from 'sonner';
@@ -132,7 +134,7 @@ interface TransactionEntry {
   created_at: string;
 }
 
-type SubTab = 'quotations' | 'bulk_orders' | 'negotiations' | 'chat' | 'transactions';
+type SubTab = 'quotations' | 'bulk_orders' | 'group_orders' | 'negotiations' | 'chat' | 'transactions';
 
 export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
   const { lang, user } = useApp();
@@ -368,6 +370,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
         {[
           { id: 'quotations', ne: 'कोटेशन (RFQ)', en: 'Quotations', count: quotations.length, icon: Quote },
           { id: 'bulk_orders', ne: 'थोक अर्डर', en: 'Bulk Orders', count: bulkOrders.length, icon: PackageCheck },
+          { id: 'group_orders', ne: 'सामूहिक अर्डर', en: 'Group Orders', count: null, icon: Users },
           { id: 'negotiations', ne: 'मूल्य वार्ता', en: 'Negotiations', count: negotiations.length, icon: Scale },
           { id: 'chat', ne: '१:१ प्रत्यक्ष संवाद', en: '1:1 Live Chat', count: null, icon: MessageSquare },
           { id: 'transactions', ne: 'एकीकृत कारोबार खाता', en: 'Transactions Ledger', count: transactions.length, icon: Receipt },
@@ -392,9 +395,14 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
         })}
       </div>
 
-      {loading && subTab !== 'chat' ? (
+      {loading && subTab !== 'chat' && subTab !== 'group_orders' ? (
         <div className="h-40 rounded-xl bg-[#E8EFEA] animate-pulse" />
       ) : null}
+
+      {/* 0. Group Demand Pool (सामूहिक अर्डर) */}
+      {subTab === 'group_orders' && (
+        <GroupOrdersPanel scope={scope} onOrderCreated={loadAll} />
+      )}
 
       {/* 1. Quotations */}
       {subTab === 'quotations' && !loading && (
