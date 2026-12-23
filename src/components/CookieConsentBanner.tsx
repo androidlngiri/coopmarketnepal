@@ -15,19 +15,26 @@ declare global {
 }
 
 function loadOptionalAnalytics() {
-  const gaId = (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim();
-  if (!gaId || !/^G-[A-Z0-9]+$/i.test(gaId) || window.__sahakariGaLoaded) return;
+  const tagId = (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim();
+  if (!tagId || !/^(G|GTM)-[A-Z0-9]+$/i.test(tagId) || window.__sahakariGaLoaded) return;
   window.__sahakariGaLoaded = true;
+  const isGtm = tagId.toUpperCase().startsWith('GTM-');
   const script = document.createElement('script');
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+  script.src = isGtm
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
   document.head.appendChild(script);
   window.dataLayer = window.dataLayer || [];
-  window.gtag = (...args: unknown[]) => {
-    window.dataLayer?.push(args);
-  };
-  window.gtag('js', new Date());
-  window.gtag('config', gaId, { anonymize_ip: true });
+  if (isGtm) {
+    window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+  } else {
+    window.gtag = (...args: unknown[]) => {
+      window.dataLayer?.push(args);
+    };
+    window.gtag('js', new Date());
+    window.gtag('config', tagId, { anonymize_ip: true });
+  }
 }
 
 export function CookieConsentBanner() {
