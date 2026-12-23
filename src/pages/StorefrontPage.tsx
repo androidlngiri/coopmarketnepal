@@ -96,6 +96,9 @@ interface StorePayload {
     delivery_areas: string[];
   } | null;
   products: ProductRecord[];
+  subscriptionActive?: boolean;
+  subscriptionStatus?: string | null;
+  subscriptionEndsAt?: string | null;
 }
 
 export function StorefrontPage({ slug }: { slug: string }) {
@@ -220,6 +223,18 @@ export function StorefrontPage({ slug }: { slug: string }) {
       className={`max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12 ${activeTheme.pageSurface}`}
       style={{ fontFamily: activeFont.body }}
     >
+      {data.subscriptionActive === false && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+          <span>
+            {lang === 'ne'
+              ? '⚠️ यो सहकारी पसलको सदस्यता अवधि समाप्त भइसकेको छ। अरू ग्राहकले सेयर लिङ्क खोल्दा "सदस्यता निष्क्रिय" देखिनेछ — कृपया नवीकरण गर्नुहोस्।'
+              : '⚠️ This cooperative’s subscription has expired. Public visitors cannot open shared links until it is renewed.'}
+          </span>
+          <Button size="sm" onClick={() => navigate('/cooperative?tab=billing')}>
+            {lang === 'ne' ? 'सदस्यता नवीकरण गर्नुहोस्' : 'Renew Subscription'}
+          </Button>
+        </div>
+      )}
       {isPreview && (
         <div className="p-3 rounded-lg bg-[#0C2E22] text-white text-xs flex items-center justify-between">
           <span>{lang === 'ne' ? 'पसल मस्यौदा पूर्वावलोकन मोड (Draft Preview)' : 'Store Builder Draft Preview Mode'}</span>

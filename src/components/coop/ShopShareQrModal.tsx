@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Download,
@@ -28,6 +29,7 @@ interface ShopShareQrModalProps {
   contactPhone?: string;
   logoUrl?: string;
   primaryColor?: string;
+  isSubscriptionActive?: boolean;
 }
 
 function drawRoundedRect(
@@ -103,6 +105,7 @@ export function ShopShareQrModal({
   contactPhone = '',
   logoUrl = '',
   primaryColor = '#0F6B46',
+  isSubscriptionActive = true,
 }: ShopShareQrModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
@@ -466,6 +469,16 @@ export function ShopShareQrModal({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-5">
+          {!isSubscriptionActive && (
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <span>
+                {lang === 'ne'
+                  ? 'सदस्यता अवधि समाप्त भएको छ। नवीकरण नगरेसम्म यो सेयर लिङ्क वा QR बाहिरी ग्राहकमा खुल्दैन।'
+                  : 'Your subscription has expired. Shared links and QR codes will remain hidden from customers until renewed.'}
+              </span>
+            </div>
+          )}
           {/* Live Branded Poster Preview */}
           <div
             ref={posterRef}

@@ -4188,15 +4188,28 @@ export function CooperativeDashboardPage() {
           <div className="space-y-6">
             <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-2">
               <h2 className="font-semibold text-base">{lang === 'ne' ? 'सदस्यता योजना र नवीकरण' : 'Subscription & Billing'}</h2>
-              {billing.subscription && (
-                <p className="text-sm text-[#284035]">
-                  {lang === 'ne' ? 'सक्रिय योजना:' : 'Active Plan:'}{' '}
-                  <strong className="text-[#0C2A1E]">
-                    {lang === 'ne' ? String(billing.subscription.plan_name_ne) : String(billing.subscription.plan_name_en)}
-                  </strong>{' '}
-                  · {formatDateBS(String(billing.subscription.ends_at), lang)}
-                </p>
-              )}
+              {billing.subscription && (() => {
+                const subEndsMs = new Date(String(billing.subscription.ends_at || '')).getTime();
+                const isActiveSub =
+                  ['trial', 'active'].includes(String(billing.subscription.status || '')) &&
+                  Number.isFinite(subEndsMs) &&
+                  subEndsMs > Date.now();
+                return (
+                  <p className={`text-sm ${isActiveSub ? 'text-[#284035]' : 'text-[#B91C1C] font-medium'}`}>
+                    {isActiveSub
+                      ? lang === 'ne'
+                        ? 'सक्रिय योजना:'
+                        : 'Active Plan:'
+                      : lang === 'ne'
+                      ? 'समाप्त भएको योजना (नवीकरण आवश्यक):'
+                      : 'Expired Plan (Renewal Required):'}{' '}
+                    <strong className={isActiveSub ? 'text-[#0C2A1E]' : 'text-[#B91C1C]'}>
+                      {lang === 'ne' ? String(billing.subscription.plan_name_ne) : String(billing.subscription.plan_name_en)}
+                    </strong>{' '}
+                    · {formatDateBS(String(billing.subscription.ends_at), lang)}
+                  </p>
+                );
+              })()}
             </div>
 
             <form
@@ -4570,6 +4583,12 @@ export function CooperativeDashboardPage() {
         contactPhone={String(coop?.whatsapp_number || coop?.contact_phone || '')}
         logoUrl={String(coopStore?.logo_url || coop?.logo_url || '')}
         primaryColor={String(coopStore?.primary_color || '#0F6B46')}
+        isSubscriptionActive={(() => {
+          const activeSub = billing.subscription || sub;
+          if (!activeSub) return false;
+          const endsMs = new Date(String(activeSub.ends_at || '')).getTime();
+          return ['trial', 'active'].includes(String(activeSub.status || '')) && Number.isFinite(endsMs) && endsMs > Date.now();
+        })()}
       />
 
       <QuickAddMemberModal

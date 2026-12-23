@@ -407,19 +407,28 @@ publicRouter.get('/stores/:slug', async (req, res) => {
       return res.status(404).json({ error: 'यो सहकारी पसल हाल सार्वजनिक गरिएको छैन।' });
     }
 
-    if (!(preview && isOwnerOrAdmin)) {
-      const { data: activeSub } = await sb
-        .from('subscriptions')
-        .select('id')
-        .eq('cooperative_id', coop.id)
-        .in('status', ['trial', 'active'])
-        .gt('ends_at', new Date().toISOString())
-        .limit(1)
-        .maybeSingle();
+    const { data: activeSub } = await sb
+      .from('subscriptions')
+      .select('id, status, ends_at')
+      .eq('cooperative_id', coop.id)
+      .in('status', ['trial', 'active'])
+      .gt('ends_at', new Date().toISOString())
+      .limit(1)
+      .maybeSingle();
 
-      if (!activeSub) {
+    let latestSubInfo: { status?: string; ends_at?: string } | null = activeSub;
+    if (!activeSub) {
+      if (!isOwnerOrAdmin) {
         return res.status(404).json({ error: 'यो सहकारी पसलको सदस्यता अवधि हाल निष्क्रिय छ।' });
       }
+      const { data: lastSub } = await sb
+        .from('subscriptions')
+        .select('status, ends_at')
+        .eq('cooperative_id', coop.id)
+        .order('ends_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      latestSubInfo = lastSub || null;
     }
 
     const { data: store } = await sb
@@ -510,6 +519,9 @@ publicRouter.get('/stores/:slug', async (req, res) => {
           }
         : null,
       products,
+      subscriptionActive: Boolean(activeSub),
+      subscriptionStatus: latestSubInfo?.status ?? null,
+      subscriptionEndsAt: latestSubInfo?.ends_at ?? null,
     });
   } catch (err) {
     console.error('[GET /stores/:slug] Error:', err);
