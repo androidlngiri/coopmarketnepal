@@ -483,6 +483,12 @@ export function CooperativeDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, user]);
 
+  useEffect(() => {
+    if (otpResendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpResendCooldown]);
+
   if (!user || !['cooperative_admin', 'cooperative_staff'].includes(user.role)) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
@@ -675,12 +681,6 @@ export function CooperativeDashboardPage() {
       toast.success(lang === 'ne' ? 'AI टिकट ड्राफ्ट भरियो!' : 'Support ticket draft prefilled!');
     }
   };
-
-  useEffect(() => {
-    if (otpResendCooldown <= 0) return;
-    const timer = window.setTimeout(() => setOtpResendCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [otpResendCooldown]);
 
   const handleResendCoopOtp = async (phoneRaw: string) => {
     const phone = String(phoneRaw || '').trim();
