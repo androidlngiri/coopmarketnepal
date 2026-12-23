@@ -140,6 +140,7 @@ export function SafeImage({
       alt={alt}
       referrerPolicy="no-referrer"
       loading="lazy"
+      decoding="async"
       onError={() => setErrored(true)}
       className={cn('object-cover', className)}
     />

@@ -67,10 +67,12 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
       bodyNe: [
         'हामी अर्डर, कोटेशन र १:१ संवाद सञ्चालनका लागि अत्यावश्यक विवरण (नाम, फोन, ठेगाना र संवाद फाइलहरू) मात्र संकलन गर्छौं।',
         'सबै संस्थाका निजी डाटा, अर्डर, कोटेशन, वार्ता र १:१ च्याट फाइलहरू Row-Level Security (RLS) तथा कडा सहभागी प्रमाणीकरणद्वारा सुरक्षित राखिएका छन्।',
+        'यो वेबसाइटले लगइन सत्र, कार्ट र भाषा छनोट सुरक्षित राख्न अत्यावश्यक कुकी तथा ब्राउजर स्टोरेज प्रयोग गर्छ। वैकल्पिक एनालिटिक्स कुकीहरू तपाईंको अनुमति ("स्वीकार्नुहोस्") पछि मात्र सक्रिय हुन्छन्।',
       ],
       bodyEn: [
         'We collect only the essential contact and transaction information required to fulfill retail orders, bulk B2B deals, quotations, and 1:1 buyer-seller communications.',
         'All tenant records, B2B negotiations, and private chat attachments are protected by strict participant-level authorization and PostgreSQL Row Level Security.',
+        'We use essential cookies and browser storage to preserve your login session, cart, and language preferences. Optional analytics cookies are only enabled if you explicitly click "Accept All".',
       ],
     },
   };

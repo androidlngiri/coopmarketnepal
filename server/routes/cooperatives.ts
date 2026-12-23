@@ -156,6 +156,9 @@ cooperativesRouter.post('/translate-name', rateLimit('coop_translate_name', 45, 
 cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), async (req, res) => {
   const sb = requireSupabaseAdmin();
   const body = req.body || {};
+  if (typeof body.hpField === 'string' && body.hpField.trim().length > 0) {
+    return res.status(400).json({ error: 'अमान्य अनुरोध।' });
+  }
   const {
     primaryName,
     nameNe,

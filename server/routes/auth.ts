@@ -176,7 +176,10 @@ authRouter.post('/otp/verify', rateLimit('otp_ver', 12, 10 * 60 * 1000), async (
 });
 
 authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), async (req, res) => {
-  const { fullName, email, phone, password } = req.body || {};
+  const { fullName, email, phone, password, hpField } = req.body || {};
+  if (typeof hpField === 'string' && hpField.trim().length > 0) {
+    return res.status(400).json({ error: 'अमान्य अनुरोध।' });
+  }
   if (!fullName || String(fullName).trim().length < 2 || !password || String(password).length < 6 || (!email && !phone)) {
     return res.status(400).json({ error: 'नाम, इमेल वा फोन र कम्तीमा ६ अक्षरको पासवर्ड आवश्यक छ।' });
   }

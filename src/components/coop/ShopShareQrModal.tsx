@@ -417,12 +417,13 @@ export function ShopShareQrModal({
       document.body.removeChild(iframe);
       return;
     }
+    const safePrintTitle = displayTitle.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     doc.open();
-    doc.write(`<!doctype html><html><head><title>${displayTitle} QR Poster</title><style>
+    doc.write(`<!doctype html><html><head><title>${safePrintTitle} QR Poster</title><style>
       @page { margin: 8mm; }
       body { margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #fff; }
       img { max-width: 100%; max-height: 98vh; object-fit: contain; }
-    </style></head><body><img src="${dataUrl}" onload="window.print();" /></body></html>`);
+    </style></head><body><img src="${dataUrl}" alt="${safePrintTitle} QR Code" onload="window.print();" /></body></html>`);
     doc.close();
     window.setTimeout(() => {
       if (document.body.contains(iframe)) document.body.removeChild(iframe);

@@ -22,7 +22,7 @@ export function AuthPage() {
 
   const [loginForm, setLoginForm] = useState({ identifier: '', password: '', otpCode: '' });
   const [resetForm, setResetForm] = useState({ identifier: '', otpCode: '', newPassword: '', confirmPassword: '' });
-  const [buyerForm, setBuyerForm] = useState({ fullName: '', email: '', phone: '', password: '' });
+  const [buyerForm, setBuyerForm] = useState({ fullName: '', email: '', phone: '', password: '', hpField: '' });
   const [adminForm, setAdminForm] = useState({
     fullName: '',
     email: '',
@@ -740,6 +740,18 @@ export function AuthPage() {
                 minLength={6}
                 value={buyerForm.password}
                 onChange={(e) => setBuyerForm({ ...buyerForm, password: e.target.value })}
+              />
+            </div>
+            {/* Off-screen honeypot field for automated bot protection */}
+            <div aria-hidden="true" className="hidden">
+              <label htmlFor="buyer-hp-field">Website</label>
+              <input
+                id="buyer-hp-field"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={buyerForm.hpField}
+                onChange={(e) => setBuyerForm({ ...buyerForm, hpField: e.target.value })}
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>

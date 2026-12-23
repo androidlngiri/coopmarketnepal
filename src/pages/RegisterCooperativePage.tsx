@@ -52,6 +52,7 @@ export function RegisterCooperativePage() {
     requestedSlug: '',
     contactPhone: '',
     otpCode: '',
+    hpField: '',
   });
 
   useEffect(() => {
@@ -215,6 +216,7 @@ export function RegisterCooperativePage() {
         contactPhone: form.contactPhone.trim(),
         otpCode: form.otpCode.trim(),
         upgradeExistingAccount: isBuyerUpgrade,
+        hpField: form.hpField,
       }),
     });
 
@@ -480,6 +482,18 @@ export function RegisterCooperativePage() {
               onChange={(e) => setForm((prev) => ({ ...prev, otpCode: e.target.value.replace(/[^0-9]/g, '') }))}
               placeholder="123456"
               className="max-w-xs bg-white font-mono tabular-nums tracking-widest"
+            />
+          </div>
+          {/* Off-screen honeypot field for automated bot protection */}
+          <div aria-hidden="true" className="hidden">
+            <label htmlFor="coop-hp-field">Website</label>
+            <input
+              id="coop-hp-field"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={form.hpField}
+              onChange={(e) => setForm((prev) => ({ ...prev, hpField: e.target.value }))}
             />
           </div>
         </div>
