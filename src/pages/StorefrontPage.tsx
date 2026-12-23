@@ -122,6 +122,46 @@ export function StorefrontPage({ slug }: { slug: string }) {
     });
   }, [slug, isPreview]);
 
+  useEffect(() => {
+    if (!data?.cooperative) return;
+    const c = data.cooperative;
+    const s = data.store;
+    const sName =
+      lang === 'ne'
+        ? s?.store_name_ne || c.name_ne || s?.store_name_en || c.name_en
+        : s?.store_name_en || c.name_en || s?.store_name_ne || c.name_ne;
+    const sDesc =
+      (lang === 'ne' ? s?.tagline_ne || s?.intro_ne : s?.tagline_en || s?.intro_en) ||
+      `${sName} — ${c.district ? `${c.district}, ` : ''}Nepal`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && sDesc) metaDesc.setAttribute('content', String(sDesc).slice(0, 160));
+
+    const scriptId = 'ld-json-store';
+    document.getElementById(scriptId)?.remove();
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    const rawLogo = c.logo_url || s?.banner_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
+    const absLogo = rawLogo.startsWith('http') ? rawLogo : `${window.location.origin}${rawLogo.startsWith('/') ? '' : '/'}${rawLogo}`;
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Store',
+      name: sName,
+      description: String(sDesc).slice(0, 260),
+      url: `${window.location.origin}/store/${slug}`,
+      image: absLogo,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: c.district || undefined,
+        addressCountry: 'NP',
+      },
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById(scriptId)?.remove();
+    };
+  }, [data, lang, slug]);
+
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">

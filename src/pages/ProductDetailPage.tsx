@@ -134,6 +134,44 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     document.title = seoTitle;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && seoDesc) metaDesc.setAttribute('content', seoDesc.slice(0, 160));
+
+    const scriptId = 'ld-json-product';
+    document.getElementById(scriptId)?.remove();
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    const rawPrice = Number(p.discount_price_npr || p.price_npr || 0);
+    const primaryImg = data.images?.[0]?.image_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
+    const absImg = primaryImg.startsWith('http') ? primaryImg : `${window.location.origin}${primaryImg.startsWith('/') ? '' : '/'}${primaryImg}`;
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: lang === 'ne' ? p.name_ne || p.name_en : p.name_en || p.name_ne,
+      description: seoDesc.slice(0, 300),
+      image: [absImg],
+      url: `${window.location.origin}/product/${p.slug}`,
+      ...(p.cooperative_name_ne || p.cooperative_name_en
+        ? {
+            brand: {
+              '@type': 'Organization',
+              name: lang === 'ne' ? p.cooperative_name_ne || p.cooperative_name_en : p.cooperative_name_en || p.cooperative_name_ne,
+            },
+          }
+        : {}),
+      offers: {
+        '@type': 'Offer',
+        url: `${window.location.origin}/product/${p.slug}`,
+        priceCurrency: 'NPR',
+        price: rawPrice > 0 ? String(rawPrice) : undefined,
+        availability: Number(p.stock_quantity ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+      },
+    };
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById(scriptId)?.remove();
+    };
   }, [data, lang]);
 
   if (error) {

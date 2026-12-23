@@ -40,6 +40,7 @@
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/robots.txt", "destination": "/api/index" },
     { "source": "/sitemap.xml", "destination": "/api/index" },
+    { "source": "/llms.txt", "destination": "/api/index" },
     {
       "source": "/store/:slug",
       "has": [
@@ -63,7 +64,7 @@
       "destination": "/api/index?__og=1&type=product&slug=:slug"
     },
     {
-      "source": "/((?!api|images|assets|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|sitemap\\.xml|robots\\.txt).*)",
+      "source": "/((?!api|images|assets|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|sitemap\\.xml|robots\\.txt|llms\\.txt).*)",
       "destination": "/index.html"
     }
   ]

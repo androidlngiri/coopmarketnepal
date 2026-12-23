@@ -290,5 +290,102 @@ export function createExpressApp() {
     res.type('application/xml').send(xml);
   });
 
+  // Dynamic AI-readable summary (llmstxt.org) for GEO / generative search discovery
+  app.get('/llms.txt', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
+
+    let storeLines: string[] = [];
+    let productLines: string[] = [];
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const { data: activeSubs } = await sb
+        .from('subscriptions')
+        .select('cooperative_id')
+        .in('status', ['trial', 'active'])
+        .gt('ends_at', new Date().toISOString());
+      const activeIds = Array.from(new Set((activeSubs || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
+
+      if (activeIds.length > 0) {
+        const [sRes, pRes] = await Promise.all([
+          sb
+            .from('cooperatives')
+            .select('slug, name_en, name_ne, district, stores!inner(is_published)')
+            .in('id', activeIds)
+            .eq('status', 'approved')
+            .is('deleted_at', null)
+            .eq('stores.is_published', true)
+            .limit(40),
+          sb
+            .from('products')
+            .select('slug, name_en, name_ne, price_npr, discount_price_npr, unit_label_en, unit_label_ne, cooperatives!inner(name_en, status, deleted_at)')
+            .in('cooperative_id', activeIds)
+            .eq('status', 'published')
+            .is('deleted_at', null)
+            .eq('is_prohibited', false)
+            .eq('cooperatives.status', 'approved')
+            .is('cooperatives.deleted_at', null)
+            .limit(60),
+        ]);
+        storeLines = (sRes.data || []).map((s: { slug: string; name_en?: string; name_ne?: string; district?: string }) => {
+          const name = s.name_en || s.name_ne || s.slug;
+          const dist = s.district ? ` (${s.district})` : '';
+          return `- [${name}](${canonicalBase}/store/${s.slug})${dist}`;
+        });
+        productLines = (pRes.data || []).map(
+          (p: {
+            slug: string;
+            name_en?: string;
+            name_ne?: string;
+            price_npr?: number;
+            discount_price_npr?: number | null;
+            unit_label_en?: string | null;
+            unit_label_ne?: string | null;
+          }) => {
+            const name = p.name_en || p.name_ne || p.slug;
+            const unit = p.unit_label_en || p.unit_label_ne || '';
+            const amt = p.discount_price_npr || p.price_npr;
+            const price = amt ? ` — NPR ${amt}${unit ? ` / ${unit}` : ''}` : '';
+            return `- [${name}](${canonicalBase}/product/${p.slug})${price}`;
+          }
+        );
+      }
+    }
+
+    const lines = [
+      '# Sahakari Bazar Nepal (सहकारी बजार नेपाल)',
+      '',
+      '> Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, farmers’ groups, women’s producer groups, cottage industries, and local entrepreneurs directly with buyers across Nepal.',
+      '',
+      '## Key Capabilities',
+      '- Direct retail checkout (guest checkout supported) with NPR pricing and token-based order tracking.',
+      '- B2B bulk ordering, Request for Quotation (RFQ), price negotiations, and collaborative Group Orders across multiple cooperatives.',
+      '- Bilingual platform in Nepali (नेपाली) and English.',
+      '- Daily official reference links to Nepal wholesale agricultural market prices (AMPIS Nepal).',
+      '',
+      '## Main Pages',
+      `- [Home](${canonicalBase}/): Overview of Sahakari Bazar Nepal.`,
+      `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative and producer products.`,
+      `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore registered cooperatives and producer groups by province and district.`,
+      `- [Register Organization](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, and producer groups.`,
+      `- [Track Order](${canonicalBase}/track-order): Track retail orders securely.`,
+      `- [About](${canonicalBase}/about): Mission and platform overview.`,
+      `- [FAQ](${canonicalBase}/faq): Answers on buying, guest checkout, B2B quotations, and organization registration.`,
+      `- [Privacy Policy](${canonicalBase}/privacy): Data protection and cookie practices.`,
+      `- [Terms of Service](${canonicalBase}/terms): Marketplace usage terms.`,
+      '',
+      ...(storeLines.length > 0 ? ['## Active Cooperative Storefronts', ...storeLines, ''] : []),
+      ...(productLines.length > 0 ? ['## Featured Published Products', ...productLines, ''] : []),
+      '## Sitemap',
+      `- ${canonicalBase}/sitemap.xml`,
+      '',
+    ];
+
+    res.type('text/plain; charset=utf-8').send(lines.join('\n'));
+  });
+
   return app;
 }

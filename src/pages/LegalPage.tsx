@@ -83,6 +83,40 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
   const bodyNe = Array.isArray(customContent?.bodyNe) && customContent.bodyNe.length > 0 ? customContent.bodyNe : defaults.bodyNe;
   const bodyEn = Array.isArray(customContent?.bodyEn) && customContent.bodyEn.length > 0 ? customContent.bodyEn : defaults.bodyEn;
 
+  useEffect(() => {
+    const scriptId = 'ld-json-faq';
+    document.getElementById(scriptId)?.remove();
+    if (doc !== 'faq') return;
+    const paragraphs = lang === 'ne' ? bodyNe : bodyEn;
+    const mainEntity = paragraphs
+      .map((para) => {
+        const parts = para.split(/\s*[—–]\s*(?:उ:|A:)\s*/);
+        if (parts.length < 2) return null;
+        const q = parts[0].replace(/^(?:प्र:|Q:)\s*/, '').trim();
+        const a = parts.slice(1).join(' ').trim();
+        if (!q || !a) return null;
+        return {
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: a },
+        };
+      })
+      .filter(Boolean);
+    if (mainEntity.length === 0) return;
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity,
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById(scriptId)?.remove();
+    };
+  }, [doc, lang, bodyNe, bodyEn]);
+
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <h1 className="font-display text-3xl font-bold text-[#0C2A1E] border-b border-[#D2DFD7] pb-4">

@@ -38,19 +38,46 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Sahakari Bazar Nepal",
-        "alternateName": "सहकारी बजार नेपाल",
-        "url": "https://sahakaribazar.com/",
-        "image": "https://sahakaribazar.com/images/og-sahakari-bazar.jpg",
-        "applicationCategory": "ShoppingApplication",
-        "operatingSystem": "All",
-        "inLanguage": ["ne-NP", "en-US"],
-        "description": "Sahakari Bazar Nepal connects Nepal's cooperatives, agricultural producers, farmers, women's producer groups, cottage industries, and local entrepreneurs for retail and B2B digital commerce.",
-        "areaServed": {
-          "@type": "Country",
-          "name": "Nepal"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Sahakari Bazar Nepal",
+            "alternateName": "सहकारी बजार नेपाल",
+            "url": "https://sahakaribazar.com/",
+            "logo": "https://sahakaribazar.com/apple-touch-icon.png",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Nepal"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "name": "Sahakari Bazar Nepal",
+            "alternateName": "सहकारी बजार नेपाल",
+            "url": "https://sahakaribazar.com/",
+            "inLanguage": ["ne-NP", "en-US"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://sahakaribazar.com/marketplace?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Sahakari Bazar Nepal",
+            "alternateName": "सहकारी बजार नेपाल",
+            "url": "https://sahakaribazar.com/",
+            "image": "https://sahakaribazar.com/images/og-sahakari-bazar.jpg",
+            "applicationCategory": "ShoppingApplication",
+            "operatingSystem": "All",
+            "inLanguage": ["ne-NP", "en-US"],
+            "description": "Sahakari Bazar Nepal connects Nepal's cooperatives, agricultural producers, farmers, women's producer groups, cottage industries, and local entrepreneurs for retail and B2B digital commerce.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Nepal"
+            }
+          }
+        ]
       }
     </script>
   </head>
