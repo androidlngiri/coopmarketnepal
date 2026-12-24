@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Building2, ExternalLink, FileCheck2, KeyRound, Loader2, ScanLine, Trash2, Upload } from 'lucide-react';
 import { getOrgTypeDef, PRIMARY_ORG_TYPES } from '../../../shared/organization-types';
-import { adStringToBsString, bsStringToAdString, formatDateBS, NEPAL_PROVINCES, parseBsDateInput } from '../../lib/bs-date';
+import { adStringToBsString, bsStringToAdString, formatDateBS, getMunicipalitiesForDistrict, NEPAL_PROVINCES, parseBsDateInput } from '../../lib/bs-date';
 import { COOP_TYPES } from '../../lib/i18n';
 import { apiFetch } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -385,8 +385,15 @@ export function OrgVerificationAndDocsPanel({
               value={coreForm.province}
               onChange={(e) => {
                 const nextProv = e.target.value;
-                const firstDist = NEPAL_PROVINCES[nextProv]?.districts[0] || '';
-                setCoreForm((prev) => ({ ...prev, province: nextProv, district: firstDist }));
+                const nextDists = NEPAL_PROVINCES[nextProv]?.districts || [];
+                const firstDist = nextDists[0] || '';
+                const munList = getMunicipalitiesForDistrict(firstDist);
+                setCoreForm((prev) => ({
+                  ...prev,
+                  province: nextProv,
+                  district: firstDist,
+                  municipality: munList[0] || '',
+                }));
               }}
               className="bg-white"
             >
@@ -402,7 +409,15 @@ export function OrgVerificationAndDocsPanel({
             <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'जिल्ला *' : 'District *'}</label>
             <Select
               value={coreForm.district}
-              onChange={(e) => setCoreForm((prev) => ({ ...prev, district: e.target.value }))}
+              onChange={(e) => {
+                const nextDist = e.target.value;
+                const munList = getMunicipalitiesForDistrict(nextDist);
+                setCoreForm((prev) => ({
+                  ...prev,
+                  district: nextDist,
+                  municipality: munList[0] || '',
+                }));
+              }}
               className="bg-white"
             >
               {districts.map((d) => (
@@ -417,15 +432,17 @@ export function OrgVerificationAndDocsPanel({
             <label className="block text-xs font-medium mb-1">
               {lang === 'ne' ? 'नगरपालिका / गाउँपालिका *' : 'Municipality / Rural Mun. *'}
             </label>
-            <NepaliInput
-              required
-              defaultAutoNepali={lang === 'ne'}
-              showHelper={false}
+            <Select
               value={coreForm.municipality}
-              onValueChange={(val) => setCoreForm((prev) => ({ ...prev, municipality: val }))}
-              placeholder={lang === 'ne' ? 'जस्तै: सूर्योदय नगरपालिका' : 'e.g. Suryodaya Municipality'}
+              onChange={(e) => setCoreForm((prev) => ({ ...prev, municipality: e.target.value }))}
               className="bg-white"
-            />
+            >
+              {getMunicipalitiesForDistrict(coreForm.district).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </Select>
           </div>
 
           <div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Briefcase, Heart, LogOut, MapPin, Package, Pencil, RotateCcw, Store, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
-import { formatDateBS, formatNPR, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
+import { formatDateBS, formatNPR, getMunicipalitiesForDistrict, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS } from '../lib/i18n';
 import { B2BWorkspaceTab } from '../components/b2b/B2BWorkspaceTab';
 import { Input, Select } from '../components/ui/input';
@@ -569,13 +569,18 @@ export function BuyerAccountPage() {
             <div className="grid grid-cols-2 gap-2">
               <Select
                 value={newAddr.province}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const p = e.target.value;
+                  const nextDists = NEPAL_PROVINCES[p]?.districts || [];
+                  const firstDist = nextDists[0] || '';
+                  const munList = getMunicipalitiesForDistrict(firstDist);
                   setNewAddr({
                     ...newAddr,
-                    province: e.target.value,
-                    district: NEPAL_PROVINCES[e.target.value]?.districts[0] || '',
-                  })
-                }
+                    province: p,
+                    district: firstDist,
+                    municipality: munList[0] || '',
+                  });
+                }}
               >
                 {Object.keys(NEPAL_PROVINCES).map((p) => (
                   <option key={p} value={p}>
@@ -583,7 +588,18 @@ export function BuyerAccountPage() {
                   </option>
                 ))}
               </Select>
-              <Select value={newAddr.district} onChange={(e) => setNewAddr({ ...newAddr, district: e.target.value })}>
+              <Select
+                value={newAddr.district}
+                onChange={(e) => {
+                  const d = e.target.value;
+                  const munList = getMunicipalitiesForDistrict(d);
+                  setNewAddr({
+                    ...newAddr,
+                    district: d,
+                    municipality: munList[0] || '',
+                  });
+                }}
+              >
                 {(NEPAL_PROVINCES[newAddr.province]?.districts || []).map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -592,12 +608,16 @@ export function BuyerAccountPage() {
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Input
-                required
-                placeholder={lang === 'ne' ? 'नगरपालिका' : 'Municipality'}
+              <Select
                 value={newAddr.municipality}
                 onChange={(e) => setNewAddr({ ...newAddr, municipality: e.target.value })}
-              />
+              >
+                {getMunicipalitiesForDistrict(newAddr.district).map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </Select>
               <Input
                 required
                 placeholder={lang === 'ne' ? 'वडा नं.' : 'Ward'}

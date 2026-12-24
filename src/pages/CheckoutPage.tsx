@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Copy, MapPin, Printer, ShieldCheck, Truck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
-import { formatNPR, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
+import { formatNPR, getMunicipalitiesForDistrict, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { Input, Select, Textarea } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
@@ -489,7 +489,11 @@ export function CheckoutPage() {
                   onChange={(e) => {
                     const p = e.target.value;
                     setProvince(p);
-                    setDistrict(NEPAL_PROVINCES[p]?.districts[0] || '');
+                    const nextDists = NEPAL_PROVINCES[p]?.districts || [];
+                    const firstDist = nextDists[0] || '';
+                    setDistrict(firstDist);
+                    const munList = getMunicipalitiesForDistrict(firstDist);
+                    setMunicipality(munList[0] || '');
                   }}
                 >
                   {Object.entries(NEPAL_PROVINCES).map(([k, p]) => (
@@ -501,7 +505,15 @@ export function CheckoutPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'जिल्ला *' : 'District *'}</label>
-                <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
+                <Select
+                  value={district}
+                  onChange={(e) => {
+                    const d = e.target.value;
+                    setDistrict(d);
+                    const munList = getMunicipalitiesForDistrict(d);
+                    setMunicipality(munList[0] || '');
+                  }}
+                >
                   {districts.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -514,9 +526,15 @@ export function CheckoutPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium mb-1">
-                  {lang === 'ne' ? 'नगरपालिका / गा.पा.' : 'Municipality'}
+                  {lang === 'ne' ? 'नगरपालिका / गा.पा. *' : 'Municipality *'}
                 </label>
-                <Input value={municipality} onChange={(e) => setMunicipality(e.target.value)} />
+                <Select value={municipality} onChange={(e) => setMunicipality(e.target.value)}>
+                  {getMunicipalitiesForDistrict(district).map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'वडा नं.' : 'Ward'}</label>
