@@ -1,4 +1,5 @@
-import { Check, Scale, ShoppingBag } from 'lucide-react';
+import { Check, Home, Scale, ShoppingBag } from 'lucide-react';
+import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS, t } from '../lib/i18n';
@@ -33,6 +34,8 @@ export interface ProductRecord {
   cooperative_facebook?: string | null;
   cooperative_website?: string | null;
   cooperative_capacity?: string | null;
+  registration_number?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
   store_name_ne: string;
   store_name_en: string;
   cooperative_district?: string;
@@ -87,6 +90,8 @@ export function ProductCard({
     product.stock_quantity > 0;
   const isService = product.listing_type === 'service';
   const moq = Number(product.min_order_qty || 1);
+  const trustBadge = getTrustBadge(product);
+  const isHomemade = trustBadge.tier === 'home_producer';
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -129,6 +134,12 @@ export function ProductCard({
         {avail === 'preorder' && canBuy && (
           <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#0C2E22]/90 text-[#F0B44C] text-xs font-semibold">
             {labelFor(STATUS_LABELS, 'preorder', lang)}
+          </span>
+        )}
+        {isHomemade && !(avail === 'preorder' && canBuy) && (
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF7ED]/95 text-[#9A3412] border border-[#FED7AA] text-[11px] font-semibold">
+            <Home className="w-3 h-3 shrink-0" />
+            <span>{lang === 'ne' ? 'घरमै बनाइएको' : 'Homemade'}</span>
           </span>
         )}
         {isService && (

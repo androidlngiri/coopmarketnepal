@@ -498,41 +498,61 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       userId = createdUser.id;
     }
 
-    const { data: coopRow, error: coopErr } = await sb
+    let insertPayload: Record<string, unknown> = {
+      owner_user_id: userId,
+      slug: uniqueSlug,
+      name_ne: resolvedNames.nameNe,
+      name_en: resolvedNames.nameEn,
+      registration_number: cleanRegNo,
+      registration_authority: cleanRegAuth,
+      registration_date_ad: cleanRegDateAd,
+      registration_date_bs: registrationDateBs ? String(registrationDateBs).trim() : null,
+      cooperative_type: validCoopType,
+      pan_vat_number: panVatNumber ? String(panVatNumber).trim() : null,
+      province: cleanProvince,
+      district: cleanDistrict,
+      municipality: cleanMunicipality,
+      ward_number: cleanWardNumber,
+      tole_address: cleanToleAddress,
+      contact_email: cleanEmail,
+      contact_phone: normalizedPhone,
+      whatsapp_number: normalizedWhatsapp || normalizedPhone,
+      website_url: safeWebsiteUrl,
+      facebook_url: safeFacebookUrl,
+      production_capacity: productionCapacity ? String(productionCapacity).trim().slice(0, 300) : null,
+      products_summary: productsSummary ? String(productsSummary).trim().slice(0, 600) : null,
+      org_metadata_json:
+        validCoopType === 'home_based_producer'
+          ? { ...mergedOrgMetadata, sellerSubType: 'home_based_producer' }
+          : mergedOrgMetadata,
+      authorized_rep_name: cleanRepName,
+      authorized_rep_designation: cleanRepDesignation,
+      logo_url: savedLogoUrl,
+      requested_store_name: resolvedNames.requestedStoreName,
+      status: initialStatus,
+      otp_verified_at: otpVerifiedAt,
+    };
+
+    let { data: coopRow, error: coopErr } = await sb
       .from('cooperatives')
-      .insert({
-        owner_user_id: userId,
-        slug: uniqueSlug,
-        name_ne: resolvedNames.nameNe,
-        name_en: resolvedNames.nameEn,
-        registration_number: cleanRegNo,
-        registration_authority: cleanRegAuth,
-        registration_date_ad: cleanRegDateAd,
-        registration_date_bs: registrationDateBs ? String(registrationDateBs).trim() : null,
-        cooperative_type: validCoopType,
-        pan_vat_number: panVatNumber ? String(panVatNumber).trim() : null,
-        province: cleanProvince,
-        district: cleanDistrict,
-        municipality: cleanMunicipality,
-        ward_number: cleanWardNumber,
-        tole_address: cleanToleAddress,
-        contact_email: cleanEmail,
-        contact_phone: normalizedPhone,
-        whatsapp_number: normalizedWhatsapp || normalizedPhone,
-        website_url: safeWebsiteUrl,
-        facebook_url: safeFacebookUrl,
-        production_capacity: productionCapacity ? String(productionCapacity).trim().slice(0, 300) : null,
-        products_summary: productsSummary ? String(productsSummary).trim().slice(0, 600) : null,
-        org_metadata_json: mergedOrgMetadata,
-        authorized_rep_name: cleanRepName,
-        authorized_rep_designation: cleanRepDesignation,
-        logo_url: savedLogoUrl,
-        requested_store_name: resolvedNames.requestedStoreName,
-        status: initialStatus,
-        otp_verified_at: otpVerifiedAt,
-      })
+      .insert(insertPayload)
       .select('*')
       .single();
+
+    if (
+      coopErr &&
+      coopErr.code === '23514' &&
+      validCoopType === 'home_based_producer'
+    ) {
+      insertPayload = {
+        ...insertPayload,
+        cooperative_type: 'agro_farm_individual',
+        org_metadata_json: { ...mergedOrgMetadata, sellerSubType: 'home_based_producer' },
+      };
+      const retry = await sb.from('cooperatives').insert(insertPayload).select('*').single();
+      coopRow = retry.data;
+      coopErr = retry.error;
+    }
 
     if (coopErr || !coopRow) {
       throw new Error(coopErr?.code === '23505' ? 'DUPLICATE_REG_NUMBER' : coopErr?.message || 'Coop insert failed');

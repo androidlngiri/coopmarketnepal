@@ -432,18 +432,46 @@ coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('man
     const effTole = String(patch.tole_address ?? existingCoop?.tole_address ?? '').trim();
     const effRep = String(patch.authorized_rep_name ?? existingCoop?.authorized_rep_name ?? '').trim();
 
-    patch.org_metadata_json = {
+    const nextMeta: Record<string, unknown> = {
       ...prevMeta,
       ...(b.cooperativeType !== undefined ? { categoryConfirmed: true } : {}),
       coreProfileCompleted: Boolean(effProv && effDist && effMuni && effRep && effType),
     };
+    if (b.cooperativeType !== undefined) {
+      if (effType === 'home_based_producer') {
+        nextMeta.sellerSubType = 'home_based_producer';
+      } else {
+        delete nextMeta.sellerSubType;
+      }
+    }
+    patch.org_metadata_json = nextMeta;
 
-    const { data: updated, error } = await sb
+    let { data: updated, error } = await sb
       .from('cooperatives')
       .update(patch)
       .eq('id', coopId)
       .select('*')
       .single();
+
+    if (
+      error &&
+      error.code === '23514' &&
+      patch.cooperative_type === 'home_based_producer'
+    ) {
+      const retry = await sb
+        .from('cooperatives')
+        .update({
+          ...patch,
+          cooperative_type: 'agro_farm_individual',
+          org_metadata_json: { ...nextMeta, sellerSubType: 'home_based_producer' },
+        })
+        .eq('id', coopId)
+        .select('*')
+        .single();
+      updated = retry.data;
+      error = retry.error;
+    }
+
     if (error) {
       return res.status(400).json({ error: 'संस्था प्रोफाइल अद्यावधिक गर्न सकिएन।' });
     }

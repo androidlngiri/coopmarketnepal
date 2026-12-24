@@ -726,7 +726,7 @@ Return ONLY a single valid JSON object (no markdown commentary) with these exact
 
 STRICT ACCURACY RULES:
 - NEVER invent, guess, or fabricate registration_number, registration_date_ad, registration_date_bs, pan_vat_number, ward_number, contact_email, contact_phone, or authorized_rep_name; use "" if not verified in search results or user hint.
-- Map organization type accurately (e.g., महिला उत्पादक समूह -> womens_producer_group, कृषक समूह -> farmers_group, बीउ उत्पादक -> seed_producer_group, दुग्ध उत्पादक -> dairy_producer_group, फलफूल तरकारी -> fruits_veg_producer_group, घरेलु तथा साना उद्योग -> cottage_small_industry, कृषि फर्म -> agro_farm_individual, उत्पादक सहकारी -> producer_cooperative, बजारीकरण सहकारी -> marketing_cooperative, बहुउद्देश्यीय -> multipurpose, कृषि सहकारी -> agriculture).
+- Map organization type accurately (e.g., महिला उत्पादक समूह -> womens_producer_group, कृषक समूह -> farmers_group, बीउ उत्पादक -> seed_producer_group, दुग्ध उत्पादक -> dairy_producer_group, फलफूल तरकारी -> fruits_veg_producer_group, घरेलु तथा साना उद्योग -> cottage_small_industry, घरेलु तथा व्यक्तिगत उत्पादक -> home_based_producer, कृषि फर्म -> agro_farm_individual, उत्पादक सहकारी -> producer_cooperative, बजारीकरण सहकारी -> marketing_cooperative, बहुउद्देश्यीय -> multipurpose, कृषि सहकारी -> agriculture).
 - Use EXACT Nepali province and district names from:\n${locationGuide}`,
         config: {
           systemInstruction:

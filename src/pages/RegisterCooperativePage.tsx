@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
+  Home,
   Info,
   Loader2,
   LogIn,
   Pencil,
   ShieldCheck,
   Store,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
@@ -53,6 +56,7 @@ export function RegisterCooperativePage() {
     contactPhone: '',
     otpCode: '',
     hpField: '',
+    cooperativeType: '' as '' | 'producer_cooperative' | 'farmers_group' | 'home_based_producer',
   });
 
   useEffect(() => {
@@ -215,6 +219,7 @@ export function RegisterCooperativePage() {
         requestedSlug: resolvedSlug || undefined,
         contactPhone: form.contactPhone.trim(),
         otpCode: form.otpCode.trim(),
+        cooperativeType: form.cooperativeType || undefined,
         upgradeExistingAccount: isBuyerUpgrade,
         hpField: form.hpField,
       }),
@@ -288,16 +293,16 @@ export function RegisterCooperativePage() {
       <div className="space-y-1.5 border-b border-[#D2DFD7] pb-4">
         <p className="text-xs font-semibold text-[#0F6B46]">
           {lang === 'ne'
-            ? 'सहकारी, उत्पादक, किसान तथा समूह अनबोर्डिङ'
-            : 'Cooperatives, Producers, Farmers & Groups Onboarding'}
+            ? 'सहकारी, समूह तथा घरैका उत्पादक अनबोर्डिङ'
+            : 'Cooperatives, Groups & Home-Based Producers'}
         </p>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
-          {lang === 'ne' ? 'नाम र मोबाइल OTP बाट तुरुन्त सुरु गर्नुहोस्' : 'Start Instantly With Name & Mobile OTP'}
+          {lang === 'ne' ? 'नाम र मोबाइल OTP बाट तुरुन्त पसल खोल्नुहोस्' : 'Open Your Shop With Name & Mobile OTP'}
         </h1>
         <p className="text-xs sm:text-sm text-[#284035]">
           {lang === 'ne'
-            ? 'संस्थाको नाम र मोबाइल नम्बर प्रमाणित गरे पुग्छ — संस्था वर्ग, ठेगाना, सम्पर्क व्यक्ति, लोगो र उत्पादन ड्यासबोर्ड चेकलिस्टबाट पूरा गर्नुहोस्।'
-            : 'Just enter your organization name and verify mobile OTP — complete category, address, contact person, logo, and products later in your dashboard.'}
+            ? 'ठूलो सहकारी होस्, कृषक/महिला समूह होस् वा घरैबाट अचार, मह, कपडा वा साना सामग्री बनाउने उद्यमी — सिर्फ नाम र मोबाइल नम्बर प्रमाणित गरेर आजै सुरु गर्नुहोस्।'
+            : 'Whether you run a cooperative, a community group, or make products from home — just enter your name and verify mobile OTP to start today.'}
         </p>
       </div>
 
@@ -322,12 +327,88 @@ export function RegisterCooperativePage() {
 
       {/* Ultra-Fast Single Screen Form */}
       <form onSubmit={handleSubmit} className="bg-white border border-[#D2DFD7] rounded-xl p-5 sm:p-7 space-y-6">
-        {/* 1. Organization Name + Auto-Translation */}
+        {/* 0. Quick 3-option Seller Category Selector */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-[#0C2A1E]">
+            {lang === 'ne' ? 'तपाईं कसको रूपमा बेच्दै हुनुहुन्छ? (ऐच्छिक)' : 'Who are you selling as? (Optional)'}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {(
+              [
+                {
+                  value: 'home_based_producer',
+                  icon: Home,
+                  ne: 'घरैको / व्यक्तिगत',
+                  en: 'Home / Individual',
+                  hintNe: 'दर्ता बिना सुरु',
+                  hintEn: 'No reg needed',
+                },
+                {
+                  value: 'farmers_group',
+                  icon: Users,
+                  ne: 'कृषक / महिला समूह',
+                  en: 'Community Group',
+                  hintNe: 'समूहगत उत्पादन',
+                  hintEn: 'Group selling',
+                },
+                {
+                  value: 'producer_cooperative',
+                  icon: Building2,
+                  ne: 'सहकारी / संस्था',
+                  en: 'Cooperative / Org',
+                  hintNe: 'दर्ता भएको संस्था',
+                  hintEn: 'Registered entity',
+                },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = form.cooperativeType === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      cooperativeType: prev.cooperativeType === opt.value ? '' : opt.value,
+                    }))
+                  }
+                  className={`flex items-center sm:flex-col sm:text-center gap-2.5 sm:gap-1 p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0C2E22] text-white border-[#0C2E22]'
+                      : 'bg-[#F8FAF8] text-[#0C2A1E] border-[#D2DFD7] hover:border-[#0F6B46]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#F0B44C]' : 'text-[#0F6B46]'}`} />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold leading-tight">{lang === 'ne' ? opt.ne : opt.en}</p>
+                    <p className={`text-[11px] leading-tight mt-0.5 ${active ? 'text-white/80' : 'text-[#496257]'}`}>
+                      {lang === 'ne' ? opt.hintNe : opt.hintEn}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          {form.cooperativeType === 'home_based_producer' && (
+            <p className="text-[11px] text-[#9A3412] bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-3 py-1.5">
+              {lang === 'ne'
+                ? 'घरैबाट सुरु गर्दा दर्ता नम्बर वा PAN अनिवार्य छैन — पछि व्यवसाय बढेपछि यही खाताबाट स्तरोन्नति गर्न सकिन्छ।'
+                : 'No registration or PAN is required to start from home — upgrade on the same account whenever your business grows.'}
+            </p>
+          )}
+        </div>
+
+        {/* 1. Organization / Producer Name + Auto-Translation */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[#0C2A1E]">
-            {lang === 'ne'
-              ? '१. संस्था / उत्पादक / किसान समूहको नाम *'
-              : '1. Organization, Producer or Group Name *'}
+            {form.cooperativeType === 'home_based_producer'
+              ? lang === 'ne'
+                ? '१. तपाईंको नाम वा घरेलु पसलको नाम *'
+                : '1. Your Name or Home Shop Name *'
+              : lang === 'ne'
+              ? '१. संस्था, समूह वा उत्पादकको नाम *'
+              : '1. Organization, Group or Producer Name *'}
           </label>
           <NepaliInput
             required
@@ -335,9 +416,13 @@ export function RegisterCooperativePage() {
             value={form.primaryName}
             onValueChange={(val) => setForm((prev) => ({ ...prev, primaryName: val }))}
             placeholder={
-              lang === 'ne'
-                ? 'नेपाली वा English मा लेख्नुहोस् (उदा: सगरमाथा कृषि सहकारी वा Sagarmatha Agro)'
-                : 'Enter in English or Nepali (e.g. Sagarmatha Agriculture Cooperative)'
+              form.cooperativeType === 'home_based_producer'
+                ? lang === 'ne'
+                  ? 'उदा: लक्ष्मी गिरी अचार घर वा Laxmi Homemade Pickles'
+                  : 'e.g. Laxmi Homemade Pickles or Gita Kitchen'
+                : lang === 'ne'
+                ? 'उदा: सगरमाथा कृषि सहकारी वा लक्ष्मी अचार घर'
+                : 'e.g. Sagarmatha Agro Coop or Laxmi Homemade'
             }
           />
 

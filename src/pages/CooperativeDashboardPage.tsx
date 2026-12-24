@@ -3,6 +3,7 @@ import { scoreSmartMatch } from '../../shared/smart-search';
 import {
   ArrowDown,
   ArrowUp,
+  Award,
   Bell,
   Boxes,
   Briefcase,
@@ -16,14 +17,18 @@ import {
   Eye,
   FileText,
   HelpCircle,
+  Home,
   LayoutDashboard,
   Loader2,
   LogOut,
+  MessageCircle,
   Package,
   Paintbrush,
   Pencil,
+  Plus,
   QrCode,
   Share2,
+  ShieldCheck,
   Sparkles,
   ShoppingCart,
   Tag,
@@ -32,6 +37,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
+import { getTrustBadge, isHomeProducerRecord } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatDateBS, formatDateTimeBS, formatNPR, toNepaliDigits } from '../lib/bs-date';
@@ -551,6 +557,24 @@ export function CooperativeDashboardPage() {
   const salesMeta = overview?.salesMeta as
     | { last14DaysRevenue?: number; last14DaysOrders?: number; olderOrdersCount?: number }
     | undefined;
+  const coopOrgForBadge = coop
+    ? {
+        cooperative_type: String(coop.cooperative_type || ''),
+        registration_number: coop.registration_number ? String(coop.registration_number) : null,
+        org_metadata_json:
+          coop.org_metadata_json && typeof coop.org_metadata_json === 'object'
+            ? (coop.org_metadata_json as Record<string, unknown>)
+            : null,
+      }
+    : null;
+  const coopTrustBadge = getTrustBadge(coopOrgForBadge);
+  const isHomeSeller =
+    isHomeProducerRecord(coopOrgForBadge) && !String(coop?.registration_number || '').trim();
+  const hasPublishedStore = Boolean(coopStore?.is_published);
+  const hasFirstProduct = Number(productStats?.total_products || 0) >= 1;
+  const hasFirstOrder =
+    Number(metrics?.total_orders || 0) > 0 || Number(metrics?.total_sales || 0) > 0;
+  const earnedMilestones = [hasFirstProduct, hasPublishedStore, hasFirstOrder].filter(Boolean).length;
 
   const handleChecklistNavigate = (targetTab: 'store_builder' | 'products', focusElementId?: string) => {
     setTab(targetTab);
@@ -1342,17 +1366,37 @@ export function CooperativeDashboardPage() {
 
   const navItems: Array<{ id: CoopTab; ne: string; en: string; icon: React.ReactNode }> = [
     { id: 'overview', ne: 'अवलोकन', en: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'store_builder', ne: 'स्टोर तथा संस्था प्रोफाइल', en: 'Store & Org Profile', icon: <Paintbrush className="w-4 h-4" /> },
-    { id: 'products', ne: 'उत्पादन, सेवा र वर्ग', en: 'Products & Services', icon: <Package className="w-4 h-4" /> },
-    { id: 'members', ne: 'सदस्य / उत्पादक', en: 'Members / Producers', icon: <Users className="w-4 h-4" /> },
+    {
+      id: 'store_builder',
+      ne: isHomeSeller ? 'मेरो पसल र कथा' : 'स्टोर तथा संस्था प्रोफाइल',
+      en: isHomeSeller ? 'My Shop & Story' : 'Store & Org Profile',
+      icon: <Paintbrush className="w-4 h-4" />,
+    },
+    { id: 'products', ne: isHomeSeller ? 'मेरा उत्पादनहरू' : 'उत्पादन, सेवा र वर्ग', en: isHomeSeller ? 'My Products' : 'Products & Services', icon: <Package className="w-4 h-4" /> },
+    {
+      id: 'members',
+      ne: isHomeSeller ? 'सदस्य / उत्पादक (ऐच्छिक)' : 'सदस्य / उत्पादक',
+      en: isHomeSeller ? 'Members (Optional)' : 'Members / Producers',
+      icon: <Users className="w-4 h-4" />,
+    },
     { id: 'inventory', ne: 'मौज्दात (Inventory)', en: 'Inventory', icon: <Boxes className="w-4 h-4" /> },
     { id: 'orders', ne: 'अर्डर व्यवस्थापन', en: 'Orders', icon: <ShoppingCart className="w-4 h-4" /> },
-    { id: 'b2b', ne: 'B2B व्यापार र च्याट', en: 'B2B Trade & Chat', icon: <Briefcase className="w-4 h-4" /> },
+    {
+      id: 'b2b',
+      ne: isHomeSeller ? 'थोक / B2B (ऐच्छिक)' : 'B2B व्यापार र च्याट',
+      en: isHomeSeller ? 'Wholesale / B2B (Optional)' : 'B2B Trade & Chat',
+      icon: <Briefcase className="w-4 h-4" />,
+    },
     { id: 'customers', ne: 'ग्राहकहरू', en: 'Customers', icon: <Users className="w-4 h-4" /> },
     { id: 'reports', ne: 'बिक्री प्रतिवेदन', en: 'Sales Reports', icon: <FileText className="w-4 h-4" /> },
     { id: 'promotions', ne: 'कूपन र छुट', en: 'Promotions', icon: <Tag className="w-4 h-4" /> },
     { id: 'delivery', ne: 'डेलिभरी सेटिङ', en: 'Delivery', icon: <Truck className="w-4 h-4" /> },
-    { id: 'staff', ne: 'कर्मचारी र अनुमति', en: 'Staff & Roles', icon: <Users className="w-4 h-4" /> },
+    {
+      id: 'staff',
+      ne: isHomeSeller ? 'कर्मचारी (ऐच्छिक)' : 'कर्मचारी र अनुमति',
+      en: isHomeSeller ? 'Staff (Optional)' : 'Staff & Roles',
+      icon: <Users className="w-4 h-4" />,
+    },
     { id: 'billing', ne: 'सदस्यता र बिलिङ', en: 'Subscription', icon: <CreditCard className="w-4 h-4" /> },
     { id: 'support', ne: 'सूचना र सहायता', en: 'Support', icon: <HelpCircle className="w-4 h-4" /> },
   ];
@@ -1374,8 +1418,19 @@ export function CooperativeDashboardPage() {
               />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[#496257]">{lang === 'ne' ? 'संस्था / उत्पादक पसल' : 'Organization Storefront'}</p>
-              <p className="font-semibold text-sm text-[#0C2A1E] truncate">
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ${coopTrustBadge.className}`}
+              >
+                {coopTrustBadge.tier === 'home_producer' ? (
+                  <Home className="w-2.5 h-2.5 shrink-0" />
+                ) : coopTrustBadge.tier === 'community_group' ? (
+                  <Users className="w-2.5 h-2.5 shrink-0" />
+                ) : (
+                  <ShieldCheck className="w-2.5 h-2.5 shrink-0" />
+                )}
+                <span className="truncate">{lang === 'ne' ? coopTrustBadge.labelNe : coopTrustBadge.labelEn}</span>
+              </span>
+              <p className="font-semibold text-sm text-[#0C2A1E] truncate mt-0.5">
                 {coop ? (lang === 'ne' ? String(coop.name_ne) : String(coop.name_en)) : '...'}
               </p>
               <p className="text-xs mt-0.5 font-medium text-[#0F6B46]">
@@ -1509,6 +1564,136 @@ export function CooperativeDashboardPage() {
         {/* TAB: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
+            {/* Simplified 3-Button Quick Action Bar for Home-Based Producers */}
+            {coop && isHomeSeller && (
+              <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[#9A3412]">
+                    <Home className="w-4 h-4 shrink-0" />
+                    <p className="text-xs sm:text-sm font-bold">
+                      {lang === 'ne' ? 'घरैको उत्पादक — ३ सजिला काम' : 'Home Producer — 3 Simple Actions'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleChecklistNavigate('store_builder', 'org-verification-docs')}
+                    className="text-[11px] font-medium text-[#9A3412] hover:underline cursor-pointer"
+                  >
+                    {lang === 'ne' ? 'पछि संस्थामा अपग्रेड गर्न मिल्छ →' : 'Upgrade to registered org anytime →'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setTab('products')}
+                    className="flex items-center justify-center gap-2 h-11 rounded-lg bg-[#0C2E22] text-white hover:bg-[#0F6B46] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 shrink-0" />
+                    <span>{lang === 'ne' ? '१. उत्पादन थप्नुहोस्' : '1. Add Product'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('orders')}
+                    className="flex items-center justify-center gap-2 h-11 rounded-lg bg-white border border-[#FED7AA] text-[#0C2A1E] hover:border-[#9A3412] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <ShoppingCart className="w-4 h-4 text-[#9A3412] shrink-0" />
+                    <span>{lang === 'ne' ? '२. अर्डर हेर्नुहोस्' : '2. View Orders'}</span>
+                  </button>
+                  {String(coop.slug || '') ? (
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        lang === 'ne'
+                          ? `${String(coopStore?.store_name_ne || coop.name_ne)} — मेरो पसल सहकारी बजारमा हेर्नुहोस्: ${window.location.origin}/store/${String(coop.slug)}`
+                          : `Check out ${String(coopStore?.store_name_en || coop.name_en)} on Sahakari Bazar Nepal: ${window.location.origin}/store/${String(coop.slug)}`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 h-11 rounded-lg bg-[#0F6B46] text-white hover:bg-[#0C5A3B] text-xs font-semibold transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4 shrink-0" />
+                      <span>{lang === 'ne' ? '३. WhatsApp मा सेयर' : '3. Share on WhatsApp'}</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShareQrOpen(true)}
+                      className="flex items-center justify-center gap-2 h-11 rounded-lg bg-[#0F6B46] text-white hover:bg-[#0C5A3B] text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4 shrink-0" />
+                      <span>{lang === 'ne' ? '३. पसल सेयर गर्नुहोस्' : '3. Share Shop'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Subtle Real-Data Playful Milestone Strip */}
+            {coop && (
+              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0C2A1E]">
+                      {earnedMilestones === 3
+                        ? lang === 'ne'
+                          ? 'बधाई छ! तपाईंले ३ वटै मुख्य कोसेढुङ्गा पार गर्नुभयो'
+                          : 'Congratulations! All 3 Seller Milestones Reached'
+                        : earnedMilestones === 2
+                        ? lang === 'ne'
+                          ? 'राम्रो प्रगति! अब पहिलो अर्डरको प्रतीक्षा छ'
+                          : 'Great progress! Just your first order away'
+                        : earnedMilestones === 1
+                        ? lang === 'ne'
+                          ? 'सुरुवात सफल भयो! अर्को चरण पूरा गर्दै जानुहोस्'
+                          : 'Great start! Keep going to unlock your next milestone'
+                        : lang === 'ne'
+                        ? 'तपाईंको अनलाइन यात्रा सुरु गरौँ'
+                        : 'Let us unlock your first seller milestone'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px]">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+                          hasFirstProduct
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] font-semibold'
+                            : 'bg-[#F8FAF8] text-[#496257] border-[#D2DFD7]'
+                        }`}
+                      >
+                        <Check className={`w-3 h-3 ${hasFirstProduct ? 'opacity-100' : 'opacity-30'}`} />
+                        {lang === 'ne' ? 'पहिलो उत्पादन' : 'First Product'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+                          hasPublishedStore
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] font-semibold'
+                            : 'bg-[#F8FAF8] text-[#496257] border-[#D2DFD7]'
+                        }`}
+                      >
+                        <Check className={`w-3 h-3 ${hasPublishedStore ? 'opacity-100' : 'opacity-30'}`} />
+                        {lang === 'ne' ? 'पसल प्रकाशित' : 'Store Live'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+                          hasFirstOrder
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] font-semibold'
+                            : 'bg-[#F8FAF8] text-[#496257] border-[#D2DFD7]'
+                        }`}
+                      >
+                        <Check className={`w-3 h-3 ${hasFirstOrder ? 'opacity-100' : 'opacity-30'}`} />
+                        {lang === 'ne' ? 'पहिलो अर्डर' : 'First Order'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs font-bold text-[#0F6B46] tabular-nums shrink-0">
+                  {lang === 'ne'
+                    ? `${toNepaliDigits(earnedMilestones)} / ३ पूरा`
+                    : `${earnedMilestones} / 3 Earned`}
+                </div>
+              </div>
+            )}
+
             {coop && (
               <DashboardLaunchChecklist
                 lang={lang}
@@ -1839,17 +2024,35 @@ export function CooperativeDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'नारा (नेपाली)' : 'Tagline (Nepali)'}</label>
+                <label className="block text-xs font-medium mb-1">
+                  {isHomeSeller
+                    ? lang === 'ne'
+                      ? 'छोटो परिचय / ट्यागलाइन (नेपाली)'
+                      : 'Short Catchphrase (Nepali)'
+                    : lang === 'ne'
+                    ? 'नारा (नेपाली)'
+                    : 'Tagline (Nepali)'}
+                </label>
                 <Input
                   value={String(storeForm.tagline_ne || '')}
                   onChange={(e) => setStoreForm({ ...storeForm, tagline_ne: e.target.value })}
+                  placeholder={isHomeSeller ? 'उदा: घरमै बनेको शुद्ध टिम्बुर अचार' : undefined}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'नारा (English)' : 'Tagline (English)'}</label>
+                <label className="block text-xs font-medium mb-1">
+                  {isHomeSeller
+                    ? lang === 'ne'
+                      ? 'छोटो परिचय / ट्यागलाइन (English)'
+                      : 'Short Catchphrase (English)'
+                    : lang === 'ne'
+                    ? 'नारा (English)'
+                    : 'Tagline (English)'}
+                </label>
                 <Input
                   value={String(storeForm.tagline_en || '')}
                   onChange={(e) => setStoreForm({ ...storeForm, tagline_en: e.target.value })}
+                  placeholder={isHomeSeller ? 'e.g. Fresh homemade Timur pickles' : undefined}
                 />
               </div>
             </div>
@@ -2054,10 +2257,23 @@ export function CooperativeDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'सहकारी परिचय' : 'Introduction'}</label>
+                <label className="block text-xs font-medium mb-1">
+                  {isHomeSeller
+                    ? lang === 'ne'
+                      ? 'मेरो घरको कथा (१–२ वाक्य)'
+                      : 'My Home Story (1–2 sentences)'
+                    : lang === 'ne'
+                    ? 'सहकारी परिचय'
+                    : 'Introduction'}
+                </label>
                 <Textarea
                   value={String(storeForm.intro_ne || '')}
                   onChange={(e) => setStoreForm({ ...storeForm, intro_ne: e.target.value })}
+                  placeholder={
+                    isHomeSeller
+                      ? 'उदा: म घरमै शुद्ध र ताजा अचार बनाउँछु — बिना रसायन, आमाको रेसिपीमा।'
+                      : undefined
+                  }
                 />
               </div>
               <div>
@@ -2303,6 +2519,9 @@ export function CooperativeDashboardPage() {
                   </label>
                 </div>
               </div>
+
+
+
 
               {/* Quick Add Essential Row: Name + Price + Stock + Category */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

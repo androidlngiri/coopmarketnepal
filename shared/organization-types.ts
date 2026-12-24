@@ -258,6 +258,24 @@ export const PRIMARY_ORG_TYPES: OrganizationTypeDef[] = [
     repTitleEn: 'Farm Owner / Individual Producer',
   },
   {
+    value: 'home_based_producer',
+    ne: 'घरेलु तथा व्यक्तिगत उत्पादक (घरैबाट)',
+    en: 'Home-Based & Individual Producer',
+    group: 'enterprise_farm',
+    requiresFormalReg: false,
+    regNoLabelNe: 'दर्ता / किसान कार्ड नं. (ऐच्छिक)',
+    regNoLabelEn: 'Registration / Farmer ID (Optional)',
+    regNoPlaceholder: 'उदा: घरैबाट उत्पादन हुँदै (ऐच्छिक)',
+    regAuthorityLabelNe: 'सम्बद्ध निकाय (ऐच्छिक)',
+    regAuthorityLabelEn: 'Affiliated Office (Optional)',
+    regAuthorityPlaceholderNe: 'स्थानीय तह / वडा कार्यालय (भएमा मात्र)',
+    regAuthorityPlaceholderEn: 'Local Ward / Municipality (if any)',
+    regDateLabelNe: 'सुरुवात मिति (ऐच्छिक)',
+    regDateLabelEn: 'Started Date (Optional)',
+    repTitleNe: 'व्यक्तिगत उत्पादक / आफ्नै नाम',
+    repTitleEn: 'Home Producer / Owner',
+  },
+  {
     value: 'product_collector_marketing_group',
     ne: 'वस्तु संकलक तथा बजारीकरण समूह',
     en: 'Product Collectors and Marketing Groups',
@@ -390,3 +408,85 @@ export function getOrgTypeDef(value?: string | null): OrganizationTypeDef {
 export function isValidOrgType(value?: string | null): boolean {
   return Boolean(value && ORG_TYPE_MAP[value]);
 }
+
+export type TrustBadgeTier = 'verified_org' | 'community_group' | 'home_producer';
+
+export interface TrustBadgeInfo {
+  tier: TrustBadgeTier;
+  labelNe: string;
+  labelEn: string;
+  shortNe: string;
+  shortEn: string;
+  className: string;
+}
+
+export function isHomeProducerType(value?: string | null): boolean {
+  return value === 'home_based_producer' || value === 'agro_farm_individual';
+}
+
+export function isHomeProducerRecord(org?: {
+  cooperative_type?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
+} | null): boolean {
+  if (!org) return false;
+  if (org.cooperative_type === 'home_based_producer') return true;
+  const subType = org.org_metadata_json && typeof org.org_metadata_json === 'object'
+    ? String(org.org_metadata_json.sellerSubType || '')
+    : '';
+  if (subType === 'home_based_producer') return true;
+  return org.cooperative_type === 'agro_farm_individual';
+}
+
+export function isStrictlyHomeBased(org?: {
+  cooperative_type?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
+} | null): boolean {
+  if (!org) return false;
+  if (org.cooperative_type === 'home_based_producer') return true;
+  const subType = org.org_metadata_json && typeof org.org_metadata_json === 'object'
+    ? String(org.org_metadata_json.sellerSubType || '')
+    : '';
+  return subType === 'home_based_producer';
+}
+
+export function getTrustBadge(org?: {
+  cooperative_type?: string | null;
+  registration_number?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
+} | null): TrustBadgeInfo {
+  const type = org?.cooperative_type || 'other';
+  const def = getOrgTypeDef(type);
+  const hasFormalReg = Boolean(String(org?.registration_number || '').trim());
+
+  if (isStrictlyHomeBased(org) || (type === 'agro_farm_individual' && !hasFormalReg)) {
+    return {
+      tier: 'home_producer',
+      labelNe: 'घरैको उत्पादक · फोन प्रमाणित',
+      labelEn: 'Home Producer · Phone Verified',
+      shortNe: 'घरमै बनाइएको',
+      shortEn: 'Homemade',
+      className: 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]',
+    };
+  }
+
+  if (def.group === 'producer_group' && !hasFormalReg) {
+    return {
+      tier: 'community_group',
+      labelNe: 'सक्रिय समूह',
+      labelEn: 'Community Group',
+      shortNe: 'सक्रिय समूह',
+      shortEn: 'Active Group',
+      className: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
+    };
+  }
+
+  return {
+    tier: 'verified_org',
+    labelNe: 'प्रमाणित संस्था',
+    labelEn: 'Verified Organization',
+    shortNe: 'प्रमाणित संस्था',
+    shortEn: 'Verified Org',
+    className: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+  };
+}
+

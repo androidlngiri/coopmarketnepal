@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Rocket } from 'lucide-react';
-import { getOrgTypeDef } from '../../../shared/organization-types';
+import { getOrgTypeDef, isHomeProducerRecord } from '../../../shared/organization-types';
 import { toNepaliDigits } from '../../lib/bs-date';
 import { Button } from '../ui/button';
 
@@ -27,6 +27,10 @@ export function DashboardLaunchChecklist({
     coop.org_metadata_json && typeof coop.org_metadata_json === 'object'
       ? (coop.org_metadata_json as Record<string, unknown>)
       : {};
+  const isHomeSeller = isHomeProducerRecord({
+    cooperative_type: String(coop.cooperative_type || ''),
+    org_metadata_json: orgMeta,
+  }) && !String(coop.registration_number || '').trim();
 
   const storeLogo = String(store?.logo_url || coop.logo_url || '');
   const hasCustomLogo = Boolean(storeLogo && storeLogo !== '/images/hero-nepal-cooperative.jpg');
@@ -72,13 +76,19 @@ export function DashboardLaunchChecklist({
     {
       id: 'core_identity',
       done: hasCoreIdentity,
-      titleNe: 'संस्थाको वर्ग र ठेगाना (आवश्यक)',
-      titleEn: 'Category & Address (Required)',
+      titleNe: isHomeSeller ? 'मेरो ठेगाना र नाम (आवश्यक)' : 'संस्थाको वर्ग र ठेगाना (आवश्यक)',
+      titleEn: isHomeSeller ? 'Your Location & Name (Required)' : 'Category & Address (Required)',
       descNe: hasCoreIdentity
-        ? 'संस्थाको प्रकार, ठेगाना र सम्पर्क व्यक्ति पूरा भइसकेको छ।'
+        ? isHomeSeller
+          ? 'तपाईंको ठेगाना र सम्पर्क विवरण पूरा भइसकेको छ।'
+          : 'संस्थाको प्रकार, ठेगाना र सम्पर्क व्यक्ति पूरा भइसकेको छ।'
+        : isHomeSeller
+        ? 'ग्राहकले नजिकबाट चिन्न जिल्ला, पालिका र आफ्नो नाम छान्नुहोस् — दर्ता नं. अनिवार्य छैन।'
         : 'पसल स्वीकृतिको लागि प्रकार, जिल्ला/पालिका र सम्पर्क व्यक्ति छान्नुहोस्।',
       descEn: hasCoreIdentity
         ? 'Category, address, and contact person details are saved.'
+        : isHomeSeller
+        ? 'Pick your district, municipality, and name — no registration number required.'
         : 'Pick your organization type, address, and contact person.',
       actionLabelNe: hasCoreIdentity ? 'सम्पादन' : 'पूरा गर्नुहोस्',
       actionLabelEn: hasCoreIdentity ? 'Edit' : 'Complete',

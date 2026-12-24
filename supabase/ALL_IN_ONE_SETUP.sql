@@ -2643,6 +2643,7 @@ ALTER TABLE public.cooperatives
       'local_manufacturer',
       'cottage_small_industry',
       'agro_farm_individual',
+      'home_based_producer',
       'product_collector_marketing_group',
       'handicraft',
       'consumer',

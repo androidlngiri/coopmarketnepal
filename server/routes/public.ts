@@ -94,6 +94,7 @@ function flattenProductRow(p: Record<string, unknown>): Record<string, unknown> 
     cooperative_capacity: coop?.production_capacity ?? null,
     registration_number: coop?.registration_number ?? null,
     cooperative_status: coop?.status ?? null,
+    org_metadata_json: parseJsonField(coop?.org_metadata_json, {}),
     store_name_ne: store?.store_name_ne ?? null,
     store_name_en: store?.store_name_en ?? null,
     store_logo_url: resolveStoreLogo(store?.logo_url, coop?.logo_url),
@@ -164,7 +165,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
       sb
         .from('cooperatives')
         .select(
-          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, logo_url, is_featured, created_at,
+          `id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, province, district, municipality, logo_url, is_featured, created_at,
            stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, banner_url, primary_color, is_published),
            products (id, status, is_prohibited)`
         )
@@ -181,7 +182,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
           `*,
            product_images (image_url, is_primary, sort_order),
            global_categories (name_ne, name_en, slug),
-           cooperatives!inner (id, slug, name_ne, name_en, district, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
+           cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, district, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
         )
         .in('cooperative_id', activeCoopIds)
         .eq('status', 'published')
@@ -220,6 +221,8 @@ publicRouter.get('/marketplace', async (_req, res) => {
         name_ne: c.name_ne,
         name_en: c.name_en,
         cooperative_type: c.cooperative_type,
+        registration_number: c.registration_number,
+        org_metadata_json: parseJsonField(c.org_metadata_json, {}),
         province: c.province,
         district: c.district,
         municipality: c.municipality,
@@ -471,6 +474,9 @@ publicRouter.get('/stores/:slug', async (req, res) => {
       cooperative_slug: coop.slug,
       cooperative_name_ne: coop.name_ne,
       cooperative_name_en: coop.name_en,
+      cooperative_type: coop.cooperative_type,
+      registration_number: coop.registration_number,
+      org_metadata_json: parseJsonField(coop.org_metadata_json, {}),
       store_name_ne: activeStore.store_name_ne,
       store_name_en: activeStore.store_name_en,
     }));
@@ -563,7 +569,7 @@ publicRouter.get('/products', async (req, res) => {
         `*,
          product_images (image_url, is_primary, sort_order),
          global_categories (name_ne, name_en, slug),
-         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, province, district, municipality, contact_phone, whatsapp_number, facebook_url, website_url, production_capacity, logo_url, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, province, district, municipality, contact_phone, whatsapp_number, facebook_url, website_url, production_capacity, logo_url, status, deleted_at, stores!inner (store_name_ne, store_name_en, logo_url, is_published))`
       )
       .in('cooperative_id', activeCoopIds)
       .eq('status', 'published')
@@ -715,7 +721,7 @@ publicRouter.get('/products/compare', async (req, res) => {
         `*,
          product_images (image_url, is_primary, sort_order),
          global_categories (name_ne, name_en, slug),
-         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, province, district, municipality, contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, status, deleted_at,
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, province, district, municipality, contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, status, deleted_at,
            stores!inner (store_name_ne, store_name_en, logo_url, primary_color, is_published))`
       )
       .in('id', rawIds)
@@ -764,7 +770,7 @@ publicRouter.get('/products/:slug', async (req, res) => {
         `*,
          product_images (*),
          global_categories (name_ne, name_en, slug),
-         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, district, province, municipality, contact_phone, contact_email, whatsapp_number, facebook_url, website_url, production_capacity, registration_number, status, deleted_at,
+         cooperatives!inner (id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, district, province, municipality, contact_phone, contact_email, whatsapp_number, facebook_url, website_url, production_capacity, status, deleted_at,
            stores!inner (store_name_ne, store_name_en, logo_url, primary_color, is_published))`
       )
       .eq('slug', req.params.slug)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Building2, ExternalLink, FileCheck2, KeyRound, Loader2, ScanLine, Trash2, Upload } from 'lucide-react';
-import { getOrgTypeDef, PRIMARY_ORG_TYPES } from '../../../shared/organization-types';
+import { getOrgTypeDef, isHomeProducerType, PRIMARY_ORG_TYPES } from '../../../shared/organization-types';
 import { adStringToBsString, bsStringToAdString, formatDateBS, getMunicipalitiesForDistrict, NEPAL_PROVINCES, parseBsDateInput } from '../../lib/bs-date';
 import { COOP_TYPES } from '../../lib/i18n';
 import { apiFetch } from '../../lib/utils';
@@ -379,6 +379,7 @@ export function OrgVerificationAndDocsPanel({
             </Select>
           </div>
 
+
           <div>
             <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'प्रदेश *' : 'Province *'}</label>
             <Select
@@ -437,11 +438,21 @@ export function OrgVerificationAndDocsPanel({
               onChange={(e) => setCoreForm((prev) => ({ ...prev, municipality: e.target.value }))}
               className="bg-white"
             >
-              {getMunicipalitiesForDistrict(coreForm.district).map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
+              {(() => {
+                const munList = getMunicipalitiesForDistrict(coreForm.district);
+                const hasSaved = coreForm.municipality && !munList.includes(coreForm.municipality);
+                return (
+                  <>
+                    {!coreForm.municipality && <option value="">{lang === 'ne' ? 'पालिका छान्नुहोस्' : 'Select Municipality'}</option>}
+                    {hasSaved && <option value={coreForm.municipality}>{coreForm.municipality}</option>}
+                    {munList.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </>
+                );
+              })()}
             </Select>
           </div>
 
@@ -530,6 +541,10 @@ export function OrgVerificationAndDocsPanel({
                 ? lang === 'ne'
                   ? 'सुपर एडमिन स्वीकृतिको लागि आधिकारिक दर्ता नम्बर, मिति र प्रमाणपत्र अपलोड गर्नुहोस्।'
                   : 'Complete your formal registration number, date, and certificate upload for Super Admin review.'
+                : isHomeProducerType(coreForm.cooperativeType)
+                ? lang === 'ne'
+                  ? 'घरैबाट सुरु गर्दा दर्ता र PAN ऐच्छिक हुन्। पछि घरेलु उद्योग वा फर्म दर्ता भएपछि यही खातामा कागजात थपेर "प्रमाणित संस्था" मा स्तरोन्नति गर्न सक्नुहुन्छ।'
+                  : 'Registration and PAN are optional when selling from home. Later, upload your cottage industry or farm certificate on this same account to upgrade to Verified Organization.'
                 : lang === 'ne'
                 ? 'ऐच्छिक: PAN, वडा वा समूह प्रमाणपत्र थप्दा क्रेताको विश्वास र B2B प्राथमिकता बढ्छ।'
                 : 'Optional: Add PAN or group proof to increase marketplace credibility.'}

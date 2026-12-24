@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Factory,
   Globe,
+  Home,
   Mail,
   MapPin,
   MessageCircle,
@@ -10,9 +11,11 @@ import {
   Phone,
   Search,
   Share2,
+  ShieldCheck,
   User,
+  Users,
 } from 'lucide-react';
-import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
+import { getTrustBadge, PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
@@ -41,6 +44,7 @@ interface DirectoryCoop {
   products_summary?: string | null;
   authorized_rep_name?: string | null;
   authorized_rep_designation?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
   store_name_ne: string;
   store_name_en: string;
   tagline_ne: string;
@@ -121,13 +125,13 @@ export function CooperativesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
             {lang === 'ne'
-              ? 'राष्ट्रिय संस्था, उत्पादक तथा समूह निर्देशिका'
-              : 'National Directory of Cooperatives, Producers, Farmers & Groups'}
+              ? 'संस्था, समूह तथा घरैका उत्पादक निर्देशिका'
+              : 'Directory of Cooperatives, Groups & Home-Based Producers'}
           </h1>
           <p className="text-sm text-[#284035] mt-1">
             {lang === 'ne'
-              ? 'नेपालभरका सहकारी संस्था, कृषक समूह, महिला उत्पादक समूह, कृषि फर्म र घरेलु उद्योगहरूको विस्तृत प्रोफाइल तथा सम्पर्क विवरण।'
-              : 'Browse verified cooperatives, producer groups, women entrepreneurs, agro farms, and cottage industries across Nepal with direct contact and B2B capacity details.'}
+              ? 'नेपालभरका सहकारी संस्था, कृषक/महिला समूह, साना उद्योग र घरैबाट उत्पादन गर्ने व्यक्तिगत उद्यमीहरूको विश्वासिलो प्रोफाइल तथा सिधा सम्पर्क विवरण।'
+              : 'Browse cooperatives, farmer and women groups, cottage industries, and home-based producers across Nepal with transparent trust badges and direct contact details.'}
           </p>
         </div>
         <Button
@@ -172,7 +176,11 @@ export function CooperativesPage() {
           ))}
         </Select>
         <Select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">{lang === 'ne' ? 'सबै संस्था / समूह प्रकार (१५ वर्ग)' : 'All Organization Types (15 Categories)'}</option>
+          <option value="">
+            {lang === 'ne'
+              ? `सबै प्रकार (${toNepaliDigits(PRIMARY_ORG_TYPES.length)} वर्ग)`
+              : `All Seller Types (${PRIMARY_ORG_TYPES.length} Categories)`}
+          </option>
           {PRIMARY_ORG_TYPES.map((org) => (
             <option key={org.value} value={org.value}>
               {lang === 'ne' ? org.ne : org.en}
@@ -227,6 +235,8 @@ export function CooperativesPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {coops.map((c) => {
             const waUrl = toWhatsAppLink(c.whatsapp_number || c.contact_phone);
+            const trust = getTrustBadge(c);
+            const storyLine = lang === 'ne' ? c.tagline_ne || c.tagline_en : c.tagline_en || c.tagline_ne;
             return (
               <div
                 key={c.id}
@@ -242,6 +252,18 @@ export function CooperativesPage() {
                       alt={lang === 'ne' ? c.store_name_ne : c.store_name_en}
                       className="w-full h-full object-cover"
                     />
+                    <span
+                      className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${trust.className}`}
+                    >
+                      {trust.tier === 'home_producer' ? (
+                        <Home className="w-3 h-3 shrink-0" />
+                      ) : trust.tier === 'community_group' ? (
+                        <Users className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <ShieldCheck className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{lang === 'ne' ? trust.labelNe : trust.labelEn}</span>
+                    </span>
                     <div className="absolute -bottom-6 left-5 w-14 h-14 rounded-xl border-2 border-white bg-white shadow-sm overflow-hidden">
                       <SafeImage
                         src={c.logo_url}
@@ -274,6 +296,11 @@ export function CooperativesPage() {
                     >
                       {lang === 'ne' ? c.name_ne : c.name_en}
                     </button>
+                    {trust.tier === 'home_producer' && storyLine && (
+                      <p className="text-xs italic text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-2.5 py-1.5 line-clamp-2">
+                        &ldquo;{storyLine}&rdquo;
+                      </p>
+                    )}
                     {(c.municipality || c.district || c.province) && (
                       <div className="flex items-start gap-1.5 text-xs text-[#284035]">
                         <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />

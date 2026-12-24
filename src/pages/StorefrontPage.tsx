@@ -3,6 +3,7 @@ import {
   Bell,
   Facebook,
   Globe,
+  Home,
   Mail,
   MapPin,
   MessageCircle,
@@ -14,7 +15,9 @@ import {
   Scale,
   Share2,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
+import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatNPR } from '../lib/bs-date';
@@ -61,6 +64,7 @@ interface StorePayload {
     products_summary?: string | null;
     authorized_rep_name?: string | null;
     authorized_rep_designation?: string | null;
+    org_metadata_json?: Record<string, unknown> | null;
     logo_url?: string | null;
   };
   store: {
@@ -257,6 +261,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
   const cleanWaDigits = cooperative.whatsapp_number ? cooperative.whatsapp_number.replace(/[^\d]/g, '') : '';
   const regParts = [cooperative.registration_number, cooperative.registration_authority].filter(Boolean);
   const footerText = lang === 'ne' ? store.footer_text_ne || store.footer_text_en : store.footer_text_en || store.footer_text_ne;
+  const trustBadge = getTrustBadge(cooperative);
+  const isHomeSeller = trustBadge.tier === 'home_producer';
+  const homeStory = lang === 'ne' ? store.intro_ne || store.tagline_ne : store.intro_en || store.tagline_en;
 
   return (
     <div
@@ -326,10 +333,18 @@ export function StorefrontPage({ slug }: { slug: string }) {
                   />
                   <div>
                     <p className="text-xs text-[#284035]">{lang === 'ne' ? cooperative.name_ne : cooperative.name_en}</p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                      <span className="inline-flex items-center gap-1 font-medium" style={{ color: accentColor }}>
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        {lang === 'ne' ? 'प्रमाणित संस्था / उत्पादक पसल' : 'Verified Producer Storefront'}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs mt-0.5">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold ${trustBadge.className}`}
+                      >
+                        {trustBadge.tier === 'home_producer' ? (
+                          <Home className="w-3 h-3 shrink-0" />
+                        ) : trustBadge.tier === 'community_group' ? (
+                          <Users className="w-3 h-3 shrink-0" />
+                        ) : (
+                          <ShieldCheck className="w-3 h-3 shrink-0" />
+                        )}
+                        <span>{lang === 'ne' ? trustBadge.labelNe : trustBadge.labelEn}</span>
                       </span>
                       {cooperative.cooperative_type && (
                         <>
@@ -516,6 +531,27 @@ export function StorefrontPage({ slug }: { slug: string }) {
                 )}
               </div>
 
+              {isHomeSeller && (
+                <div className="rounded-xl border border-[#FED7AA] bg-[#FFF7ED] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-white border border-[#FED7AA] text-[#9A3412] flex items-center justify-center shrink-0">
+                    <Home className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-xs font-bold text-[#9A3412]">
+                      {lang === 'ne' ? 'मेरो घरको कथा · घरमै बनाइएको' : 'Our Home Story · Made With Care'}
+                    </p>
+                    {homeStory ? (
+                      <p className="text-sm text-[#431407] leading-relaxed">{homeStory}</p>
+                    ) : null}
+                    <p className="text-[11px] text-[#7C2D12]">
+                      {lang === 'ne'
+                        ? 'घरमै तयार पारिएका ताजा खाद्य वस्तुमा उत्पादन मिति, सामग्री र भण्डारण विधिबारे विक्रेतासँग सिधै सोध्न सक्नुहुन्छ।'
+                        : 'For fresh homemade food items, feel free to ask the producer directly about batch date, ingredients, and storage.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {filteredProducts.length === 0 ? (
                 <div className={`p-12 text-center bg-white border ${activeTheme.cardBorder} rounded-xl text-sm text-[#284035]`}>
                   {lang === 'ne' ? 'यस पसलमा हाल प्रकाशित वस्तु वा सेवा छैनन्।' : 'No published listings yet.'}
@@ -528,6 +564,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       product={{
                         ...p,
                         cooperative_slug: cooperative.slug,
+                        cooperative_type: cooperative.cooperative_type,
+                        registration_number: cooperative.registration_number,
+                        org_metadata_json: cooperative.org_metadata_json,
                         store_name_ne: store.store_name_ne,
                         store_name_en: store.store_name_en,
                         cooperative_district: cooperative.district,
