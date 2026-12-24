@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Bell, CheckCheck, ChevronRight, Info, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
@@ -44,6 +45,31 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
     unreadNotificationsCount: 0,
   });
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [panelPos, setPanelPos] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+
+  const updatePanelPosition = useCallback(() => {
+    const btn = buttonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.max(240, Math.min(384, vw - margin * 2));
+    // Prefer right-aligning to the bell if it stays inside viewport; otherwise left-align and clamp.
+    const rightAlignedLeft = rect.right - width;
+    const idealLeft = rightAlignedLeft >= margin ? rightAlignedLeft : rect.left;
+    const left = Math.max(margin, Math.min(idealLeft, vw - width - margin));
+    const top = Math.max(margin, Math.min(rect.bottom + 8, vh - 180));
+    const maxHeight = Math.max(180, Math.min(Math.round(vh * 0.75), vh - top - margin));
+    setPanelPos({ top, left, width, maxHeight });
+  }, []);
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
@@ -74,23 +100,41 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
     };
   }, [user, loadNotifications]);
 
+  useLayoutEffect(() => {
+    if (!open) {
+      setPanelPos(null);
+      return;
+    }
+    updatePanelPosition();
+  }, [open, updatePanelPosition]);
+
   useEffect(() => {
     if (!open) return;
     const onMouseDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!panelRef.current || !panelRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const onReposition = () => updatePanelPosition();
     document.addEventListener('mousedown', onMouseDown);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
     return () => {
       document.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
     };
-  }, [open]);
+  }, [open, updatePanelPosition]);
 
   if (!user) return null;
 
@@ -145,6 +189,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
+        ref={buttonRef}
         type="button"
         onClick={handleToggle}
         aria-label={lang === 'ne' ? 'सूचना तथा स्मार्ट अलर्ट' : 'Notifications & Early Alerts'}
@@ -175,9 +220,21 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
         )}
       </button>
 
-      {open && (
-        <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-11 z-50 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] flex flex-col bg-white border border-[#D2DFD7] rounded-xl shadow-lg overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between gap-2">
+      {open &&
+        panelPos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{
+              top: panelPos.top,
+              left: panelPos.left,
+              width: panelPos.width,
+              maxHeight: panelPos.maxHeight,
+            }}
+            className="fixed z-[100] flex flex-col bg-white border border-[#D2DFD7] rounded-xl shadow-lg overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-4 h-4 text-[#0F6B46] shrink-0" />
               <span className="text-xs font-bold text-[#0C2A1E] truncate">
@@ -290,7 +347,8 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
               ))
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
