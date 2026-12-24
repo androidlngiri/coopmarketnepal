@@ -240,14 +240,20 @@ publicRouter.get('/marketplace', async (_req, res) => {
 
     const featuredProducts = (prodsRes.data || []).map((p) => flattenProductRow(p as Record<string, unknown>));
     const allApprovedDistricts = approvedCoopsRes.data || [];
-    const coveredDistricts = new Set(
-      allApprovedDistricts.map((d: { district: string }) => String(d.district || '').trim()).filter(Boolean)
-    ).size;
+    const activeDistricts = Array.from(
+      new Set(
+        allApprovedDistricts
+          .map((d: { district: string }) => String(d.district || '').trim())
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b, 'ne'));
+    const coveredDistricts = activeDistricts.length;
 
     res.json({
       categories: catsRes.data || [],
       featuredCooperatives,
       featuredProducts,
+      activeDistricts,
       plans,
       branding,
       stats: {

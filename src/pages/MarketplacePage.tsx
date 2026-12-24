@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
+import { ExternalLink, Home, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
 import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { AMPIS_SOURCE_URL } from '../../shared/ampis-commodities';
 import { useApp } from '../context/AppContext';
@@ -188,18 +188,119 @@ export function MarketplacePage() {
   const hasActiveFilter = Boolean(
     q.trim() || category || district.trim() || listingType || orgType || maxMoq.trim() || b2bOnly || discounted || sort !== 'featured'
   );
+  const selectedCategoryObj = categories.find((c) => c.slug === category);
+  const isHomemadeView = orgType === 'home_based_producer';
+  const activeOrgLabel = orgType ? labelFor(COOP_TYPES, orgType, lang) : '';
+
+  const dynamicHeading = (() => {
+    const parts: string[] = [];
+    if (district.trim()) parts.push(lang === 'ne' ? `${district.trim()}का` : `${district.trim()}`);
+    if (isHomemadeView) {
+      parts.push(lang === 'ne' ? 'घरमै बनाइएका शुद्ध उत्पादनहरू' : 'Homemade Local Products');
+    } else if (selectedCategoryObj) {
+      parts.push(
+        lang === 'ne'
+          ? `${selectedCategoryObj.name_ne} उत्पादनहरू`
+          : `${selectedCategoryObj.name_en} Products`
+      );
+    } else if (orgType) {
+      parts.push(lang === 'ne' ? `${activeOrgLabel}का उत्पादनहरू` : `${activeOrgLabel} Products`);
+    } else {
+      parts.push(
+        lang === 'ne'
+          ? district.trim()
+            ? 'स्थानीय तथा सहकारी उत्पादनहरू'
+            : 'राष्ट्रिय साझा वस्तु तथा सेवा बजार'
+          : district.trim()
+          ? 'Local & Cooperative Products'
+          : 'National Products & Services Marketplace'
+      );
+    }
+    return parts.join(' ');
+  })();
+
+  const dynamicSubtitle = (() => {
+    if (isHomemadeView) {
+      return lang === 'ne'
+        ? 'नेपालभरका घरैबाट ताजा र शुद्ध सामग्री उत्पादन गर्ने उद्यमीहरूका वस्तुहरू सिधै खरिद गर्नुहोस्।'
+        : 'Buy authentic, small-batch homemade goods directly from individual home-based producers across Nepal.';
+    }
+    if (district.trim()) {
+      return lang === 'ne'
+        ? `${district.trim()} जिल्लाका सहकारी, समूह र घरैका उत्पादकहरूबाट सिधै अर्डर गर्नुहोस्।`
+        : `Order directly from cooperatives, groups, and home producers in ${district.trim()}, Nepal.`;
+    }
+    if (selectedCategoryObj) {
+      return lang === 'ne'
+        ? `नेपालभरका प्रमाणित संस्था, समूह र उत्पादकहरूका ${selectedCategoryObj.name_ne} सामग्री तुलना गरी सिधै खरिद गर्नुहोस्।`
+        : `Browse and compare ${selectedCategoryObj.name_en} from cooperatives, groups, and local producers across Nepal.`;
+    }
+    return lang === 'ne'
+      ? 'सहकारी, समूह तथा घरैका उत्पादकहरूद्वारा उत्पादित वस्तु र सेवा खोज्नुहोस्, तुलना गर्नुहोस् र सिधै व्यापार गर्नुहोस्।'
+      : 'Search and compare products, services, and supply capacities from cooperatives, groups, and home-based producers across Nepal.';
+  })();
+
+  useEffect(() => {
+    const suffix = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
+    const pageTitle =
+      district.trim() || category || orgType
+        ? `${dynamicHeading} — ${suffix}`
+        : `बजार — ${suffix}`;
+    document.title = pageTitle;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    const desc = dynamicSubtitle.slice(0, 160);
+    setMeta('name', 'description', desc);
+    setMeta('property', 'og:title', pageTitle);
+    setMeta('property', 'og:description', desc);
+    setMeta('name', 'twitter:title', pageTitle);
+    setMeta('name', 'twitter:description', desc);
+
+    const seoParams = new URLSearchParams();
+    if (district.trim()) seoParams.set('district', district.trim());
+    if (category) seoParams.set('category', category);
+    if (orgType) seoParams.set('orgType', orgType);
+    const canonicalUrl = `${window.location.origin}/marketplace${seoParams.toString() ? `?${seoParams.toString()}` : ''}`;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute('href', canonicalUrl);
+
+    const scriptId = 'ld-json-marketplace';
+    document.getElementById(scriptId)?.remove();
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: dynamicHeading,
+      description: desc,
+      url: canonicalUrl,
+      numberOfItems: products.length,
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById(scriptId)?.remove();
+    };
+  }, [dynamicHeading, dynamicSubtitle, district, category, orgType, products.length]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-5">
         <div className="space-y-2 max-w-3xl">
           <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
-            {lang === 'ne' ? 'राष्ट्रिय साझा वस्तु तथा सेवा बजार' : 'National Products & Services Marketplace'}
+            {dynamicHeading}
           </h1>
           <p className="text-sm text-[#284035]">
-            {lang === 'ne'
-              ? 'सहकारी, उत्पादक, किसान, महिला समूह तथा घरेलु उद्योगहरूद्वारा उत्पादित वस्तु र सेवा खोज्नुहोस्, तुलना गर्नुहोस् र सिधै व्यापार गर्नुहोस्।'
-              : 'Search and compare verified products, services, and supply capacities from cooperatives, farmers, producer groups, and cottage industries across Nepal.'}
+            {dynamicSubtitle}
           </p>
         </div>
         <a
@@ -287,6 +388,18 @@ export function MarketplacePage() {
             placeholder={lang === 'ne' ? 'अधिकतम MOQ (उदा: १०)' : 'Max MOQ (e.g. 10)'}
           />
           <div className="lg:col-span-4 flex flex-wrap items-center gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setOrgType((prev) => (prev === 'home_based_producer' ? '' : 'home_based_producer'))}
+              className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                isHomemadeView
+                  ? 'bg-[#9A3412] text-white border-[#9A3412]'
+                  : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA] hover:bg-[#FFEDD5]'
+              }`}
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'ne' ? 'घरमै बनाइएका' : 'Homemade'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setB2bOnly((v) => !v)}

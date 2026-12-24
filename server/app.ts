@@ -237,20 +237,26 @@ export function createExpressApp() {
 
     let storeSlugs: string[] = [];
     let productSlugs: string[] = [];
+    let activeDistricts: string[] = [];
+    let categorySlugs: string[] = [];
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const { data: activeSubs } = await sb
-        .from('subscriptions')
-        .select('cooperative_id')
-        .in('status', ['trial', 'active'])
-        .gt('ends_at', new Date().toISOString());
+      const [{ data: activeSubs }, { data: catsData }] = await Promise.all([
+        sb
+          .from('subscriptions')
+          .select('cooperative_id')
+          .in('status', ['trial', 'active'])
+          .gt('ends_at', new Date().toISOString()),
+        sb.from('global_categories').select('slug').eq('is_active', true),
+      ]);
+      categorySlugs = (catsData || []).map((c: { slug: string }) => c.slug).filter(Boolean);
       const activeIds = Array.from(new Set((activeSubs || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
 
       if (activeIds.length > 0) {
         const [sRes, pRes] = await Promise.all([
           sb
             .from('cooperatives')
-            .select('slug, stores!inner(is_published)')
+            .select('slug, district, stores!inner(is_published)')
             .in('id', activeIds)
             .eq('status', 'approved')
             .is('deleted_at', null)
@@ -266,6 +272,13 @@ export function createExpressApp() {
             .is('cooperatives.deleted_at', null),
         ]);
         storeSlugs = (sRes.data || []).map((s: { slug: string }) => s.slug);
+        activeDistricts = Array.from(
+          new Set(
+            (sRes.data || [])
+              .map((s: { district?: string | null }) => String(s.district || '').trim())
+              .filter(Boolean)
+          )
+        );
         productSlugs = (pRes.data || []).map((p: { slug: string }) => p.slug);
       }
     }
@@ -274,18 +287,22 @@ export function createExpressApp() {
       '/',
       '/cooperatives',
       '/marketplace',
+      '/marketplace?orgType=home_based_producer',
       '/register-cooperative',
       '/track-order',
       '/about',
       '/faq',
       '/terms',
       '/privacy',
+      ...categorySlugs.map((slug) => `/marketplace?category=${encodeURIComponent(slug)}`),
+      ...activeDistricts.map((dist) => `/marketplace?district=${encodeURIComponent(dist)}`),
       ...storeSlugs.map((slug) => `/store/${slug}`),
       ...productSlugs.map((slug) => `/product/${slug}`),
     ];
 
+    const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${canonicalBase}${u}</loc></url>`)
+      .map((u) => `  <url><loc>${escapeXml(`${canonicalBase}${u}`)}</loc></url>`)
       .join('\n')}\n</urlset>`;
     res.type('application/xml').send(xml);
   });
@@ -300,6 +317,7 @@ export function createExpressApp() {
 
     let storeLines: string[] = [];
     let productLines: string[] = [];
+    let districtLines: string[] = [];
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data: activeSubs } = await sb
@@ -335,6 +353,12 @@ export function createExpressApp() {
           const dist = s.district ? ` (${s.district})` : '';
           return `- [${name}](${canonicalBase}/store/${s.slug})${dist}`;
         });
+        const uniqueDistricts = Array.from(
+          new Set((sRes.data || []).map((s: { district?: string | null }) => String(s.district || '').trim()).filter(Boolean))
+        );
+        districtLines = uniqueDistricts.map(
+          (dist) => `- [${dist}](${canonicalBase}/marketplace?district=${encodeURIComponent(dist)})`
+        );
         productLines = (pRes.data || []).map(
           (p: {
             slug: string;
@@ -358,26 +382,29 @@ export function createExpressApp() {
     const lines = [
       '# Sahakari Bazar Nepal (सहकारी बजार नेपाल)',
       '',
-      '> Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, farmers’ groups, women’s producer groups, cottage industries, and local entrepreneurs directly with buyers across Nepal.',
+      '> Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, farmers’ groups, women’s producer groups, cottage industries, and home-based individual producers directly with buyers across Nepal.',
       '',
       '## Key Capabilities',
       '- Direct retail checkout (guest checkout supported) with NPR pricing and token-based order tracking.',
       '- B2B bulk ordering, Request for Quotation (RFQ), price negotiations, and collaborative Group Orders across multiple cooperatives.',
+      '- Welcomes formal cooperatives, community groups, and phone-verified home-based individual producers.',
       '- Bilingual platform in Nepali (नेपाली) and English.',
       '- Daily official reference links to Nepal wholesale agricultural market prices (AMPIS Nepal).',
       '',
       '## Main Pages',
       `- [Home](${canonicalBase}/): Overview of Sahakari Bazar Nepal.`,
-      `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative and producer products.`,
-      `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore registered cooperatives and producer groups by province and district.`,
-      `- [Register Organization](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, and producer groups.`,
+      `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative, group, and home-based products.`,
+      `- [Homemade Local Goods](${canonicalBase}/marketplace?orgType=home_based_producer): Discover authentic goods made by home-based individual producers.`,
+      `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore registered cooperatives, producer groups, and home producers by province and district.`,
+      `- [Register Organization or Home Shop](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, groups, and home-based producers.`,
       `- [Track Order](${canonicalBase}/track-order): Track retail orders securely.`,
       `- [About](${canonicalBase}/about): Mission and platform overview.`,
-      `- [FAQ](${canonicalBase}/faq): Answers on buying, guest checkout, B2B quotations, and organization registration.`,
+      `- [FAQ](${canonicalBase}/faq): Answers on buying, guest checkout, B2B quotations, and seller registration.`,
       `- [Privacy Policy](${canonicalBase}/privacy): Data protection and cookie practices.`,
       `- [Terms of Service](${canonicalBase}/terms): Marketplace usage terms.`,
       '',
-      ...(storeLines.length > 0 ? ['## Active Cooperative Storefronts', ...storeLines, ''] : []),
+      ...(districtLines.length > 0 ? ['## Browse by Active District', ...districtLines, ''] : []),
+      ...(storeLines.length > 0 ? ['## Active Storefronts', ...storeLines, ''] : []),
       ...(productLines.length > 0 ? ['## Featured Published Products', ...productLines, ''] : []),
       '## Sitemap',
       `- ${canonicalBase}/sitemap.xml`,

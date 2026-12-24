@@ -109,6 +109,8 @@ export function ShopShareQrModal({
 }: ShopShareQrModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState(false);
+  const [captionStyle, setCaptionStyle] = useState<'facebook' | 'whatsapp' | 'tiktok'>('facebook');
   const [downloading, setDownloading] = useState<'poster' | 'social' | null>(null);
   const posterRef = useRef<HTMLDivElement | null>(null);
 
@@ -122,10 +124,31 @@ export function ShopShareQrModal({
       ? 'शुद्ध स्थानीय तथा अर्ग्यानिक उत्पादनहरू सिधै हाम्रो डिजिटल पसलबाट अर्डर गर्नुहोस्!'
       : 'Order fresh, authentic local products directly from our digital storefront!');
 
-  const shareText =
-    lang === 'ne'
-      ? `🌿 ${displayTitle}${district ? ` (${district})` : ''}\n${displayTagline}\n🛒 सिधै अनलाइन / गेस्ट अर्डर गर्नुहोस्:`
-      : `🌿 ${displayTitle}${district ? ` (${district})` : ''}\n${displayTagline}\n🛒 Order directly (guest checkout available):`;
+  const districtTag = district ? ` (${district})` : '';
+  const districtHash = district ? ` #${district.replace(/\s+/g, '')}` : '';
+  const phoneLine = contactPhone
+    ? lang === 'ne'
+      ? `\n📞 सम्पर्क / WhatsApp: ${contactPhone}`
+      : `\n📞 Call / WhatsApp: ${contactPhone}`
+    : '';
+
+  const captionTemplates: Record<'facebook' | 'whatsapp' | 'tiktok', string> = {
+    facebook:
+      lang === 'ne'
+        ? `🌿 ${displayTitle}${districtTag} अब सहकारी बजार नेपालमा!\n\n${displayTagline}\n\n✅ खाता नखोली नै सजिलै अनलाइन (Guest) अर्डर गर्न सकिन्छ।${phoneLine}\n🛒 अहिले पसल हेर्नुहोस्:\n${shareUrl}\n\n#SahakariBazarNepal #LocalNepal #MadeInNepal${districtHash}`
+        : `🌿 ${displayTitle}${districtTag} is now live on Sahakari Bazar Nepal!\n\n${displayTagline}\n\n✅ Order easily online — guest checkout supported.${phoneLine}\n🛒 Visit our storefront:\n${shareUrl}\n\n#SahakariBazarNepal #LocalNepal #MadeInNepal${districtHash}`,
+    whatsapp:
+      lang === 'ne'
+        ? `नमस्ते! ${displayTitle}${districtTag} को अनलाइन पसल यहाँ छ: ${shareUrl}\n${displayTagline}${contactPhone ? `\n📞 ${contactPhone}` : ''}`
+        : `Hello! Check out ${displayTitle}${districtTag} online: ${shareUrl}\n${displayTagline}${contactPhone ? `\n📞 ${contactPhone}` : ''}`,
+    tiktok:
+      lang === 'ne'
+        ? `हाम्रै गाउँठाउँ र मेहनतको शुद्ध स्वाद — ${displayTitle}${districtTag} ✨\n${displayTagline}\nसिधै अर्डर गर्न लिङ्क बायो/कमेन्टमा छ:\n${shareUrl}\n\n#NepaliProduct #VocalForLocal #SahakariBazarNepal #MadeInNepal${districtHash}`
+        : `Pure local craftsmanship from ${displayTitle}${districtTag} ✨\n${displayTagline}\nOrder directly here:\n${shareUrl}\n\n#NepaliProduct #SupportLocal #SahakariBazarNepal #MadeInNepal${districtHash}`,
+  };
+
+  const activeCaption = captionTemplates[captionStyle];
+  const shareText = activeCaption.replace(`\n${shareUrl}`, '').replace(shareUrl, '').trim();
 
   useEffect(() => {
     if (!open || !slug) return;
@@ -400,6 +423,21 @@ export function ShopShareQrModal({
     }
   };
 
+  const handleCopyCaption = async () => {
+    try {
+      await navigator.clipboard.writeText(activeCaption);
+      setCopiedCaption(true);
+      toast.success(
+        lang === 'ne'
+          ? 'पोस्ट क्याप्सन कपी भयो — अब Facebook, WhatsApp वा TikTok मा पेस्ट गर्नुहोस्!'
+          : 'Caption copied — paste it into Facebook, WhatsApp, or TikTok!'
+      );
+      window.setTimeout(() => setCopiedCaption(false), 2200);
+    } catch {
+      toast.error(lang === 'ne' ? 'क्याप्सन कपी गर्न सकिएन।' : 'Could not copy caption.');
+    }
+  };
+
   const handlePrintPoster = async () => {
     const canvas = await generateBrandedCanvas('poster');
     if (!canvas) return;
@@ -430,7 +468,7 @@ export function ShopShareQrModal({
     }, 3000);
   };
 
-  const waShareHref = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`;
+  const waShareHref = `https://wa.me/?text=${encodeURIComponent(activeCaption)}`;
   const fbShareHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
 
   return (
@@ -551,6 +589,56 @@ export function ShopShareQrModal({
             <button type="button" onClick={handleCopy} className="text-[#0F6B46] font-semibold shrink-0 cursor-pointer">
               {lang === 'ne' ? 'कपी' : 'Copy'}
             </button>
+          </div>
+
+          {/* 1-Click Ready Social Caption Generator */}
+          <div className="space-y-2.5 pt-2 border-t border-[#E8EFEA]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#0C2A1E]">
+                {lang === 'ne' ? 'तयारी पोस्ट क्याप्सन (१-क्लिक कपी):' : 'Ready-to-Post Caption (1-Click Copy):'}
+              </p>
+              <div className="inline-flex rounded-lg border border-[#D2DFD7] overflow-hidden text-[11px]">
+                {(
+                  [
+                    { id: 'facebook', label: 'Facebook' },
+                    { id: 'whatsapp', label: 'WhatsApp' },
+                    { id: 'tiktok', label: 'TikTok' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setCaptionStyle(t.id)}
+                    className={`px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                      captionStyle === t.id
+                        ? 'bg-[#0C2E22] text-white'
+                        : 'bg-white text-[#284035] hover:bg-[#F4F7F5]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              readOnly
+              value={activeCaption}
+              rows={4}
+              aria-label={lang === 'ne' ? 'तयारी सोसल मिडिया क्याप्सन' : 'Ready social media caption'}
+              className="w-full rounded-lg border border-[#D2DFD7] bg-[#F8FAF8] px-3 py-2 text-xs text-[#0C2A1E] leading-relaxed resize-none focus:outline-none"
+            />
+            <div className="flex justify-end">
+              <Button type="button" size="sm" variant="outline" onClick={handleCopyCaption}>
+                {copiedCaption ? <Check className="w-3.5 h-3.5 text-[#0F6B46]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCaption
+                  ? lang === 'ne'
+                    ? 'क्याप्सन कपी भयो!'
+                    : 'Caption Copied!'
+                  : lang === 'ne'
+                  ? 'क्याप्सन कपी गर्नुहोस्'
+                  : 'Copy Caption'}
+              </Button>
+            </div>
           </div>
 
           {/* Download & Print QR Actions */}
