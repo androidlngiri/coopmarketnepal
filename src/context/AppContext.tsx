@@ -74,8 +74,12 @@ const LANG_STORAGE_KEY = 'sahakari_bazar_lang';
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    return saved === 'en' ? 'en' : 'ne';
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      return saved === 'en' ? 'en' : 'ne';
+    } catch {
+      return 'ne';
+    }
   });
   const [user, setUser] = useState<AuthUser | null>(null);
   const [cooperative, setCooperative] = useState<CooperativeSummary | null>(null);
@@ -117,7 +121,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback(
     (next: Lang) => {
       setLangState(next);
-      localStorage.setItem(LANG_STORAGE_KEY, next);
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors in restricted WebViews
+      }
       document.documentElement.lang = next;
       if (user) {
         apiFetch('/api/auth/language', {

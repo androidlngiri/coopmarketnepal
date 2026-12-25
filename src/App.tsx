@@ -27,9 +27,14 @@ const BusinessBuyersPage = lazy(() => import('./pages/BusinessBuyersPage').then(
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function RouteLoadingFallback() {
+  const { lang } = useApp();
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 flex items-center justify-center">
-      <div className="w-7 h-7 rounded-full border-2 border-[#D2DFD7] border-t-[#0F6B46] animate-spin" aria-label="Loading" />
+      <div
+        className="w-7 h-7 rounded-full border-2 border-[#D2DFD7] border-t-[#0F6B46] animate-spin"
+        role="status"
+        aria-label={lang === 'ne' ? 'लोड हुँदैछ' : 'Loading'}
+      />
     </div>
   );
 }

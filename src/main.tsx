@@ -17,4 +17,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const rootEl = document.getElementById('root')!;
+document.documentElement.classList.remove('js-loading');
+document.documentElement.removeAttribute('data-boot-lang');
+createRoot(rootEl).render(<App />);
