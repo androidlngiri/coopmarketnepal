@@ -29,7 +29,7 @@ export function Footer() {
               : "Sahakari Bazar Nepal connects cooperatives, agricultural producers, farmers, women's producer groups, marketing organizations, and cottage industries with retail and B2B digital commerce."}
           </p>
           <p className="text-xs sm:text-sm text-[#A9C2B6] tabular-nums">
-            {lang === 'ne' ? `आजको मिति: ${todayBs} · समय क्षेत्र: Asia/Kathmandu` : `Date: ${todayBs} · Timezone: Asia/Kathmandu`}
+            {lang === 'ne' ? `आजको मिति: ${todayBs}` : `Date: ${todayBs}`}
           </p>
           <div className="pt-1">
             <PWAInstallButton variant="footer" />
@@ -177,7 +177,11 @@ export function Footer() {
               ? '© २०८३ सहकारी बजार नेपाल। सर्वाधिकार सुरक्षित।'
               : '© 2026 Sahakari Bazar Nepal (sahakaribazar.com). All rights reserved.'}
           </span>
-          <span>{lang === 'ne' ? 'मुद्रा: नेपाली रुपैयाँ (रु. NPR)' : 'Currency: Nepalese Rupee (NPR)'}</span>
+          <span>
+            {lang === 'ne'
+              ? 'नेपाली उत्पादनको प्रवर्द्धन — सिधै उत्पादकबाट तपाईंको घरमा'
+              : 'Made in Nepal · Direct from local producers to your home'}
+          </span>
         </div>
       </div>
     </footer>
