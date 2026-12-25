@@ -309,18 +309,7 @@
       html[data-boot-lang="en"] #boot-splash .bs-ne { display: none; }
       html:not([data-boot-lang="en"]) #boot-splash .bs-en { display: none; }
     </style>
-    <script>
-      (function () {
-        var d = document.documentElement;
-        d.classList.add('js-loading');
-        var lang = 'ne';
-        try {
-          if (localStorage.getItem('sahakari_bazar_lang') === 'en') lang = 'en';
-        } catch (e) {}
-        d.lang = lang;
-        d.setAttribute('data-boot-lang', lang);
-      })();
-    </script>
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root">

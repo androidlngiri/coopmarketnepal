@@ -12,6 +12,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'boot.js',
           'favicon.ico',
           'favicon.svg',
           'favicon-32x32.png',
