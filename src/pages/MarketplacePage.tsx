@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Home, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
+import { ExternalLink, Home, Leaf, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
 import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { AMPIS_SOURCE_URL } from '../../shared/ampis-commodities';
 import { useApp } from '../context/AppContext';
@@ -33,6 +33,9 @@ export function MarketplacePage() {
   const [maxMoq, setMaxMoq] = useState(initialParams.get('maxMoq') || '');
   const [b2bOnly, setB2bOnly] = useState(initialParams.get('b2bOnly') === '1');
   const [discounted, setDiscounted] = useState(initialParams.get('discounted') === '1');
+  const [minPrice, setMinPrice] = useState(initialParams.get('minPrice') || '');
+  const [maxPrice, setMaxPrice] = useState(initialParams.get('maxPrice') || '');
+  const [organicOnly, setOrganicOnly] = useState(initialParams.get('organic') === '1');
   const [sort, setSort] = useState(initialParams.get('sort') || 'featured');
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,6 +145,9 @@ export function MarketplacePage() {
     setMaxMoq('');
     setB2bOnly(false);
     setDiscounted(false);
+    setMinPrice('');
+    setMaxPrice('');
+    setOrganicOnly(false);
     setSort('featured');
     loadProducts({
       q: '',
@@ -185,8 +191,33 @@ export function MarketplacePage() {
     }
   };
 
+  const visibleProducts = products.filter((p) => {
+    const activePrice =
+      p.discount_price_npr && p.discount_price_npr > 0 ? p.discount_price_npr : p.price_npr;
+    const minVal = minPrice.trim() ? Number(minPrice) : null;
+    const maxVal = maxPrice.trim() ? Number(maxPrice) : null;
+    if (minVal !== null && Number.isFinite(minVal) && activePrice < minVal) return false;
+    if (maxVal !== null && Number.isFinite(maxVal) && activePrice > maxVal) return false;
+    if (organicOnly) {
+      const hay = `${p.name_ne || ''} ${p.name_en || ''} ${p.short_description_ne || ''} ${p.short_description_en || ''}`.toLowerCase();
+      if (!/(अर्गानिक|अर्ग्यानिक|जैविक|organic)/i.test(hay)) return false;
+    }
+    return true;
+  });
+
   const hasActiveFilter = Boolean(
-    q.trim() || category || district.trim() || listingType || orgType || maxMoq.trim() || b2bOnly || discounted || sort !== 'featured'
+    q.trim() ||
+      category ||
+      district.trim() ||
+      listingType ||
+      orgType ||
+      maxMoq.trim() ||
+      minPrice.trim() ||
+      maxPrice.trim() ||
+      organicOnly ||
+      b2bOnly ||
+      discounted ||
+      sort !== 'featured'
   );
   const selectedCategoryObj = categories.find((c) => c.slug === category);
   const isHomemadeView = orgType === 'home_based_producer';
@@ -380,14 +411,38 @@ export function MarketplacePage() {
             onChange={(e) => setDistrict(e.target.value)}
             placeholder={lang === 'ne' ? 'जिल्ला (जस्तै: इलाम, जुम्ला)' : 'District (e.g. Ilam, Jumla)'}
           />
-          <Input
-            type="number"
-            min="1"
-            value={maxMoq}
-            onChange={(e) => setMaxMoq(e.target.value)}
-            placeholder={lang === 'ne' ? 'अधिकतम MOQ (उदा: १०)' : 'Max MOQ (e.g. 10)'}
-          />
+          <div className="flex items-center gap-1.5">
+            <Input
+              type="number"
+              min="0"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder={lang === 'ne' ? 'न्यूनतम रु.' : 'Min NPR'}
+              aria-label={lang === 'ne' ? 'न्यूनतम मूल्य' : 'Minimum price'}
+            />
+            <span className="text-xs text-[#496257]">–</span>
+            <Input
+              type="number"
+              min="0"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              placeholder={lang === 'ne' ? 'अधिकतम रु.' : 'Max NPR'}
+              aria-label={lang === 'ne' ? 'अधिकतम मूल्य' : 'Maximum price'}
+            />
+          </div>
           <div className="lg:col-span-4 flex flex-wrap items-center gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setOrganicOnly((v) => !v)}
+              className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                organicOnly
+                  ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                  : 'bg-[#EAF4EE] text-[#0F6B46] border-[#C6DCCE] hover:bg-[#DCECE2]'
+              }`}
+            >
+              <Leaf className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'ne' ? 'अर्गानिक' : 'Organic'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setOrgType((prev) => (prev === 'home_based_producer' ? '' : 'home_based_producer'))}
@@ -459,7 +514,7 @@ export function MarketplacePage() {
             <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
           ))}
         </div>
-      ) : products.length === 0 ? (
+      ) : visibleProducts.length === 0 ? (
         <div className="py-16 text-center bg-white border border-[#D2DFD7] rounded-xl space-y-3">
           <p className="text-sm text-[#284035]">
             {lang === 'ne' ? 'खोज अनुसार कुनै वस्तु वा सेवा फेला परेन।' : 'No matching products or services found.'}
@@ -470,7 +525,7 @@ export function MarketplacePage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {products.map((prod) => (
+          {visibleProducts.map((prod) => (
             <ProductCard
               key={prod.id}
               product={prod}

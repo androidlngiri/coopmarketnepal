@@ -23,6 +23,7 @@ const BuyerAccountPage = lazy(() => import('./pages/BuyerAccountPage').then((m) 
 const CooperativeDashboardPage = lazy(() => import('./pages/CooperativeDashboardPage').then((m) => ({ default: m.CooperativeDashboardPage })));
 const SuperAdminDashboardPage = lazy(() => import('./pages/SuperAdminDashboardPage').then((m) => ({ default: m.SuperAdminDashboardPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const BusinessBuyersPage = lazy(() => import('./pages/BusinessBuyersPage').then((m) => ({ default: m.BusinessBuyersPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function RouteLoadingFallback() {
@@ -107,6 +108,10 @@ function RouterView() {
         title: `गोपनीयता नीति — ${brandSuffix}`,
         description: 'सहकारी बजार नेपालमा प्रयोगकर्ताको व्यक्तिगत विवरण, कुकी र डेटा सुरक्षा नीति।',
       },
+      '/business': {
+        title: `थोक खरिद तथा व्यवसायी (B2B) — ${brandSuffix}`,
+        description: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि प्रमाणित सहकारी र उत्पादकसँग सिधै थोक अर्डर, कोटेशन (RFQ) र वार्ता।',
+      },
     };
 
     const meta = routeMeta[pathname];
@@ -149,6 +154,7 @@ function RouterView() {
   if (pathname === '/faq') return <LegalPage doc="faq" />;
   if (pathname === '/terms') return <LegalPage doc="terms" />;
   if (pathname === '/privacy') return <LegalPage doc="privacy" />;
+  if (pathname === '/business') return <BusinessBuyersPage />;
 
   return <NotFoundPage />;
 }

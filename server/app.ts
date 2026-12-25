@@ -288,6 +288,7 @@ export function createExpressApp() {
       '/cooperatives',
       '/marketplace',
       '/marketplace?orgType=home_based_producer',
+      '/business',
       '/register-cooperative',
       '/track-order',
       '/about',

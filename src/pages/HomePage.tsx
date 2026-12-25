@@ -1,5 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Home, MapPin, ShieldCheck, Store } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Home,
+  Leaf,
+  MapPin,
+  PackageCheck,
+  QrCode,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Store,
+  Truck,
+  Users,
+} from 'lucide-react';
+import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
@@ -16,6 +32,9 @@ interface MarketplacePayload {
     slug: string;
     name_ne: string;
     name_en: string;
+    cooperative_type?: string | null;
+    registration_number?: string | null;
+    org_metadata_json?: Record<string, unknown> | null;
     province: string;
     district: string;
     store_name_ne: string;
@@ -68,7 +87,20 @@ export function HomePage() {
     : t('openCoopStore', lang);
   const [data, setData] = useState<MarketplacePayload | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [heroQuery, setHeroQuery] = useState('');
+  const [heroDistrict, setHeroDistrict] = useState('');
+  const [heroCategory, setHeroCategory] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (heroQuery.trim()) params.set('q', heroQuery.trim());
+    if (heroDistrict) params.set('district', heroDistrict);
+    if (heroCategory) params.set('category', heroCategory);
+    const qs = params.toString();
+    navigate(qs ? `/marketplace?${qs}` : '/marketplace');
+  };
 
   useEffect(() => {
     apiFetch<MarketplacePayload>('/api/public/marketplace').then((res) => {
@@ -109,21 +141,36 @@ export function HomePage() {
               </h1>
               <p className="text-[15px] sm:text-[17px] text-[#284035] leading-[1.68] max-w-xl">{t('heroSubtitle', lang)}</p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Button size="lg" onClick={() => navigate('/marketplace')}>
-                  {t('exploreMarketplace', lang)}
+                <Button size="lg" onClick={() => navigate('/marketplace')} className="min-h-[48px]">
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>{t('exploreMarketplace', lang)}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
-                <Button size="lg" variant="outline" className="bg-white/90" onClick={() => navigate(coopCtaPath)}>
-                  {coopCtaLabel}
+                <Button size="lg" variant="outline" className="bg-white/95 min-h-[48px] border-[#0F6B46]/50 text-[#0C2A1E]" onClick={() => navigate(coopCtaPath)}>
+                  <Store className="w-4 h-4 text-[#0F6B46]" />
+                  <span>{coopCtaLabel}</span>
                 </Button>
               </div>
+              <p className="text-xs sm:text-sm text-[#496257]">
+                {lang === 'ne' ? 'होटल, मार्ट वा थोक खरिदकर्ता हुनुहुन्छ? ' : 'Buying in bulk for a hotel or business? '}
+                <a
+                  href="/business"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/business');
+                  }}
+                  className="font-semibold text-[#1D4E89] hover:underline"
+                >
+                  {lang === 'ne' ? 'व्यवसायी / B2B पृष्ठ हेर्नुहोस् →' : 'Visit For Business Buyers →'}
+                </a>
+              </p>
             </div>
 
             <div className="lg:col-span-6">
               <button
                 type="button"
                 onClick={() => navigate('/marketplace')}
-                className="w-full h-full min-h-[280px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#D2DFD7] hover:border-[#0F6B46]/60 bg-[#E8EFEA] shadow-sm block cursor-pointer transition-colors"
+                className="w-full h-full min-h-[260px] sm:min-h-[360px] rounded-xl overflow-hidden border border-[#D2DFD7] hover:border-[#0F6B46]/60 bg-[#E8EFEA] shadow-sm block cursor-pointer transition-colors"
                 aria-label={t('exploreMarketplace', lang)}
               >
                 <SafeImage
@@ -134,6 +181,91 @@ export function HomePage() {
               </button>
             </div>
           </div>
+
+          {/* Prominent Homepage Search Bar (Query + District + Category) */}
+          <form
+            onSubmit={handleHeroSearch}
+            className="mt-8 bg-white border border-[#D2DFD7] rounded-xl p-3 sm:p-4 shadow-sm space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-[#496257] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={heroQuery}
+                  onChange={(e) => setHeroQuery(e.target.value)}
+                  placeholder={
+                    lang === 'ne'
+                      ? 'मह, चिया, ढाका, अचार वा उत्पादक खोज्नुहोस्...'
+                      : 'Search honey, tea, Dhaka, pickles, or farmer...'
+                  }
+                  className="w-full min-h-[44px] pl-10 pr-3 rounded-lg border border-[#D2DFD7] text-sm sm:text-base text-[#0C2A1E] placeholder:text-[#6B7F75] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                />
+              </div>
+              <div className="md:col-span-3">
+                <select
+                  value={heroDistrict}
+                  onChange={(e) => setHeroDistrict(e.target.value)}
+                  aria-label={lang === 'ne' ? 'जिल्ला छान्नुहोस्' : 'Select district'}
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#D2DFD7] bg-white text-sm sm:text-base text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                >
+                  <option value="">{lang === 'ne' ? 'सबै जिल्ला' : 'All Districts'}</option>
+                  {(data?.activeDistricts || []).map((dist) => (
+                    <option key={dist} value={dist}>
+                      {dist}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="md:col-span-2">
+                <select
+                  value={heroCategory}
+                  onChange={(e) => setHeroCategory(e.target.value)}
+                  aria-label={lang === 'ne' ? 'वर्ग छान्नुहोस्' : 'Select category'}
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#D2DFD7] bg-white text-sm sm:text-base text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                >
+                  <option value="">{lang === 'ne' ? 'सबै वर्ग' : 'All Categories'}</option>
+                  {(data?.categories || []).map((cat) => (
+                    <option key={cat.id} value={cat.slug}>
+                      {lang === 'ne' ? cat.name_ne : cat.name_en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="md:col-span-2">
+                <Button type="submit" className="w-full min-h-[44px]">
+                  <Search className="w-4 h-4" />
+                  <span>{lang === 'ne' ? 'खोज्नुहोस्' : 'Search'}</span>
+                </Button>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[#496257] font-medium">{lang === 'ne' ? 'छिटो छनोट:' : 'Quick Filters:'}</span>
+              <button
+                type="button"
+                onClick={() => navigate('/marketplace?orgType=home_based_producer')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FFF7ED] border border-[#FED7AA] text-[#9A3412] hover:bg-[#FFEDD5] font-medium cursor-pointer"
+              >
+                <Home className="w-3 h-3" />
+                <span>{lang === 'ne' ? 'घरमै बनाइएका' : 'Homemade'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/marketplace?q=अर्गानिक')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#EAF4EE] border border-[#C6DCCE] text-[#0F6B46] hover:bg-[#DCECE2] font-medium cursor-pointer"
+              >
+                <Leaf className="w-3 h-3" />
+                <span>{lang === 'ne' ? 'अर्गानिक' : 'Organic'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/marketplace?discounted=1')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F4F7F5] border border-[#D2DFD7] text-[#284035] hover:bg-[#E8EFEA] font-medium cursor-pointer"
+              >
+                <span>{lang === 'ne' ? 'छुट भएका उत्पादन' : 'Deals'}</span>
+              </button>
+            </div>
+          </form>
 
           {/* Full-Width 4-Column Quantitative Proof Row */}
           <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#D2DFD7] shadow-xs overflow-hidden">
@@ -202,6 +334,59 @@ export function HomePage() {
           </div>
         </section>
       </div>
+
+      {/* Visual 3-Step How It Works */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="text-center max-w-2xl mx-auto space-y-1.5">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+            {lang === 'ne' ? 'कसरी काम गर्छ?' : 'How It Works'}
+          </h2>
+          <p className="text-sm sm:text-base text-[#284035]">
+            {lang === 'ne' ? '३ सजिलो चरणमा ताजा स्थानीय उत्पादन तपाईंको घरदैलोमा।' : 'Three simple steps from Nepali farmers to your doorstep.'}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            {
+              icon: Search,
+              stepNe: '१. छान्नुहोस्',
+              stepEn: '1. Choose Local Goods',
+              descNe: 'जिल्ला वा वर्ग अनुसार शुद्ध मह, चिया, ढाका, अचार जस्ता वस्तु छान्नुहोस्।',
+              descEn: 'Browse fresh honey, tea, Dhaka, pickles, and farm goods by district.',
+              color: 'bg-[#EBF2FA] text-[#1D4E89]',
+            },
+            {
+              icon: ShoppingBag,
+              stepNe: '२. सिधै अर्डर गर्नुहोस्',
+              stepEn: '2. Order Without Account',
+              descNe: 'खाता नखोली नै Guest Checkout बाट सुरक्षित रूपमा अर्डर पुष्टि गर्नुहोस्।',
+              descEn: 'Place your order fast via Guest Checkout with COD, QR, or bank transfer.',
+              color: 'bg-[#EAF4EE] text-[#0F6B46]',
+            },
+            {
+              icon: Truck,
+              stepNe: '३. घरदैलोमा पाउनुहोस्',
+              stepEn: '3. Receive & Track',
+              descNe: 'सुरक्षित कोडबाट अर्डरको स्थिति हेर्नुहोस् र सिधै उत्पादकबाट सामान पाउनुहोस्।',
+              descEn: 'Track delivery with your code and receive goods straight from the producer.',
+              color: 'bg-[#FFF7ED] text-[#9A3412]',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.stepEn} className="bg-white border border-[#D2DFD7] rounded-xl p-5 flex items-start gap-4">
+                <span className={`w-11 h-11 rounded-xl ${item.color} flex items-center justify-center shrink-0`}>
+                  <Icon className="w-5 h-5" />
+                </span>
+                <div className="space-y-1">
+                  <h3 className="text-base sm:text-lg font-bold text-[#0C2A1E]">{lang === 'ne' ? item.stepNe : item.stepEn}</h3>
+                  <p className="text-sm text-[#284035] leading-relaxed">{lang === 'ne' ? item.descNe : item.descEn}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Section 2: Featured Products with Interactive Category Segmented Filter */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
@@ -304,7 +489,9 @@ export function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {data?.featuredCooperatives.map((coop) => (
+          {data?.featuredCooperatives.map((coop) => {
+            const badge = getTrustBadge(coop);
+            return (
             <div
               key={coop.id}
               onClick={() => navigate(`/store/${coop.slug}`)}
@@ -317,6 +504,18 @@ export function HomePage() {
                     alt={lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
                     className="w-full h-full object-cover"
                   />
+                  <span
+                    className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold ${badge.className}`}
+                  >
+                    {badge.tier === 'home_producer' ? (
+                      <Home className="w-3 h-3 shrink-0" />
+                    ) : badge.tier === 'community_group' ? (
+                      <Users className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <ShieldCheck className="w-3 h-3 shrink-0" />
+                    )}
+                    <span>{lang === 'ne' ? badge.shortNe : badge.shortEn}</span>
+                  </span>
                   <div className="absolute -bottom-5 left-4 w-12 h-12 rounded-xl border-2 border-white bg-white shadow-sm overflow-hidden">
                     <SafeImage
                       src={coop.logo_url}
@@ -378,55 +577,143 @@ export function HomePage() {
                 </span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Cooperative Craftsmanship Story — Deep Forest Showcase */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-[#0C2E22] border border-[#144433] rounded-xl overflow-hidden shadow-sm">
-          <button
-            type="button"
-            onClick={() => navigate(coopCtaPath)}
-            className="lg:col-span-6 min-h-[260px] bg-[#144433] block cursor-pointer overflow-hidden"
-            aria-label={coopCtaLabel}
-          >
-            <SafeImage
-              src="/images/banner-cooperative-artisan.jpg"
-              alt={lang === 'ne' ? 'नेपाली सहकारी कृषक र उद्यमी' : 'Nepali Cooperative Artisans'}
-              className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
-            />
-          </button>
-          <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#F0B44C]">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>
-                {lang === 'ne'
-                  ? 'सहकारी, कृषक समूह, महिला उद्यमी तथा उत्पादक समुदायका लागि'
-                  : 'Built for Cooperatives, Producer Groups, Farmers & Local Industries'}
-              </span>
+        {/* Dedicated "Why Join Us?" Visual Infographic Section */}
+        <div className="bg-[#0C2E22] border border-[#144433] rounded-xl overflow-hidden shadow-sm p-6 sm:p-10 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/15 pb-5">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-xs font-semibold text-[#F0B44C] uppercase tracking-wider">
+                {lang === 'ne' ? 'सहकारी, कृषक समूह र घरैका उत्पादकका लागि' : 'Why Join Sahakari Bazar Nepal?'}
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-[1.28]">
+                {lang === 'ne' ? 'किन जोडिने सहकारी बजार नेपालमा?' : 'Sell Directly Across Nepal in Minutes'}
+              </h2>
             </div>
-            <h3 className="font-display text-2xl sm:text-3xl font-bold text-white leading-[1.3]">
-              {lang === 'ne'
-                ? 'तपाईंको सहकारी, समूह वा कृषि उद्यमको डिजिटल पसल आजै सुरु गर्नुहोस्'
-                : 'Launch an Independent Digital Storefront & B2B Desk Today'}
-            </h3>
-            <p className="text-[15px] text-[#D8E6DF] leading-[1.68]">
-              {lang === 'ne'
-                ? 'दर्ता र मोबाइल OTP प्रमाणीकरण पश्चात् निःशुल्क परीक्षण अवधिमा भिजुअल स्टोर बिल्डर, थोक अर्डर, कोटेशन, प्रत्यक्ष वार्ता र १:१ ग्राहक संवाद प्रणाली प्राप्त गर्नुहोस्।'
-                : 'Verify via Akash SMS OTP to access your independent storefront, product/service catalog, quotation management, bulk orders, and live buyer-seller chat.'}
-            </p>
-            <div className="pt-2">
+            <div className="flex flex-wrap gap-3 shrink-0">
               <Button onClick={() => navigate(coopCtaPath)} size="lg" className="bg-[#0F6B46] hover:bg-[#158A5B] text-white border border-[#1E9E6A]/40">
                 <Store className="w-4 h-4" />
-                {isCoopUser
-                  ? lang === 'ne'
-                    ? 'मेरो पसल व्यवस्थापन गर्नुहोस्'
-                    : 'Manage My Storefront'
-                  : coopCtaLabel}
+                <span>{coopCtaLabel}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => navigate('/business')}
+                className="bg-white/10 hover:bg-white/20 text-white border-white/25"
+              >
+                <Building2 className="w-4 h-4" />
+                <span>{lang === 'ne' ? 'थोक खरिदकर्ता (B2B)' : 'For Business Buyers'}</span>
               </Button>
             </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                icon: Smartphone,
+                titleNe: 'मोबाइल OTP बाट छिटो दर्ता',
+                titleEn: 'Fast Mobile OTP Setup',
+                descNe: 'झन्झट बिना मोबाइल नम्बर प्रमाणित गरी केही मिनेटमै अनलाइन पसल खोल्नुहोस्।',
+                descEn: 'Verify your phone via OTP and launch your digital store in minutes.',
+              },
+              {
+                icon: QrCode,
+                titleNe: 'आफ्नै पसल लिंक र QR पोस्टर',
+                titleEn: 'Own Storefront & QR Poster',
+                descNe: 'तपाईंको पसलको लिंक र QR कोड WhatsApp र Facebook मा एक क्लिकमै सेयर गर्नुहोस्।',
+                descEn: 'Share your storefront link and printable QR poster on WhatsApp & Facebook.',
+              },
+              {
+                icon: ShieldCheck,
+                titleNe: 'विश्वासको प्रमाणित चिन्ह',
+                titleEn: 'Clear Verification Badge',
+                descNe: 'प्रमाणित संस्था, सक्रिय समूह वा फोन-प्रमाणित घरैको उत्पादक भन्ने स्पष्ट पहिचान।',
+                descEn: 'Display verified organization, community group, or phone-verified badges.',
+              },
+              {
+                icon: PackageCheck,
+                titleNe: 'बिचौलिया बिना उचित मूल्य',
+                titleEn: 'Direct Profit & Bulk Orders',
+                descNe: 'खुद्रा मात्र होइन, होटल र मार्टबाट सिधै थोक अर्डर र कोटेशन पाउनुहोस्।',
+                descEn: 'Keep fair margins on retail orders and unlock direct wholesale inquiries.',
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div key={card.titleEn} className="rounded-xl bg-white/10 border border-white/15 p-4 space-y-2">
+                  <span className="w-9 h-9 rounded-lg bg-[#F0B44C]/20 text-[#F0B44C] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <h3 className="text-base font-bold text-white leading-snug">{lang === 'ne' ? card.titleNe : card.titleEn}</h3>
+                  <p className="text-xs sm:text-sm text-[#D8E6DF] leading-relaxed">{lang === 'ne' ? card.descNe : card.descEn}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
+
+      {/* Real Partner Highlights (derived strictly from live approved cooperatives in DB) */}
+      {data?.featuredCooperatives && data.featuredCooperatives.some((c) => c.tagline_ne || c.tagline_en) && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+          <div className="border-b border-[#D2DFD7] pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+                {lang === 'ne' ? 'हाम्रा सक्रिय साझेदारहरूको परिचय' : 'Active Partner Voices'}
+              </h2>
+              <p className="text-sm text-[#284035] mt-1">
+                {lang === 'ne'
+                  ? 'सहकारी बजार नेपालमा जोडिएर वास्तविक रूपमा उत्पादन बिक्री गरिरहेका संस्था र उत्पादकहरू।'
+                  : 'Real cooperatives, groups, and local producers currently selling on Sahakari Bazar Nepal.'}
+              </p>
+            </div>
+            <a
+              href="/cooperatives"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/cooperatives');
+              }}
+              className="text-xs font-semibold text-[#0F6B46] hover:underline whitespace-nowrap"
+            >
+              {lang === 'ne' ? 'सबै पसल हेर्नुहोस् →' : 'See all stores →'}
+            </a>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {data.featuredCooperatives
+              .filter((c) => Boolean((lang === 'ne' ? c.tagline_ne : c.tagline_en)?.trim()))
+              .slice(0, 3)
+              .map((coop) => {
+                const badge = getTrustBadge(coop);
+                return (
+                  <article
+                    key={`voice-${coop.id}`}
+                    onClick={() => navigate(`/store/${coop.slug}`)}
+                    className="bg-white border border-[#D2DFD7] hover:border-[#0F6B46]/50 rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                  >
+                    <p className="text-sm sm:text-base text-[#284035] leading-relaxed">
+                      “{lang === 'ne' ? coop.tagline_ne : coop.tagline_en}”
+                    </p>
+                    <div className="pt-3 border-t border-[#E8EFEA] flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#0C2A1E] truncate">
+                          {lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
+                        </p>
+                        <p className="text-xs text-[#496257] truncate">
+                          {coop.district}{coop.province ? ` · ${coop.province}` : ''}
+                        </p>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded border text-[11px] font-semibold shrink-0 ${badge.className}`}>
+                        {lang === 'ne' ? badge.shortNe : badge.shortEn}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+          </div>
+        </section>
+      )}
 
       {/* SEO-Friendly Discovery Links: Homemade, Active Districts & Categories */}
       {data && (

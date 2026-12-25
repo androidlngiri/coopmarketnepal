@@ -1,4 +1,4 @@
-import { Check, Home, Scale, ShoppingBag } from 'lucide-react';
+import { Check, Home, Scale, ShieldCheck, ShoppingBag, Users } from 'lucide-react';
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
@@ -140,6 +140,18 @@ export function ProductCard({
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF7ED]/95 text-[#9A3412] border border-[#FED7AA] text-[11px] font-semibold">
             <Home className="w-3 h-3 shrink-0" />
             <span>{lang === 'ne' ? 'घरमै बनाइएको' : 'Homemade'}</span>
+          </span>
+        )}
+        {!isHomemade && !(avail === 'preorder' && canBuy) && (
+          <span
+            className={`absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold backdrop-blur-xs ${trustBadge.className}`}
+          >
+            {trustBadge.tier === 'community_group' ? (
+              <Users className="w-3 h-3 shrink-0" />
+            ) : (
+              <ShieldCheck className="w-3 h-3 shrink-0" />
+            )}
+            <span>{lang === 'ne' ? trustBadge.shortNe : trustBadge.shortEn}</span>
           </span>
         )}
         {isService && (

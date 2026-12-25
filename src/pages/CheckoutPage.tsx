@@ -86,6 +86,7 @@ export function CheckoutPage() {
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpNotice, setOtpNotice] = useState('');
   const [placing, setPlacing] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; address?: string }>({});
   const [confirmedOrders, setConfirmedOrders] = useState<CreatedOrderSummary[] | null>(null);
 
   useEffect(() => {
@@ -95,7 +96,15 @@ export function CheckoutPage() {
   }, [otpCooldown]);
 
   const idempotencyKey = useMemo(() => `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`, []);
-  const districts = NEPAL_PROVINCES[province]?.districts || [];
+  const allDistrictEntries = useMemo(() => {
+    const rows: Array<{ district: string; province: string }> = [];
+    for (const [provKey, provObj] of Object.entries(NEPAL_PROVINCES)) {
+      for (const dist of provObj.districts) {
+        rows.push({ district: dist, province: provKey });
+      }
+    }
+    return rows;
+  }, []);
 
   const normalizeLocalPhone = (v: string) => v.replace(/\D/g, '').replace(/^977(?=\d{10}$)/, '');
   const isVerifiedBuyerPhone = Boolean(
@@ -241,6 +250,32 @@ export function CheckoutPage() {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextErrors: { name?: string; phone?: string; address?: string } = {};
+    if (customerName.trim().length < 2) {
+      nextErrors.name = lang === 'ne' ? 'कृपया तपाईंको पूरा नाम लेख्नुहोस्।' : 'Please enter your full name.';
+    }
+    const cleanPhone = normalizeLocalPhone(customerPhone);
+    if (!/^9[678]\d{8}$/.test(cleanPhone)) {
+      nextErrors.phone =
+        lang === 'ne'
+          ? 'कृपया १० अंकको सही नेपाली मोबाइल नम्बर लेख्नुहोस् (जस्तै: 98XXXXXXXX)।'
+          : 'Please enter a valid 10-digit Nepali mobile number (e.g., 98XXXXXXXX).';
+    }
+    if (address.trim().length < 3) {
+      nextErrors.address =
+        lang === 'ne'
+          ? 'कृपया डेलिभरी टोल, चोक वा नजिकको चिनारी लेख्नुहोस्।'
+          : 'Please enter your street or landmark address.';
+    }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error(
+        lang === 'ne'
+          ? 'कृपया रातो चिन्ह लगाइएका ठेगाना विवरण सच्याउनुहोस्।'
+          : 'Please fix the highlighted address fields.'
+      );
+      return;
+    }
     if (needsOtp && !otpCode.trim()) {
       toast.error(
         lang === 'ne'
@@ -394,6 +429,26 @@ export function CheckoutPage() {
             ))}
           </div>
 
+          {!user && (
+            <div className="p-4 rounded-xl bg-[#EAF4EE] border border-[#C6DCCE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-[#0C2A1E]">
+                  {lang === 'ne'
+                    ? 'अर्डर सुरक्षित राख्न र पछि सजिलै ट्र्याक गर्न खाता बनाउनुहोस् (ऐच्छिक)'
+                    : 'Save your details & track future orders with an optional account'}
+                </p>
+                <p className="text-xs text-[#284035]">
+                  {lang === 'ne'
+                    ? 'अहिले अतिथि रूपमै अर्डर पक्का भइसकेको छ—खाता बनाउँदा अर्को पटक ठेगाना दोहोर्याउनु पर्दैन।'
+                    : 'Your guest order is already confirmed. Creating an account just saves your address for next time.'}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" className="bg-white shrink-0" onClick={() => navigate('/login')}>
+                {lang === 'ne' ? 'खाता खोल्नुहोस् / लगइन' : 'Create Account'}
+              </Button>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => navigate('/marketplace')}>
               {lang === 'ne' ? 'बजारमा फर्कनुहोस्' : 'Continue Shopping'}
@@ -422,11 +477,42 @@ export function CheckoutPage() {
     );
   }
 
+  const addressComplete = Boolean(customerName.trim().length >= 2 && /^9[678]\d{8}$/.test(normalizeLocalPhone(customerPhone)) && address.trim().length >= 3);
+  const deliveryReady = groups.length > 0 && !validating;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="font-display text-3xl font-bold text-[#0C2A1E] mb-6">
-        {lang === 'ne' ? 'एकीकृत बहु-विक्रेता चेकआउट' : 'Unified Multi-Organization Checkout'}
-      </h1>
+      <div className="space-y-4 mb-6">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+          {lang === 'ne' ? 'छिटो अतिथि चेकआउट (Guest Checkout)' : 'Fast Guest Checkout'}
+        </h1>
+        {/* 3-Step Visual Progress Indicator */}
+        <ol className="grid grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm" aria-label={lang === 'ne' ? 'चेकआउट चरणहरू' : 'Checkout steps'}>
+          {[
+            { num: '१', numEn: '1', labelNe: 'ठेगाना', labelEn: 'Address', done: addressComplete },
+            { num: '२', numEn: '2', labelNe: 'डेलिभरी', labelEn: 'Delivery', done: addressComplete && deliveryReady },
+            { num: '३', numEn: '3', labelNe: 'भुक्तानी', labelEn: 'Payment', done: addressComplete && deliveryReady && (paymentMethod === 'cod' || paymentReference.trim().length >= 4) },
+          ].map((step) => (
+            <li
+              key={step.numEn}
+              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border font-semibold transition-colors ${
+                step.done
+                  ? 'bg-[#EAF4EE] border-[#0F6B46] text-[#0F6B46]'
+                  : 'bg-white border-[#D2DFD7] text-[#284035]'
+              }`}
+            >
+              <span
+                className={`w-6 h-6 rounded-full text-xs flex items-center justify-center shrink-0 ${
+                  step.done ? 'bg-[#0F6B46] text-white' : 'bg-[#E8EFEA] text-[#0C2A1E]'
+                }`}
+              >
+                {lang === 'ne' ? step.num : step.numEn}
+              </span>
+              <span className="truncate">{lang === 'ne' ? step.labelNe : step.labelEn}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       {validationError && (
         <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-[#B91C1C]">
@@ -466,7 +552,15 @@ export function CheckoutPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'पूरा नाम *' : 'Full Name *'}</label>
-                <Input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                <Input
+                  required
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    if (fieldErrors.name) setFieldErrors((f) => ({ ...f, name: undefined }));
+                  }}
+                />
+                {fieldErrors.name && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.name}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">
@@ -475,13 +569,41 @@ export function CheckoutPage() {
                 <Input
                   required
                   value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  onChange={(e) => {
+                    setCustomerPhone(e.target.value);
+                    if (fieldErrors.phone) setFieldErrors((f) => ({ ...f, phone: undefined }));
+                  }}
                   placeholder="98XXXXXXXX"
                 />
+                {fieldErrors.phone && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.phone}</p>}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'जिल्ला खोजेर छान्नुहोस् *' : 'District (Autocomplete) *'}</label>
+                <Input
+                  list="nepal-district-datalist"
+                  required
+                  value={district}
+                  placeholder={lang === 'ne' ? 'जस्तै: काठमाडौँ, इलाम, कास्की...' : 'Type district name...'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDistrict(val);
+                    const matched = allDistrictEntries.find((item) => item.district === val.trim());
+                    if (matched) {
+                      setProvince(matched.province);
+                      const munList = getMunicipalitiesForDistrict(matched.district);
+                      if (munList.length > 0) setMunicipality(munList[0]);
+                    }
+                  }}
+                />
+                <datalist id="nepal-district-datalist">
+                  {allDistrictEntries.map((item) => (
+                    <option key={`${item.province}-${item.district}`} value={item.district} />
+                  ))}
+                </datalist>
+              </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'प्रदेश *' : 'Province *'}</label>
                 <Select
@@ -490,33 +612,17 @@ export function CheckoutPage() {
                     const p = e.target.value;
                     setProvince(p);
                     const nextDists = NEPAL_PROVINCES[p]?.districts || [];
-                    const firstDist = nextDists[0] || '';
-                    setDistrict(firstDist);
-                    const munList = getMunicipalitiesForDistrict(firstDist);
-                    setMunicipality(munList[0] || '');
+                    if (nextDists.length > 0 && !nextDists.includes(district)) {
+                      const firstDist = nextDists[0];
+                      setDistrict(firstDist);
+                      const munList = getMunicipalitiesForDistrict(firstDist);
+                      setMunicipality(munList[0] || '');
+                    }
                   }}
                 >
                   {Object.entries(NEPAL_PROVINCES).map(([k, p]) => (
                     <option key={k} value={k}>
                       {lang === 'ne' ? p.ne : p.en}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'जिल्ला *' : 'District *'}</label>
-                <Select
-                  value={district}
-                  onChange={(e) => {
-                    const d = e.target.value;
-                    setDistrict(d);
-                    const munList = getMunicipalitiesForDistrict(d);
-                    setMunicipality(munList[0] || '');
-                  }}
-                >
-                  {districts.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
                     </option>
                   ))}
                 </Select>
@@ -550,7 +656,15 @@ export function CheckoutPage() {
               <label className="block text-xs font-medium mb-1">
                 {lang === 'ne' ? 'विस्तृत ठेगाना (टोल/चोक) *' : 'Street / Landmark Address *'}
               </label>
-              <Input required value={address} onChange={(e) => setAddress(e.target.value)} />
+              <Input
+                required
+                value={address}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  if (fieldErrors.address) setFieldErrors((f) => ({ ...f, address: undefined }));
+                }}
+              />
+              {fieldErrors.address && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.address}</p>}
             </div>
 
             <div>
@@ -636,21 +750,40 @@ export function CheckoutPage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { id: 'cod', ne: 'डेलिभरीमा नगद (COD)', en: 'Cash on Delivery' },
-                { id: 'bank_transfer', ne: 'बैंक ट्रान्सफर (म्यानुअल)', en: 'Manual Bank Transfer' },
-                { id: 'qr_manual', ne: 'QR भुक्तानी (प्रमाणित)', en: 'Manual QR Payment' },
+                {
+                  id: 'cod',
+                  ne: 'डेलिभरीमा नगद (COD)',
+                  en: 'Cash on Delivery',
+                  hintNe: 'सामान हात परेपछि नगद तिर्नुहोस्',
+                  hintEn: 'Pay cash on delivery',
+                },
+                {
+                  id: 'qr_manual',
+                  ne: 'QR भुक्तानी (म्यानुअल)',
+                  en: 'Manual QR Payment',
+                  hintNe: 'eSewa / Khalti / मोबाइल बैंकिङबाट',
+                  hintEn: 'Via eSewa / Khalti / Mobile Banking',
+                },
+                {
+                  id: 'bank_transfer',
+                  ne: 'बैंक ट्रान्सफर (म्यानुअल)',
+                  en: 'Manual Bank Transfer',
+                  hintNe: 'बैंक / ConnectIPS बाट भौचर आईडीसहित',
+                  hintEn: 'Bank / ConnectIPS with voucher ID',
+                },
               ].map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setPaymentMethod(m.id)}
-                  className={`p-3 rounded-lg border text-left text-xs font-medium cursor-pointer ${
+                  className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                     paymentMethod === m.id
-                      ? 'border-[#0F6B46] bg-[#E8F4EE]/60 text-[#0C2A1E]'
-                      : 'border-[#D2DFD7] bg-white text-[#284035]'
+                      ? 'border-[#0F6B46] bg-[#E8F4EE]/70 text-[#0C2A1E]'
+                      : 'border-[#D2DFD7] bg-white text-[#284035] hover:bg-[#F8FAF8]'
                   }`}
                 >
-                  {lang === 'ne' ? m.ne : m.en}
+                  <span className="block text-xs font-semibold">{lang === 'ne' ? m.ne : m.en}</span>
+                  <span className="block text-[11px] text-[#496257] mt-0.5">{lang === 'ne' ? m.hintNe : m.hintEn}</span>
                 </button>
               ))}
             </div>

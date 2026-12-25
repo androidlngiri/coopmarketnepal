@@ -90,6 +90,18 @@ export function Footer() {
             </li>
             <li>
               <a
+                href="/business"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/business');
+                }}
+                className="hover:text-white transition-colors"
+              >
+                {lang === 'ne' ? 'व्यवसायी / थोक खरिद (B2B)' : 'For Business Buyers (B2B)'}
+              </a>
+            </li>
+            <li>
+              <a
                 href="/track-order"
                 onClick={(e) => {
                   e.preventDefault();
