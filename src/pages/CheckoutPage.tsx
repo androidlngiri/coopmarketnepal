@@ -356,15 +356,15 @@ export function CheckoutPage() {
   if (confirmedOrders) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-5">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-[#0F6B46]">
               <CheckCircle2 className="w-7 h-7" />
               <div>
-                <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">
+                <h1 className="font-display text-2xl font-bold text-[#18181B]">
                   {lang === 'ne' ? 'तपाईंको अर्डर पुष्टि भयो!' : 'Order Confirmed!'}
                 </h1>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne'
                     ? `प्रत्येक विक्रेता संस्था/समूहको लागि छुट्टाछुट्टै ${toNepaliDigits(confirmedOrders.length)} अर्डर सिर्जना गरिएको छ।`
                     : `${confirmedOrders.length} organization/producer order(s) created from your cart.`}
@@ -379,7 +379,7 @@ export function CheckoutPage() {
 
           <div className="space-y-3">
             {confirmedOrders.map((o) => (
-              <div key={o.id} className="p-4 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] space-y-2">
+              <div key={o.id} className="p-4 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <button
@@ -393,23 +393,23 @@ export function CheckoutPage() {
                           )}`
                         )
                       }
-                      className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                      className="font-semibold text-sm text-[#18181B] hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
                     >
                       {lang === 'ne' ? o.cooperativeNameNe : o.cooperativeNameEn}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(`/track-order?orderNumber=${o.orderNumber}&token=${o.guestAccessToken}`)}
-                      className="text-xs font-mono text-[#284035] hover:text-[#0F6B46] hover:underline cursor-pointer block"
+                      className="text-xs font-mono text-[#1F2937] hover:text-[#0F6B46] hover:underline cursor-pointer block"
                     >
                       {o.orderNumber} · {o.invoiceNumber}
                     </button>
                   </div>
-                  <span className="font-bold text-sm text-[#0C2A1E] tabular-nums">{formatNPR(o.totalNpr, lang)}</span>
+                  <span className="font-bold text-sm text-[#18181B] tabular-nums">{formatNPR(o.totalNpr, lang)}</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D2DFD7] text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[#496257] truncate max-w-[200px]">
+                    <span className="font-mono text-[#4B5563] truncate max-w-[200px]">
                       Token: {o.guestAccessToken}
                     </span>
                     <button
@@ -418,7 +418,7 @@ export function CheckoutPage() {
                         navigator.clipboard?.writeText(o.guestAccessToken);
                         toast.success(lang === 'ne' ? 'टोकन कपी भयो।' : 'Token copied.');
                       }}
-                      className="text-[#0C2A1E] hover:text-[#0F6B46] inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[#18181B] hover:text-[#0F6B46] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       {lang === 'ne' ? 'कपी' : 'Copy'}
@@ -439,12 +439,12 @@ export function CheckoutPage() {
           {!user && (
             <div className="p-4 rounded-xl bg-[#EAF4EE] border border-[#C6DCCE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="text-sm font-bold text-[#0C2A1E]">
+                <p className="text-sm font-bold text-[#18181B]">
                   {lang === 'ne'
                     ? 'अर्डर सुरक्षित राख्न र पछि सजिलै ट्र्याक गर्न खाता बनाउनुहोस् (ऐच्छिक)'
                     : 'Save your details & track future orders with an optional account'}
                 </p>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne'
                     ? 'अहिले अतिथि रूपमै अर्डर पक्का भइसकेको छ—खाता बनाउँदा अर्को पटक ठेगाना दोहोर्याउनु पर्दैन।'
                     : 'Your guest order is already confirmed. Creating an account just saves your address for next time.'}
@@ -474,7 +474,7 @@ export function CheckoutPage() {
   if (cart.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">
+        <h1 className="font-display text-2xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'तपाईंको कार्ट खाली छ' : 'Your Cart is Empty'}
         </h1>
         <Button onClick={() => navigate('/marketplace')}>
@@ -490,7 +490,7 @@ export function CheckoutPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="space-y-4 mb-6">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'छिटो अतिथि चेकआउट (Guest Checkout)' : 'Fast Guest Checkout'}
         </h1>
         {/* 3-Step Visual Progress Indicator */}
@@ -505,12 +505,12 @@ export function CheckoutPage() {
               className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border font-semibold transition-colors ${
                 step.done
                   ? 'bg-[#EAF4EE] border-[#0F6B46] text-[#0F6B46]'
-                  : 'bg-white border-[#D2DFD7] text-[#284035]'
+                  : 'bg-white border-[#E5E7EB] text-[#1F2937]'
               }`}
             >
               <span
                 className={`w-6 h-6 rounded-full text-xs flex items-center justify-center shrink-0 ${
-                  step.done ? 'bg-[#0F6B46] text-white' : 'bg-[#E8EFEA] text-[#0C2A1E]'
+                  step.done ? 'bg-[#0F6B46] text-white' : 'bg-[#F3F4F6] text-[#18181B]'
                 }`}
               >
                 {lang === 'ne' ? step.num : step.numEn}
@@ -530,19 +530,19 @@ export function CheckoutPage() {
       <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Buyer & Delivery Details */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4">
-            <h2 className="font-semibold text-base text-[#0C2A1E]">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
+            <h2 className="font-semibold text-base text-[#18181B]">
               {lang === 'ne' ? '१. ग्राहक तथा डेलिभरी ठेगाना' : '1. Buyer & Delivery Details'}
             </h2>
-            <p className="text-xs text-[#284035]">
+            <p className="text-xs text-[#1F2937]">
               {lang === 'ne'
                 ? 'दर्ता अनिवार्य छैन — अतिथिको रूपमा सीधै अर्डर गर्न सक्नुहुन्छ।'
                 : 'Guest checkout supported — no registration required.'}
             </p>
 
             {savedAddresses.length > 0 && (
-              <div className="p-3 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-2">
-                <p className="text-xs font-medium text-[#0C2A1E] flex items-center gap-1.5">
+              <div className="p-3 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-2">
+                <p className="text-xs font-medium text-[#18181B] flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#0F6B46]" />
                   {lang === 'ne' ? 'सुरक्षित ठेगानाबाट भर्नुहोस्:' : 'Quick-fill from saved addresses:'}
                 </p>
@@ -688,7 +688,7 @@ export function CheckoutPage() {
             </div>
 
             {/* Mobile OTP Verification (only for high-value unverified COD orders > NPR 10,000) */}
-            <div className="pt-3 border-t border-[#D2DFD7] space-y-2.5">
+            <div className="pt-3 border-t border-[#E5E7EB] space-y-2.5">
               {isVerifiedBuyerPhone ? (
                 <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0F6B46] bg-green-50 border border-green-200 px-3 py-2 rounded-lg">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -708,8 +708,8 @@ export function CheckoutPage() {
                   </span>
                 </div>
               ) : (
-                <div className="space-y-2 p-3.5 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7]">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0C2A1E]">
+                <div className="space-y-2 p-3.5 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB]">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#18181B]">
                     <ShieldCheck className="w-4 h-4 text-[#0F6B46] shrink-0" />
                     <span>
                       {lang === 'ne'
@@ -745,7 +745,7 @@ export function CheckoutPage() {
                         : 'Send OTP'}
                     </Button>
                   </div>
-                  <p className="text-xs text-[#284035]">
+                  <p className="text-xs text-[#1F2937]">
                     {lang === 'ne'
                       ? 'एक पटक प्रमाणित भएपछि लगइन खाताबाट भविष्यका अर्डरहरूमा पुनः OTP पर्दैन।'
                       : 'Once verified on a signed-in account, future orders with the same number skip OTP.'}
@@ -757,8 +757,8 @@ export function CheckoutPage() {
           </div>
 
           {/* Payment Method */}
-          <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4">
-            <h2 className="font-semibold text-base text-[#0C2A1E]">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
+            <h2 className="font-semibold text-base text-[#18181B]">
               {lang === 'ne' ? '२. भुक्तानी विधि छान्नुहोस्' : '2. Payment Method'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -791,12 +791,12 @@ export function CheckoutPage() {
                   onClick={() => setPaymentMethod(m.id)}
                   className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                     paymentMethod === m.id
-                      ? 'border-[#0F6B46] bg-[#E8F4EE]/70 text-[#0C2A1E]'
-                      : 'border-[#D2DFD7] bg-white text-[#284035] hover:bg-[#F8FAF8]'
+                      ? 'border-[#0F6B46] bg-[#E8F4EE]/70 text-[#18181B]'
+                      : 'border-[#E5E7EB] bg-white text-[#1F2937] hover:bg-[#FAFAFA]'
                   }`}
                 >
                   <span className="block text-xs font-semibold">{lang === 'ne' ? m.ne : m.en}</span>
-                  <span className="block text-[11px] text-[#496257] mt-0.5">{lang === 'ne' ? m.hintNe : m.hintEn}</span>
+                  <span className="block text-[13px] text-[#4B5563] mt-0.5">{lang === 'ne' ? m.hintNe : m.hintEn}</span>
                 </button>
               ))}
             </div>
@@ -822,29 +822,29 @@ export function CheckoutPage() {
 
         {/* Right: Multi-Cooperative Order Splitting Summary */}
         <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
-          <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-5">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-base text-[#0C2A1E]">
+              <h2 className="font-semibold text-base text-[#18181B]">
                 {lang === 'ne' ? 'विक्रेता अनुसार अर्डर विभाजन' : 'Order Split by Seller Organization'}
               </h2>
-              <span className="text-xs text-[#284035] tabular-nums">
+              <span className="text-xs text-[#1F2937] tabular-nums">
                 {lang === 'ne' ? `${toNepaliDigits(groups.length)} अर्डर` : `${groups.length} order(s)`}
               </span>
             </div>
 
             {validating ? (
-              <div className="h-32 bg-[#E8EFEA] rounded-lg animate-pulse" />
+              <div className="h-32 bg-[#F3F4F6] rounded-lg animate-pulse" />
             ) : (
               <div className="space-y-5">
                 {groups.map((g) => {
                   const opt = coopOptions[g.cooperative.id] || { deliveryMode: 'delivery', promoCode: '' };
                   return (
-                    <div key={g.cooperative.id} className="p-4 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] space-y-3">
+                    <div key={g.cooperative.id} className="p-4 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] space-y-3">
                       <div className="flex items-center justify-between">
                         <button
                           type="button"
                           onClick={() => navigate(`/store/${g.cooperative.slug}`)}
-                          className="font-semibold text-sm text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
+                          className="font-semibold text-sm text-[#18181B] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
                         >
                           {lang === 'ne' ? g.cooperative.store_name_ne : g.cooperative.store_name_en}
                         </button>
@@ -859,13 +859,13 @@ export function CheckoutPage() {
                               setCoopOptions(next);
                               revalidate(next);
                             }}
-                            className="text-xs border border-[#D2DFD7] rounded px-2 py-1 bg-white"
+                            className="text-xs border border-[#E5E7EB] rounded px-2 py-1 bg-white"
                           >
                             <option value="delivery">{lang === 'ne' ? 'डेलिभरी' : 'Delivery'}</option>
                             <option value="pickup">{lang === 'ne' ? 'पसलबाट पिकअप' : 'Store Pickup'}</option>
                           </select>
                         ) : (
-                          <span className="text-xs text-[#284035] inline-flex items-center gap-1">
+                          <span className="text-xs text-[#1F2937] inline-flex items-center gap-1">
                             <Truck className="w-3.5 h-3.5" /> {lang === 'ne' ? 'डेलिभरी' : 'Delivery'}
                           </span>
                         )}
@@ -878,13 +878,13 @@ export function CheckoutPage() {
                               <button
                                 type="button"
                                 onClick={() => navigate(`/product/${item.product.slug}`)}
-                                className="text-[#284035] hover:text-[#0F6B46] hover:underline text-left cursor-pointer"
+                                className="text-[#1F2937] hover:text-[#0F6B46] hover:underline text-left cursor-pointer"
                               >
                                 {lang === 'ne' ? item.product.name_ne : item.product.name_en} ×{' '}
                                 {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity}
                               </button>
                             ) : (
-                              <span className="text-[#284035]">
+                              <span className="text-[#1F2937]">
                                 {lang === 'ne' ? item.product.name_ne : item.product.name_en} ×{' '}
                                 {lang === 'ne' ? toNepaliDigits(item.quantity) : item.quantity}
                               </span>
@@ -927,13 +927,13 @@ export function CheckoutPage() {
                       </div>
 
                       {paymentMethod === 'bank_transfer' && g.deliveryConfig?.bank_payment_instructions_ne && (
-                        <p className="text-xs text-[#284035] bg-white p-2 rounded border border-[#D2DFD7]">
+                        <p className="text-xs text-[#1F2937] bg-white p-2 rounded border border-[#E5E7EB]">
                           {g.deliveryConfig.bank_payment_instructions_ne}
                         </p>
                       )}
 
-                      <div className="pt-2 border-t border-[#D2DFD7] space-y-1 text-xs tabular-nums">
-                        <div className="flex justify-between text-[#284035]">
+                      <div className="pt-2 border-t border-[#E5E7EB] space-y-1 text-xs tabular-nums">
+                        <div className="flex justify-between text-[#1F2937]">
                           <span>{lang === 'ne' ? 'उप-जम्मा' : 'Subtotal'}</span>
                           <span>{formatNPR(g.subtotal, lang)}</span>
                         </div>
@@ -943,11 +943,11 @@ export function CheckoutPage() {
                             <span>-{formatNPR(g.discount, lang)}</span>
                           </div>
                         )}
-                        <div className="flex justify-between text-[#284035]">
+                        <div className="flex justify-between text-[#1F2937]">
                           <span>{lang === 'ne' ? 'डेलिभरी शुल्क' : 'Delivery Fee'}</span>
                           <span>{g.deliveryFee === 0 ? (lang === 'ne' ? 'निःशुल्क' : 'Free') : formatNPR(g.deliveryFee, lang)}</span>
                         </div>
-                        <div className="flex justify-between font-bold text-[#0C2A1E] pt-1">
+                        <div className="flex justify-between font-bold text-[#18181B] pt-1">
                           <span>{lang === 'ne' ? 'पसल जम्मा' : 'Order Total'}</span>
                           <span>{formatNPR(g.total, lang)}</span>
                         </div>
@@ -958,8 +958,8 @@ export function CheckoutPage() {
               </div>
             )}
 
-            <div className="pt-3 border-t border-[#D2DFD7] flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'कुल जम्मा' : 'Grand Total'}</span>
+            <div className="pt-3 border-t border-[#E5E7EB] flex items-center justify-between">
+              <span className="text-sm font-semibold text-[#18181B]">{lang === 'ne' ? 'कुल जम्मा' : 'Grand Total'}</span>
               <span className="text-xl font-bold text-[#0F6B46] tabular-nums">{formatNPR(grandTotal, lang)}</span>
             </div>
 

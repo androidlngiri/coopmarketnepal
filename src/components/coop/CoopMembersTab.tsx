@@ -177,18 +177,18 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 bg-white border border-[#D2DFD7] rounded-xl p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 bg-white border border-[#E5E7EB] rounded-xl p-5">
         <div className="space-y-1 max-w-2xl">
-          <h2 className="font-display text-lg font-bold text-[#0C2A1E] flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18181B] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#0F6B46]" />
             {lang === 'ne' ? 'सदस्य तथा उत्पादक सूची' : 'Members & Producers Directory'}
           </h2>
-          <p className="text-xs text-[#284035]">
+          <p className="text-xs text-[#1F2937]">
             {lang === 'ne'
               ? 'सामान थप्दा "सदस्यको उत्पादन" छानेर यी सदस्यहरूलाई ट्याग गर्न सकिन्छ। यसले सदस्यमा अपनत्व र ग्राहकमा विश्वास बढाउँछ।'
               : 'Tag these members on their products so buyers see the authentic producer while keeping private phone numbers hidden.'}
           </p>
-          <p className="text-[11px] text-[#496257] inline-flex items-center gap-1 pt-0.5">
+          <p className="text-[13px] text-[#4B5563] inline-flex items-center gap-1 pt-0.5">
             <Lock className="w-3 h-3 text-[#0F6B46]" />
             {lang === 'ne'
               ? 'सदस्यको फोन नं. र कोड पूर्ण रूपमा गोप्य रहन्छ; अर्डर सहकारीकै मार्फत आउनेछ।'
@@ -234,7 +234,7 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-[#496257] absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-2.5" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -242,7 +242,7 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
             className="pl-9 h-9 text-xs bg-white"
           />
         </div>
-        <span className="text-xs text-[#496257] tabular-nums">
+        <span className="text-xs text-[#4B5563] tabular-nums">
           {lang === 'ne'
             ? `जम्मा सदस्य: ${toNepaliDigits(members.length)}`
             : `Total members: ${members.length}`}
@@ -250,9 +250,9 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-10 text-center space-y-3">
-          <Users className="w-8 h-8 text-[#496257] mx-auto opacity-60" />
-          <p className="text-sm text-[#284035]">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-10 text-center space-y-3">
+          <Users className="w-8 h-8 text-[#4B5563] mx-auto opacity-60" />
+          <p className="text-sm text-[#1F2937]">
             {members.length === 0
               ? lang === 'ne'
                 ? 'अहिलेसम्म कुनै सदस्य थपिएको छैन। एक-एक गरी थप्नुहोस् वा CSV बाट एकैचोटि आयात गर्नुहोस्।'
@@ -282,10 +282,10 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
             return (
               <div
                 key={m.id}
-                className="bg-white border border-[#D2DFD7] rounded-xl p-4 flex flex-col justify-between gap-3"
+                className="bg-white border border-[#E5E7EB] rounded-xl p-4 flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#E8EFEA] border border-[#D2DFD7] overflow-hidden shrink-0 flex items-center justify-center text-sm font-bold text-[#0F6B46]">
+                  <div className="w-12 h-12 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center text-sm font-bold text-[#0F6B46]">
                     {m.photo_url ? (
                       <img src={m.photo_url} alt={displayName} className="w-full h-full object-cover" />
                     ) : (
@@ -293,28 +293,28 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold text-sm text-[#0C2A1E] truncate">{displayName}</p>
+                    <p className="font-semibold text-sm text-[#18181B] truncate">{displayName}</p>
                     {(m.ward_or_village || m.district) && (
-                      <p className="text-xs text-[#496257] flex items-center gap-1 truncate">
+                      <p className="text-xs text-[#4B5563] flex items-center gap-1 truncate">
                         <MapPin className="w-3 h-3 shrink-0" />
                         <span className="truncate">
                           {[m.ward_or_village, m.district].filter(Boolean).join(', ')}
                         </span>
                       </p>
                     )}
-                    {m.bio_ne && <p className="text-xs text-[#284035] line-clamp-2">{m.bio_ne}</p>}
+                    {m.bio_ne && <p className="text-xs text-[#1F2937] line-clamp-2">{m.bio_ne}</p>}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#E8EFEA] text-xs">
-                  <div className="flex items-center gap-2 text-[#496257]">
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#F3F4F6] text-xs">
+                  <div className="flex items-center gap-2 text-[#4B5563]">
                     <span className="inline-flex items-center gap-1 font-medium text-[#0F6B46]">
                       <Package className="w-3.5 h-3.5" />
                       {lang === 'ne'
                         ? `${toNepaliDigits(m.product_count || 0)} उत्पादन`
                         : `${m.product_count || 0} products`}
                     </span>
-                    {m.member_code && <span className="font-mono text-[11px]">#{m.member_code}</span>}
+                    {m.member_code && <span className="font-mono text-[13px]">#{m.member_code}</span>}
                   </div>
                   <div className="flex items-center gap-1">
                     <Button

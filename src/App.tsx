@@ -31,7 +31,7 @@ function RouteLoadingFallback() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 flex items-center justify-center">
       <div
-        className="w-7 h-7 rounded-full border-2 border-[#D2DFD7] border-t-[#0F6B46] animate-spin"
+        className="w-7 h-7 rounded-full border-2 border-[#E5E7EB] border-t-[#0F6B46] animate-spin"
         role="status"
         aria-label={lang === 'ne' ? 'लोड हुँदैछ' : 'Loading'}
       />
@@ -167,7 +167,7 @@ function RouterView() {
 export default function App() {
   return (
     <AppProvider>
-      <div className="min-h-screen flex flex-col bg-[#F4F7F5] text-[#0C2A1E]">
+      <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#18181B]">
         <Header />
         <main className="flex-1 pb-[68px] md:pb-0">
           <Suspense fallback={<RouteLoadingFallback />}>

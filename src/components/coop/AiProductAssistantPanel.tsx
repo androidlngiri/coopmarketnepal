@@ -153,17 +153,17 @@ export function AiProductAssistantPanel({
   };
 
   return (
-    <div className="rounded-xl border border-[#B6C8BE] bg-[#F4F7F5] p-4 space-y-3">
+    <div className="rounded-xl border border-[#D1D5DB] bg-[#FAFAFA] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-[#0F6B46]/10 text-[#0F6B46] flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#0C2A1E]">
+            <h3 className="text-sm font-bold text-[#18181B]">
               {lang === 'ne' ? 'AI उत्पादन विवरण सहायक (Gemini)' : 'AI Product Assistant (Gemini)'}
             </h3>
-            <p className="text-xs text-[#284035]">
+            <p className="text-xs text-[#1F2937]">
               {lang === 'ne'
                 ? 'उत्पादनको नाम मात्र राखेर विवरण, विशेषता, प्रयोग विधि, भण्डारण र SEO स्वतः भर्नुहोस्।'
                 : 'Enter product name to auto-draft descriptions, highlights, care instructions, and SEO.'}
@@ -176,7 +176,7 @@ export function AiProductAssistantPanel({
             className={`px-2.5 py-1 rounded-md border font-semibold tabular-nums ${
               quotaExhausted
                 ? 'bg-red-50 border-red-200 text-[#B91C1C]'
-                : 'bg-white border-[#D2DFD7] text-[#0C2A1E]'
+                : 'bg-white border-[#E5E7EB] text-[#18181B]'
             }`}
           >
             {lang === 'ne'
@@ -194,12 +194,12 @@ export function AiProductAssistantPanel({
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-lg border border-[#D2DFD7] bg-white p-0.5 text-xs">
+        <div className="flex items-center rounded-lg border border-[#E5E7EB] bg-white p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setAiLang('ne')}
             className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-              aiLang === 'ne' ? 'bg-[#0C2E22] text-white' : 'text-[#284035]'
+              aiLang === 'ne' ? 'bg-[#0C2E22] text-white' : 'text-[#1F2937]'
             }`}
           >
             नेपाली (Default)
@@ -208,7 +208,7 @@ export function AiProductAssistantPanel({
             type="button"
             onClick={() => setAiLang('en')}
             className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-              aiLang === 'en' ? 'bg-[#0C2E22] text-white' : 'text-[#284035]'
+              aiLang === 'en' ? 'bg-[#0C2E22] text-white' : 'text-[#1F2937]'
             }`}
           >
             English
@@ -234,7 +234,7 @@ export function AiProductAssistantPanel({
         <button
           type="button"
           onClick={() => setShowAdvancedHints((v) => !v)}
-          className="text-xs text-[#284035] hover:text-[#0C2A1E] underline cursor-pointer ml-1"
+          className="text-xs text-[#1F2937] hover:text-[#18181B] underline cursor-pointer ml-1"
         >
           {showAdvancedHints
             ? lang === 'ne'
@@ -246,7 +246,7 @@ export function AiProductAssistantPanel({
         </button>
 
         {modelName && (
-          <span className="ml-auto text-xs font-mono text-[#496257]">{modelName}</span>
+          <span className="ml-auto text-xs font-mono text-[#4B5563]">{modelName}</span>
         )}
       </div>
 
@@ -318,8 +318,8 @@ export function AiProductAssistantPanel({
       )}
 
       {showHistory && history.length > 0 && (
-        <div className="bg-white border border-[#D2DFD7] rounded-lg p-3 space-y-2 max-h-56 overflow-y-auto">
-          <p className="text-xs font-semibold text-[#0C2A1E]">
+        <div className="bg-white border border-[#E5E7EB] rounded-lg p-3 space-y-2 max-h-56 overflow-y-auto">
+          <p className="text-xs font-semibold text-[#18181B]">
             {lang === 'ne' ? 'संस्थाको हालैका AI सिर्जना इतिहास' : 'Organization Recent AI Generations'}
           </p>
           {history.map((h) => {
@@ -330,13 +330,13 @@ export function AiProductAssistantPanel({
             return (
               <div
                 key={h.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#E8EFEA] last:border-b-0 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#F3F4F6] last:border-b-0 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-[#0C2A1E] truncate">
-                    {h.product_name_input} <span className="font-mono text-xs text-[#496257]">({h.language})</span>
+                  <p className="font-medium text-[#18181B] truncate">
+                    {h.product_name_input} <span className="font-mono text-xs text-[#4B5563]">({h.language})</span>
                   </p>
-                  <p className="text-xs text-[#284035]">
+                  <p className="text-xs text-[#1F2937]">
                     {h.generation_date_ktm} · {h.status} {h.counts_toward_quota ? '· Quota Used' : '· Not Counted'}
                   </p>
                 </div>

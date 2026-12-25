@@ -230,34 +230,34 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
   const activeConv = conversations.find((c) => c.id === activeId) || null;
 
   return (
-    <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+    <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
       {/* Left: Conversation List */}
-      <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#D2DFD7] bg-[#F4F7F5] flex flex-col">
-        <div className="px-4 py-3 border-b border-[#D2DFD7] flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#0C2A1E]">
+      <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E5E7EB] bg-[#FAFAFA] flex flex-col">
+        <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[#18181B]">
             {lang === 'ne' ? '१:१ प्रत्यक्ष संवाद (Chat)' : '1:1 Direct Inquiries'}
           </h3>
-          <span className="text-xs text-[#496257] tabular-nums">
+          <span className="text-xs text-[#4B5563] tabular-nums">
             {lang === 'ne' ? toNepaliDigits(conversations.length) : conversations.length}
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-[#D2DFD7] max-h-[280px] lg:max-h-[520px]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[#E5E7EB] max-h-[280px] lg:max-h-[520px]">
           {loadingList ? (
             <div className="p-4 space-y-2">
               {[1, 2, 3].map((n) => (
-                <div key={n} className="h-14 rounded-lg bg-[#D2DFD7]/60 animate-pulse" />
+                <div key={n} className="h-14 rounded-lg bg-[#E5E7EB]/60 animate-pulse" />
               ))}
             </div>
           ) : conversations.length === 0 ? (
-            <div className="p-6 text-center space-y-2 text-xs text-[#284035]">
+            <div className="p-6 text-center space-y-2 text-xs text-[#1F2937]">
               <MessageSquare className="w-7 h-7 mx-auto opacity-40" />
               <p>
                 {lang === 'ne'
                   ? 'अहिलेसम्म कुनै १:१ संवाद सुरु भएको छैन।'
                   : 'No 1:1 conversations started yet.'}
               </p>
-              <p className="text-xs text-[#496257]">
+              <p className="text-xs text-[#4B5563]">
                 {lang === 'ne'
                   ? 'बजार वा पसल पेजबाट "१:१ प्रत्यक्ष संवाद" छानी कुराकानी सुरु गर्न सक्नुहुन्छ।'
                   : 'Start a conversation from any product or organization storefront page.'}
@@ -283,16 +283,16 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#0C2A1E] truncate">{counterparty}</p>
+                    <p className="text-xs font-semibold text-[#18181B] truncate">{counterparty}</p>
                     {unread > 0 && (
                       <span className="text-xs font-bold text-[#0F6B46] tabular-nums shrink-0">
                         {lang === 'ne' ? `${toNepaliDigits(unread)} नयाँ` : `${unread} new`}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-medium text-[#284035] truncate mt-0.5">{conv.subject}</p>
+                  <p className="text-xs font-medium text-[#1F2937] truncate mt-0.5">{conv.subject}</p>
                   {conv.last_message_preview && (
-                    <p className="text-xs text-[#496257] truncate mt-0.5">{conv.last_message_preview}</p>
+                    <p className="text-xs text-[#4B5563] truncate mt-0.5">{conv.last_message_preview}</p>
                   )}
                 </button>
               );
@@ -304,14 +304,14 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
       {/* Right: Active Thread */}
       <div className="lg:col-span-8 flex flex-col bg-white">
         {!activeConv ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2 text-sm text-[#284035]">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2 text-sm text-[#1F2937]">
             <MessageSquare className="w-8 h-8 opacity-40" />
             <p>{lang === 'ne' ? 'कुराकानी हेर्न बायाँतर्फको संवाद छान्नुहोस्।' : 'Select a conversation thread to view messages.'}</p>
           </div>
         ) : (
           <>
             {/* Thread Header */}
-            <div className="px-4 py-3 border-b border-[#D2DFD7] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {scope === 'buyer' && activeConv.cooperative?.logo_url ? (
                   <SafeImage
@@ -320,22 +320,22 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                     variant="store"
                     compact
                     lang={lang}
-                    className="w-9 h-9 rounded-lg border border-[#D2DFD7] shrink-0"
+                    className="w-9 h-9 rounded-lg border border-[#E5E7EB] shrink-0"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] flex items-center justify-center shrink-0">
                     <Store className="w-4 h-4 text-[#0F6B46]" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0C2A1E] truncate">
+                  <p className="text-sm font-semibold text-[#18181B] truncate">
                     {scope === 'seller'
                       ? activeConv.buyer?.full_name_ne || activeConv.buyer?.full_name
                       : lang === 'ne'
                       ? activeConv.cooperative?.name_ne
                       : activeConv.cooperative?.name_en}
                   </p>
-                  <p className="text-xs text-[#284035] truncate">
+                  <p className="text-xs text-[#1F2937] truncate">
                     {activeConv.subject}
                     {activeConv.cooperative?.district && scope === 'buyer' ? ` · ${activeConv.cooperative.district}` : ''}
                   </p>
@@ -357,12 +357,12 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[400px]">
               {loadingMsgs ? (
-                <div className="flex items-center justify-center py-12 text-xs text-[#284035] gap-2">
+                <div className="flex items-center justify-center py-12 text-xs text-[#1F2937] gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{lang === 'ne' ? 'सन्देशहरू लोड हुँदैछन्...' : 'Loading messages...'}</span>
                 </div>
               ) : messages.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#496257]">
+                <div className="py-12 text-center text-xs text-[#4B5563]">
                   {lang === 'ne'
                     ? 'अहिलेसम्म सन्देश छैन। मूल्य, गुणस्तर वा डेलिभरी सम्बन्धी सन्देश पठाउनुहोस्।'
                     : 'No messages yet. Send a message, product inquiry, or document attachment.'}
@@ -374,7 +374,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                     <div key={m.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
                       <div
                         className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm space-y-2 ${
-                          isMine ? 'bg-[#0C2E22] text-white' : 'bg-[#F4F7F5] border border-[#D2DFD7] text-[#0C2A1E]'
+                          isMine ? 'bg-[#0C2E22] text-white' : 'bg-[#FAFAFA] border border-[#E5E7EB] text-[#18181B]'
                         }`}
                       >
                         {m.linked_product && (
@@ -384,7 +384,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                             className={`w-full text-left p-2 rounded-lg border text-xs cursor-pointer ${
                               isMine
                                 ? 'bg-white/10 border-white/20 text-white'
-                                : 'bg-white border-[#D2DFD7] text-[#0C2A1E]'
+                                : 'bg-white border-[#E5E7EB] text-[#18181B]'
                             }`}
                           >
                             <p className="font-semibold truncate">
@@ -420,7 +420,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                             className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${
                               isMine
                                 ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                                : 'border-[#D2DFD7] bg-white text-[#0C2A1E] hover:bg-[#E8EFEA]'
+                                : 'border-[#E5E7EB] bg-white text-[#18181B] hover:bg-[#F3F4F6]'
                             }`}
                           >
                             <FileText className="w-4 h-4 shrink-0" />
@@ -430,7 +430,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
 
                         {m.message_text && <p className="whitespace-pre-line leading-relaxed">{m.message_text}</p>}
                       </div>
-                      <span className="text-xs text-[#496257] mt-1 px-1">
+                      <span className="text-xs text-[#4B5563] mt-1 px-1">
                         {formatDateBS(m.created_at, lang)}
                       </span>
                     </div>
@@ -441,10 +441,10 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
             </div>
 
             {/* Composer */}
-            <form onSubmit={handleSend} className="p-3 border-t border-[#D2DFD7] bg-[#F4F7F5] space-y-2">
+            <form onSubmit={handleSend} className="p-3 border-t border-[#E5E7EB] bg-[#FAFAFA] space-y-2">
               {pendingFile && (
-                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#D2DFD7] text-xs">
-                  <span className="inline-flex items-center gap-1.5 truncate text-[#0C2A1E]">
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#E5E7EB] text-xs">
+                  <span className="inline-flex items-center gap-1.5 truncate text-[#18181B]">
                     {pendingFile.isImage ? (
                       <ImageIcon className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
                     ) : (
@@ -455,7 +455,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                   <button
                     type="button"
                     onClick={() => setPendingFile(null)}
-                    className="text-[#496257] hover:text-[#DC2626] cursor-pointer"
+                    className="text-[#4B5563] hover:text-[#DC2626] cursor-pointer"
                     aria-label="Remove attachment"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   title={lang === 'ne' ? 'फाइल वा फोटो संलग्न गर्नुहोस्' : 'Attach image or document'}
-                  className="h-10 w-10 rounded-lg border border-[#D2DFD7] bg-white text-[#284035] hover:text-[#0C2A1E] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                  className="h-10 w-10 rounded-lg border border-[#E5E7EB] bg-white text-[#1F2937] hover:text-[#18181B] inline-flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
@@ -492,7 +492,7 @@ export function B2BChatPanel({ scope, initialConversationId }: B2BChatPanelProps
                       ? 'सन्देश लेख्नुहोस् (दर, गुणस्तर, डेलिभरी सर्त)...'
                       : 'Write a message (rate, quality, delivery terms)...'
                   }
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#D2DFD7] bg-white text-xs sm:text-sm text-[#0C2A1E] focus:outline-none focus:border-[#0C2A1E]"
+                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs sm:text-sm text-[#18181B] focus:outline-none focus:border-[#18181B]"
                 />
                 <Button type="submit" disabled={sending || (!text.trim() && !pendingFile)}>
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

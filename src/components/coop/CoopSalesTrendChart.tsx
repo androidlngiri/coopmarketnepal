@@ -67,20 +67,20 @@ function SalesTooltipContent({ active, payload, lang }: CustomTooltipProps) {
   const point = payload[0].payload;
 
   return (
-    <div className="bg-white border border-[#D2DFD7] rounded-lg shadow-md px-3.5 py-2.5 text-xs space-y-1.5 min-w-[180px]">
-      <div className="border-b border-[#E8EFEA] pb-1.5">
-        <p className="font-semibold text-[#0C2A1E]">{point.fullDateLabel}</p>
-        <p className="text-xs font-mono text-[#496257] tabular-nums">{point.day}</p>
+    <div className="bg-white border border-[#E5E7EB] rounded-lg shadow-md px-3.5 py-2.5 text-xs space-y-1.5 min-w-[180px]">
+      <div className="border-b border-[#F3F4F6] pb-1.5">
+        <p className="font-semibold text-[#18181B]">{point.fullDateLabel}</p>
+        <p className="text-xs font-mono text-[#4B5563] tabular-nums">{point.day}</p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-[#284035]">
+        <span className="flex items-center gap-1.5 text-[#1F2937]">
           <span className="w-2.5 h-0.5 bg-[#0F6B46] inline-block" aria-hidden="true" />
           {lang === 'ne' ? 'दैनिक बिक्री' : 'Revenue'}
         </span>
-        <span className="font-semibold text-[#0C2A1E] tabular-nums">{formatNPR(point.revenue, lang)}</span>
+        <span className="font-semibold text-[#18181B] tabular-nums">{formatNPR(point.revenue, lang)}</span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-[#284035]">
+        <span className="flex items-center gap-1.5 text-[#1F2937]">
           <span className="w-2.5 h-0.5 bg-[#1D4E89] inline-block" aria-hidden="true" />
           {lang === 'ne' ? 'अर्डर संख्या' : 'Orders'}
         </span>
@@ -133,31 +133,31 @@ export function CoopSalesTrendChart({
 
   if (loading) {
     return (
-      <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4" aria-busy="true">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4" aria-busy="true">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1.5">
-            <div className="h-4 w-48 rounded bg-[#E8EFEA] animate-pulse" />
-            <div className="h-3 w-64 rounded bg-[#E8EFEA] animate-pulse" />
+            <div className="h-4 w-48 rounded bg-[#F3F4F6] animate-pulse" />
+            <div className="h-3 w-64 rounded bg-[#F3F4F6] animate-pulse" />
           </div>
-          <div className="h-8 w-44 rounded-lg bg-[#E8EFEA] animate-pulse" />
+          <div className="h-8 w-44 rounded-lg bg-[#F3F4F6] animate-pulse" />
         </div>
-        <div className="h-64 w-full rounded-lg bg-[#F4F7F5] animate-pulse" />
+        <div className="h-64 w-full rounded-lg bg-[#FAFAFA] animate-pulse" />
       </div>
     );
   }
 
   return (
     <section
-      className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4"
+      className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4"
       aria-label={lang === 'ne' ? 'पछिल्लो १४ दिनको अर्डर र बिक्री ट्रेन्ड' : '14-Day Orders and Revenue Trend'}
     >
       {/* Header & Summary */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-sm text-[#0C2A1E]">
+          <h2 className="font-semibold text-sm text-[#18181B]">
             {lang === 'ne' ? 'पछिल्लो १४ दिनको अर्डर र बिक्री ट्रेन्ड' : '14-Day Orders & Revenue Trend'}
           </h2>
-          <p className="text-xs text-[#496257]">
+          <p className="text-xs text-[#4B5563]">
             {lang === 'ne'
               ? 'नेपाल समय (Asia/Kathmandu) अनुसार दैनिक अर्डर संख्या र कुल कारोबार'
               : 'Daily order count and revenue performance in Nepal Time (Asia/Kathmandu)'}
@@ -167,7 +167,7 @@ export function CoopSalesTrendChart({
         <div className="flex flex-wrap items-center gap-3">
           {/* Interactive Metric Filter */}
           <div
-            className="inline-flex items-center gap-1 p-1 bg-[#E8EFEA] rounded-lg"
+            className="inline-flex items-center gap-1 p-1 bg-[#F3F4F6] rounded-lg"
             role="group"
             aria-label={lang === 'ne' ? 'चार्ट दृश्य छान्नुहोस्' : 'Select chart series'}
           >
@@ -184,8 +184,8 @@ export function CoopSalesTrendChart({
                 onClick={() => setMetricView(opt.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   metricView === opt.id
-                    ? 'bg-white text-[#0C2A1E] shadow-sm'
-                    : 'text-[#284035] hover:text-[#0C2A1E]'
+                    ? 'bg-white text-[#18181B] shadow-sm'
+                    : 'text-[#1F2937] hover:text-[#18181B]'
                 }`}
               >
                 {lang === 'ne' ? opt.ne : opt.en}
@@ -196,27 +196,27 @@ export function CoopSalesTrendChart({
       </div>
 
       {/* Inline KPI Strip + Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2 border-b border-[#E8EFEA] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2 border-b border-[#F3F4F6] text-xs">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
           <div>
-            <span className="text-[#496257] mr-1.5">{lang === 'ne' ? '१४ दिनको बिक्री:' : '14d Revenue:'}</span>
+            <span className="text-[#4B5563] mr-1.5">{lang === 'ne' ? '१४ दिनको बिक्री:' : '14d Revenue:'}</span>
             <span className="font-bold text-[#0F6B46]">{formatNPR(totalRevenue14d, lang)}</span>
           </div>
           <div>
-            <span className="text-[#496257] mr-1.5">{lang === 'ne' ? 'जम्मा अर्डर:' : 'Orders:'}</span>
+            <span className="text-[#4B5563] mr-1.5">{lang === 'ne' ? 'जम्मा अर्डर:' : 'Orders:'}</span>
             <span className="font-bold text-[#1D4E89]">
               {lang === 'ne' ? toNepaliDigits(totalOrders14d) : totalOrders14d}
             </span>
           </div>
           {totalOrders14d > 0 && (
             <div>
-              <span className="text-[#496257] mr-1.5">{lang === 'ne' ? 'औसत अर्डर:' : 'Avg Order:'}</span>
-              <span className="font-semibold text-[#0C2A1E]">{formatNPR(avgOrderValue, lang)}</span>
+              <span className="text-[#4B5563] mr-1.5">{lang === 'ne' ? 'औसत अर्डर:' : 'Avg Order:'}</span>
+              <span className="font-semibold text-[#18181B]">{formatNPR(avgOrderValue, lang)}</span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-[#284035]">
+        <div className="flex items-center gap-4 text-xs text-[#1F2937]">
           {metricView !== 'orders' && (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="w-3 h-0.5 bg-[#0F6B46] inline-block" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function CoopSalesTrendChart({
       {/* Recharts Line Chart */}
       {chartData.length === 0 ? (
         <div className="py-10 text-center space-y-2">
-          <p className="text-xs text-[#496257]">
+          <p className="text-xs text-[#4B5563]">
             {lang === 'ne' ? 'अहिलेसम्म बिक्री डाटा उपलब्ध छैन।' : 'No sales timeline available yet.'}
           </p>
         </div>
@@ -243,11 +243,11 @@ export function CoopSalesTrendChart({
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E8EFEA" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#F3F4F6" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="axisLabel"
-                tick={{ fontSize: 11, fill: '#496257' }}
-                axisLine={{ stroke: '#D2DFD7' }}
+                tick={{ fontSize: 11, fill: '#4B5563' }}
+                axisLine={{ stroke: '#E5E7EB' }}
                 tickLine={false}
                 minTickGap={16}
               />
@@ -257,7 +257,7 @@ export function CoopSalesTrendChart({
                   orientation="left"
                   width={56}
                   tickFormatter={(val) => formatCompactRevenue(Number(val), lang)}
-                  tick={{ fontSize: 11, fill: '#496257' }}
+                  tick={{ fontSize: 11, fill: '#4B5563' }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -276,7 +276,7 @@ export function CoopSalesTrendChart({
               )}
               <Tooltip
                 content={<SalesTooltipContent lang={lang} />}
-                cursor={{ stroke: '#B6C8BE', strokeWidth: 1, strokeDasharray: '4 4' }}
+                cursor={{ stroke: '#D1D5DB', strokeWidth: 1, strokeDasharray: '4 4' }}
               />
               {metricView !== 'orders' && (
                 <Line
@@ -312,7 +312,7 @@ export function CoopSalesTrendChart({
 
       {/* Empty activity notice */}
       {totalOrders14d === 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#284035] bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#1F2937] bg-[#FAFAFA] border border-[#E5E7EB] rounded-lg px-3 py-2">
           <span>
             {(salesMeta?.olderOrdersCount || 0) > 0
               ? lang === 'ne'

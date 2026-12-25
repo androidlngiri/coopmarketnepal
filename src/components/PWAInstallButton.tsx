@@ -58,15 +58,15 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
           aria-modal="true"
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-white border border-[#D2DFD7] p-6 shadow-xl space-y-4"
+            className="w-full max-w-sm rounded-2xl bg-white border border-[#E5E7EB] p-6 shadow-xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <h3 className="text-lg font-bold text-[#0C2A1E]">
+                <h3 className="text-lg font-bold text-[#18181B]">
                   {lang === 'ne' ? 'iPhone / iPad मा एप थप्नुहोस्' : 'Install on iPhone / iPad'}
                 </h3>
-                <p className="text-sm text-[#284035]">
+                <p className="text-sm text-[#1F2937]">
                   {lang === 'ne'
                     ? 'छिटो र सहज मोबाइल प्रयोगका लागि होम स्क्रिनमा राख्नुहोस्।'
                     : 'Add Common Marketplace to your home screen for fast app-like access.'}
@@ -75,14 +75,14 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#496257] hover:bg-[#E8EFEA] cursor-pointer shrink-0"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer shrink-0"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <ol className="space-y-3 text-sm text-[#0C2A1E] bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl p-4">
+            <ol className="space-y-3 text-sm text-[#18181B] bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl p-4">
               <li className="flex items-start gap-2.5">
                 <span className="w-6 h-6 rounded-full bg-[#0F6B46] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                   १

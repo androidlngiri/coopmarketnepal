@@ -248,10 +248,10 @@ export function SuperAdminDashboardPage() {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
         <ShieldCheck className="w-10 h-10 mx-auto text-[#0F6B46]" />
-        <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">
+        <h1 className="font-display text-2xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'सुपर एडमिन नियन्त्रण कक्ष' : 'SaaS Super-Admin Control Panel'}
         </h1>
-        <p className="text-sm text-[#284035]">
+        <p className="text-sm text-[#1F2937]">
           {user
             ? lang === 'ne'
               ? `तपाईं हाल ${user.email || user.phone} (${user.role}) बाट लगइन हुनुहुन्छ। यहाँ प्रवेश गर्न सुपर एडमिन खाता आवश्यक छ।`
@@ -396,11 +396,11 @@ export function SuperAdminDashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <aside className="lg:col-span-3 bg-white border border-[#D2DFD7] rounded-xl p-4 space-y-4">
-        <div className="pb-3 border-b border-[#D2DFD7] flex items-center justify-between gap-2">
+      <aside className="lg:col-span-3 bg-white border border-[#E5E7EB] rounded-xl p-4 space-y-4">
+        <div className="pb-3 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs text-[#0F6B46] font-semibold">SaaS Super Admin</p>
-            <p className="font-semibold text-sm text-[#0C2A1E] truncate">{user.full_name}</p>
+            <p className="font-semibold text-sm text-[#18181B] truncate">{user.full_name}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <NotificationBell compact />
@@ -423,7 +423,7 @@ export function SuperAdminDashboardPage() {
               type="button"
               onClick={() => setTab(item.id)}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer text-left ${
-                tab === item.id ? 'bg-[#0C2E22] text-white' : 'text-[#284035] hover:bg-[#E8EFEA]'
+                tab === item.id ? 'bg-[#0C2E22] text-white' : 'text-[#1F2937] hover:bg-[#F3F4F6]'
               }`}
             >
               {item.icon}
@@ -432,15 +432,15 @@ export function SuperAdminDashboardPage() {
           ))}
         </nav>
 
-        <div className="pt-3 border-t border-[#D2DFD7] space-y-1.5">
-          <p className="px-2 text-xs font-semibold uppercase tracking-wider text-[#496257]">
+        <div className="pt-3 border-t border-[#E5E7EB] space-y-1.5">
+          <p className="px-2 text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
             {lang === 'ne' ? 'प्रणाली मर्मत (System Maintenance)' : 'System Maintenance'}
           </p>
           <button
             type="button"
             onClick={() => setTab('maintenance')}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer text-left ${
-              tab === 'maintenance' ? 'bg-[#0F6B46] text-white' : 'text-[#284035] hover:bg-[#E8EFEA]'
+              tab === 'maintenance' ? 'bg-[#0F6B46] text-white' : 'text-[#1F2937] hover:bg-[#F3F4F6]'
             }`}
           >
             <Database className="w-4 h-4 shrink-0" />
@@ -450,11 +450,11 @@ export function SuperAdminDashboardPage() {
           </button>
         </div>
 
-        <div className="pt-3 border-t border-[#D2DFD7]">
+        <div className="pt-3 border-t border-[#E5E7EB]">
           <button
             type="button"
             onClick={logout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#284035] hover:bg-red-50 hover:text-[#B91C1C] transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#1F2937] hover:bg-red-50 hover:text-[#B91C1C] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>{lang === 'ne' ? 'बाहिर निस्कनुहोस् (Sign Out)' : 'Sign Out'}</span>
@@ -470,9 +470,9 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('cooperatives')}
-                className="text-left bg-white border border-[#D2DFD7] rounded-xl p-4 hover:border-[#0C2A1E]/40 transition-colors cursor-pointer"
+                className="text-left bg-white border border-[#E5E7EB] rounded-xl p-4 hover:border-[#18181B]/40 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'जम्मा संस्था तथा समूह' : 'Total Organizations'}</p>
+                <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'जम्मा संस्था तथा समूह' : 'Total Organizations'}</p>
                 <p className="text-2xl font-bold tabular-nums mt-1">
                   {lang === 'ne' ? toNepaliDigits(coopCounts.total || 0) : coopCounts.total || 0}
                 </p>
@@ -486,11 +486,11 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('marketplace')}
-                className="text-left bg-white border border-[#D2DFD7] rounded-xl p-4 hover:border-[#0C2A1E]/40 transition-colors cursor-pointer"
+                className="text-left bg-white border border-[#E5E7EB] rounded-xl p-4 hover:border-[#18181B]/40 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'बजार कारोबार (GMV)' : 'Marketplace GMV'}</p>
+                <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'बजार कारोबार (GMV)' : 'Marketplace GMV'}</p>
                 <p className="text-xl font-bold tabular-nums mt-1">{formatNPR(mStats.gmv_npr || 0, lang)}</p>
-                <p className="text-xs text-[#284035] mt-1 tabular-nums">
+                <p className="text-xs text-[#1F2937] mt-1 tabular-nums">
                   {lang === 'ne'
                     ? `अर्डर: ${toNepaliDigits(mStats.total_orders || 0)} (अतिथि: ${toNepaliDigits(mStats.guest_orders || 0)})`
                     : `Orders: ${mStats.total_orders || 0} (Guest: ${mStats.guest_orders || 0})`}
@@ -500,13 +500,13 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('plans')}
-                className="text-left bg-white border border-[#D2DFD7] rounded-xl p-4 hover:border-[#0C2A1E]/40 transition-colors cursor-pointer"
+                className="text-left bg-white border border-[#E5E7EB] rounded-xl p-4 hover:border-[#18181B]/40 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'मासिक आवर्ती राजस्व (MRR)' : 'Monthly Recurring Revenue'}</p>
+                <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'मासिक आवर्ती राजस्व (MRR)' : 'Monthly Recurring Revenue'}</p>
                 <p className="text-xl font-bold text-[#0F6B46] tabular-nums mt-1">
                   {formatNPR(Number(overview?.mrrNpr || 0), lang)}
                 </p>
-                <p className="text-xs text-[#284035] mt-1 tabular-nums">
+                <p className="text-xs text-[#1F2937] mt-1 tabular-nums">
                   {lang === 'ne'
                     ? `सक्रिय सदस्यता: ${toNepaliDigits(subCounts.active_subs || 0)}`
                     : `Active Subs: ${subCounts.active_subs || 0}`}
@@ -516,13 +516,13 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('marketplace')}
-                className="text-left bg-white border border-[#D2DFD7] rounded-xl p-4 hover:border-[#0C2A1E]/40 transition-colors cursor-pointer"
+                className="text-left bg-white border border-[#E5E7EB] rounded-xl p-4 hover:border-[#18181B]/40 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-[#284035]">{lang === 'ne' ? 'कुल उत्पादन र क्रेता' : 'Products & Buyers'}</p>
+                <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'कुल उत्पादन र क्रेता' : 'Products & Buyers'}</p>
                 <p className="text-2xl font-bold tabular-nums mt-1">
                   {lang === 'ne' ? toNepaliDigits(mStats.total_products || 0) : mStats.total_products || 0}
                 </p>
-                <p className="text-xs text-[#284035] mt-1 tabular-nums">
+                <p className="text-xs text-[#1F2937] mt-1 tabular-nums">
                   {lang === 'ne'
                     ? `दर्ता क्रेता: ${toNepaliDigits(mStats.registered_buyers || 0)}`
                     : `Buyers: ${mStats.registered_buyers || 0}`}
@@ -531,14 +531,14 @@ export function SuperAdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-1">
-                <p className="text-[#496257] font-medium">Supabase PostgreSQL</p>
-                <p className={`font-semibold ${diagStatus?.supabase?.connected ? 'text-[#0F6B46]' : 'text-[#284035]'}`}>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 text-xs space-y-1">
+                <p className="text-[#4B5563] font-medium">Supabase PostgreSQL</p>
+                <p className={`font-semibold ${diagStatus?.supabase?.connected ? 'text-[#0F6B46]' : 'text-[#1F2937]'}`}>
                   {diagStatus?.supabase ? diagStatus.supabase.message : lang === 'ne' ? 'जाँच हुँदै...' : 'Checking...'}
                 </p>
               </div>
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-1">
-                <p className="text-[#496257] font-medium">Akash SMS Gateway</p>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 text-xs space-y-1">
+                <p className="text-[#4B5563] font-medium">Akash SMS Gateway</p>
                 <p className={`font-semibold ${overview?.smsConfigured ? 'text-[#0F6B46]' : 'text-amber-700'}`}>
                   {overview?.smsConfigured
                     ? lang === 'ne'
@@ -549,8 +549,8 @@ export function SuperAdminDashboardPage() {
                     : 'Unconfigured (Env Key Required)'}
                 </p>
               </div>
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 text-xs space-y-1">
-                <p className="text-[#496257] font-medium">Gemini AI Product Assistant</p>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 text-xs space-y-1">
+                <p className="text-[#4B5563] font-medium">Gemini AI Product Assistant</p>
                 <p className={`font-semibold ${diagStatus?.gemini?.configured ? 'text-[#0F6B46]' : 'text-amber-700'}`}>
                   {diagStatus?.gemini?.configured
                     ? `Configured (${diagStatus.gemini.model})`
@@ -561,7 +561,7 @@ export function SuperAdminDashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-sm">
                   {lang === 'ne' ? 'हालैका प्रशासनिक गतिविधि' : 'Recent Platform Audit Activity'}
@@ -574,9 +574,9 @@ export function SuperAdminDashboardPage() {
                   {lang === 'ne' ? 'सबै लग हेर्नुहोस्' : 'View Full Logs'}
                 </button>
               </div>
-              <div className="divide-y divide-[#E8EFEA] text-xs">
+              <div className="divide-y divide-[#F3F4F6] text-xs">
                 {((overview?.recentAudits as Array<Record<string, unknown>>) || []).length === 0 ? (
-                  <p className="py-4 text-[#496257]">{lang === 'ne' ? 'हाल कुनै अडिट लग छैन।' : 'No recent audit events.'}</p>
+                  <p className="py-4 text-[#4B5563]">{lang === 'ne' ? 'हाल कुनै अडिट लग छैन।' : 'No recent audit events.'}</p>
                 ) : (
                   ((overview?.recentAudits as Array<Record<string, unknown>>) || []).map((a) => (
                     <div key={String(a.id)} className="py-2.5 flex justify-between gap-2">
@@ -584,7 +584,7 @@ export function SuperAdminDashboardPage() {
                         <strong className="font-mono">{String(a.action)}</strong> · {String(a.entity_type)} (
                         {String(a.actor_name || 'System')})
                       </span>
-                      <span className="text-[#496257] tabular-nums shrink-0">{formatDateBS(String(a.created_at), lang)}</span>
+                      <span className="text-[#4B5563] tabular-nums shrink-0">{formatDateBS(String(a.created_at), lang)}</span>
                     </div>
                   ))
                 )}
@@ -596,7 +596,7 @@ export function SuperAdminDashboardPage() {
         {/* COOPERATIVES & ORGANIZATIONS ADMIN */}
         {tab === 'cooperatives' && (
           <div className="space-y-4">
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Input
                 value={orgSearch}
                 onChange={(e) => setOrgSearch(e.target.value)}
@@ -620,7 +620,7 @@ export function SuperAdminDashboardPage() {
             </div>
 
             {cooperatives.length === 0 ? (
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-8 text-center text-sm text-[#496257]">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-8 text-center text-sm text-[#4B5563]">
                 {loadingTab
                   ? lang === 'ne'
                     ? 'संस्था तथा समूह विवरण लोड हुँदैछ...'
@@ -650,20 +650,20 @@ export function SuperAdminDashboardPage() {
                   );
                 })
                 .map((c) => (
-                <div key={String(c.id)} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+                <div key={String(c.id)} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-mono text-[#496257]">
+                      <p className="text-xs font-mono text-[#4B5563]">
                         {[
                           c.registration_number ? String(c.registration_number) : lang === 'ne' ? 'दर्ता नं. बाँकी' : 'Reg No. Pending',
                           labelFor(COOP_TYPES, String(c.cooperative_type || ''), lang),
                           [c.district, c.province].filter(Boolean).join(', ') || (lang === 'ne' ? 'ठेगाना बाँकी' : 'Address Pending'),
                         ].join(' · ')}
                       </p>
-                      <h3 className="text-base font-bold text-[#0C2A1E]">
+                      <h3 className="text-base font-bold text-[#18181B]">
                         {lang === 'ne' ? String(c.name_ne) : String(c.name_en)}
                       </h3>
-                      <p className="text-xs text-[#284035]">
+                      <p className="text-xs text-[#1F2937]">
                         Rep:{' '}
                         {c.authorized_rep_name
                           ? `${String(c.authorized_rep_name)}${c.authorized_rep_designation ? ` (${String(c.authorized_rep_designation)})` : ''}`
@@ -674,7 +674,7 @@ export function SuperAdminDashboardPage() {
                         {c.contact_email ? ` · ${String(c.contact_email)}` : ''}
                       </p>
                       {Boolean(c.products_summary || c.production_capacity) && (
-                        <p className="text-xs text-[#496257] mt-0.5">
+                        <p className="text-xs text-[#4B5563] mt-0.5">
                           {c.products_summary ? `${String(c.products_summary)}` : ''}
                           {c.production_capacity ? ` · ${lang === 'ne' ? 'क्षमता' : 'Capacity'}: ${String(c.production_capacity)}` : ''}
                         </p>
@@ -684,7 +684,7 @@ export function SuperAdminDashboardPage() {
                       <span className="text-xs font-bold text-[#0F6B46]">
                         {labelFor(STATUS_LABELS, String(c.status), lang)}
                       </span>
-                      <p className="text-xs text-[#284035]">
+                      <p className="text-xs text-[#1F2937]">
                         {c.plan_name_en ? `Plan: ${String(c.plan_name_en)}` : 'No active plan'}
                         {c.subscription_status ? ` (${String(c.subscription_status)})` : ''}
                       </p>
@@ -700,7 +700,7 @@ export function SuperAdminDashboardPage() {
                           href={String(d.file_url)}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-2.5 py-1 rounded border border-[#D2DFD7] bg-[#F4F7F5] hover:underline"
+                          className="px-2.5 py-1 rounded border border-[#E5E7EB] bg-[#FAFAFA] hover:underline"
                         >
                           {String(d.file_name)} ({String(d.verified_status)})
                         </a>
@@ -717,9 +717,9 @@ export function SuperAdminDashboardPage() {
                         ? 'text-amber-800 bg-amber-50 border-amber-200'
                         : 'text-[#0F6B46] bg-green-50 border-green-200';
                     return (
-                      <div className="p-3.5 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-2 text-xs">
+                      <div className="p-3.5 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-2 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#0C2A1E] inline-flex items-center gap-1.5">
+                          <span className="font-semibold text-[#18181B] inline-flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5 text-[#0F6B46]" />
                             {lang === 'ne' ? 'AI दर्ता पूर्व-जाँच (Pre-Check)' : 'AI Registration Pre-Check'}
                           </span>
@@ -727,7 +727,7 @@ export function SuperAdminDashboardPage() {
                             {lang === 'ne' ? `जोखिम: ${rv.riskLevel}` : `Risk: ${rv.riskLevel}`}
                           </span>
                         </div>
-                        <p className="text-[#2C4339] leading-relaxed">{rv.summary}</p>
+                        <p className="text-[#1F2937] leading-relaxed">{rv.summary}</p>
                         {rv.checks.length > 0 && (
                           <div className="text-[#0F6B46] space-y-0.5">
                             {rv.checks.map((chk, idx) => (
@@ -746,7 +746,7 @@ export function SuperAdminDashboardPage() {
                     );
                   })()}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E8EFEA]">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3F4F6]">
                     <Button size="sm" variant="outline" onClick={() => setSelectedCoop(c)}>
                       <Eye className="w-3.5 h-3.5 mr-1" />
                       {lang === 'ne' ? 'विवरण हेर्नुहोस्' : 'View Details'}
@@ -836,19 +836,19 @@ export function SuperAdminDashboardPage() {
         {/* PLANS & BILLING */}
         {tab === 'plans' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-semibold text-base text-[#0C2A1E]">
+                  <h2 className="font-semibold text-base text-[#18181B]">
                     {lang === 'ne' ? 'उपलब्ध सदस्यता योजनाहरू' : 'Configured Subscription Plans'}
                   </h2>
-                  <p className="text-xs text-[#496257] mt-0.5">
+                  <p className="text-xs text-[#4B5563] mt-0.5">
                     {lang === 'ne'
                       ? 'प्रत्येक योजना सम्पादन गर्न, सक्रिय/निष्क्रिय बनाउन वा प्रयोगमा नभएको योजना हटाउन सकिन्छ।'
                       : 'Edit pricing and limits, toggle availability, or delete unused plans.'}
                   </p>
                 </div>
-                <span className="text-xs font-medium text-[#284035] tabular-nums">
+                <span className="text-xs font-medium text-[#1F2937] tabular-nums">
                   {lang === 'ne'
                     ? `जम्मा ${toNepaliDigits(plansData.plans.length)} योजना`
                     : `${plansData.plans.length} plans`}
@@ -856,7 +856,7 @@ export function SuperAdminDashboardPage() {
               </div>
 
               {plansData.plans.length === 0 ? (
-                <p className="text-sm text-[#496257]">{lang === 'ne' ? 'कुनै योजना छैन।' : 'No plans configured.'}</p>
+                <p className="text-sm text-[#4B5563]">{lang === 'ne' ? 'कुनै योजना छैन।' : 'No plans configured.'}</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs">
                   {plansData.plans.map((p) => {
@@ -869,17 +869,17 @@ export function SuperAdminDashboardPage() {
                         key={planId}
                         className={`border rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors ${
                           isActive
-                            ? 'border-[#D2DFD7] bg-[#F4F7F5]'
-                            : 'border-[#D2DFD7] bg-[#E8EFEA]/60 opacity-80'
+                            ? 'border-[#E5E7EB] bg-[#FAFAFA]'
+                            : 'border-[#E5E7EB] bg-[#F3F4F6]/60 opacity-80'
                         }`}
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <strong className="text-sm font-bold text-[#0C2A1E] block truncate">
+                              <strong className="text-sm font-bold text-[#18181B] block truncate">
                                 {displayTitle}
                               </strong>
-                              <span className="font-mono text-xs text-[#496257]">
+                              <span className="font-mono text-xs text-[#4B5563]">
                                 {String(p.code)} · #{String(p.sort_order ?? 0)}
                               </span>
                             </div>
@@ -898,26 +898,26 @@ export function SuperAdminDashboardPage() {
                             </span>
                           </div>
                           {displayDesc && (
-                            <p className="text-xs text-[#284035] line-clamp-2 leading-relaxed">{displayDesc}</p>
+                            <p className="text-xs text-[#1F2937] line-clamp-2 leading-relaxed">{displayDesc}</p>
                           )}
-                          <p className="text-sm font-semibold text-[#0C2A1E] tabular-nums pt-1">
+                          <p className="text-sm font-semibold text-[#18181B] tabular-nums pt-1">
                             {formatNPR(Number(p.monthly_price_npr || 0), lang)} / {lang === 'ne' ? 'महिना' : 'mo'}
-                            <span className="text-[#496257] font-normal"> · </span>
+                            <span className="text-[#4B5563] font-normal"> · </span>
                             {formatNPR(Number(p.annual_price_npr || 0), lang)} / {lang === 'ne' ? 'वर्ष' : 'yr'}
                           </p>
-                          <p className="text-xs text-[#284035] tabular-nums">
+                          <p className="text-xs text-[#1F2937] tabular-nums">
                             {lang === 'ne'
                               ? `उत्पादन: ${toNepaliDigits(Number(p.max_products || 0))} · कर्मचारी: ${toNepaliDigits(Number(p.max_staff || 0))} · स्टोरेज: ${toNepaliDigits(Number(p.max_storage_mb || 250))} MB`
                               : `Products: ${String(p.max_products)} · Staff: ${String(p.max_staff)} · Storage: ${String(p.max_storage_mb ?? 250)} MB`}
                           </p>
-                          <p className="text-xs text-[#496257] tabular-nums">
+                          <p className="text-xs text-[#4B5563] tabular-nums">
                             {lang === 'ne'
                               ? `परीक्षण: ${toNepaliDigits(Number(p.trial_days || 0))} दिन · छुट: ${toNepaliDigits(Number(p.discount_percent || 0))}%`
                               : `Trial: ${String(p.trial_days ?? 0)} days · Discount: ${String(p.discount_percent ?? 0)}%`}
                           </p>
                         </div>
 
-                        <div className="pt-2.5 border-t border-[#D2DFD7] flex flex-wrap items-center gap-2">
+                        <div className="pt-2.5 border-t border-[#E5E7EB] flex flex-wrap items-center gap-2">
                           <Button
                             type="button"
                             size="sm"
@@ -1073,19 +1073,19 @@ export function SuperAdminDashboardPage() {
                       setSavingPlan(false);
                     }
                   }}
-                  className="bg-white border border-[#D2DFD7] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
+                  className="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
                 >
-                  <div className="flex items-start justify-between gap-3 border-b border-[#D2DFD7] pb-3">
+                  <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] pb-3">
                     <div>
-                      <h3 className="font-semibold text-base text-[#0C2A1E]">
+                      <h3 className="font-semibold text-base text-[#18181B]">
                         {lang === 'ne' ? 'सदस्यता योजना सम्पादन गर्नुहोस्' : 'Edit Subscription Plan'}
                       </h3>
-                      <p className="text-xs font-mono text-[#496257] mt-0.5">{editingPlan.code}</p>
+                      <p className="text-xs font-mono text-[#4B5563] mt-0.5">{editingPlan.code}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setEditingPlan(null)}
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#496257] hover:bg-[#E8EFEA] cursor-pointer"
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
                       aria-label="Close"
                     >
                       <X className="w-4 h-4" />
@@ -1094,7 +1094,7 @@ export function SuperAdminDashboardPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
                       <Input
                         required
                         value={editingPlan.nameNe}
@@ -1102,7 +1102,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
                       <Input
                         required
                         value={editingPlan.nameEn}
@@ -1110,14 +1110,14 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
                       <Input
                         value={editingPlan.descriptionNe}
                         onChange={(e) => setEditingPlan({ ...editingPlan, descriptionNe: e.target.value })}
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
                       <Input
                         value={editingPlan.descriptionEn}
                         onChange={(e) => setEditingPlan({ ...editingPlan, descriptionEn: e.target.value })}
@@ -1127,7 +1127,7 @@ export function SuperAdminDashboardPage() {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
                       <Input
                         type="number"
                         min={0}
@@ -1136,7 +1136,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
                       <Input
                         type="number"
                         min={0}
@@ -1145,7 +1145,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
                       <Input
                         type="number"
                         min={0}
@@ -1155,7 +1155,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
                       <Input
                         type="number"
                         min={0}
@@ -1164,7 +1164,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
                       <Input
                         type="number"
                         min={1}
@@ -1173,7 +1173,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
                       <Input
                         type="number"
                         min={1}
@@ -1182,7 +1182,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
                       <Input
                         type="number"
                         min={50}
@@ -1191,7 +1191,7 @@ export function SuperAdminDashboardPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="font-medium text-[#284035]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
+                      <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
                       <Input
                         type="number"
                         value={editingPlan.sortOrder}
@@ -1200,7 +1200,7 @@ export function SuperAdminDashboardPage() {
                     </label>
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm text-[#0C2A1E] cursor-pointer">
+                  <label className="flex items-center gap-2 text-sm text-[#18181B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={editingPlan.isActive}
@@ -1210,7 +1210,7 @@ export function SuperAdminDashboardPage() {
                     <span>{lang === 'ne' ? 'सक्रिय (सार्वजनिक योजना सूचीमा देखाउनुहोस्)' : 'Active (show publicly on pricing and registration)'}</span>
                   </label>
 
-                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#D2DFD7]">
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
                     <Button type="button" variant="outline" onClick={() => setEditingPlan(null)} disabled={savingPlan}>
                       {lang === 'ne' ? 'रद्द गर्नुहोस्' : 'Cancel'}
                     </Button>
@@ -1251,14 +1251,14 @@ export function SuperAdminDashboardPage() {
                   setCreatingPlan(false);
                 }
               }}
-              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4"
+              className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4"
             >
-              <h2 className="font-semibold text-base text-[#0C2A1E]">
+              <h2 className="font-semibold text-base text-[#18181B]">
                 {lang === 'ne' ? 'नयाँ सदस्यता योजना थप्नुहोस्' : 'Create Configurable Plan'}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'योजना कोड *' : 'Plan Code *'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'योजना कोड *' : 'Plan Code *'}</span>
                   <Input
                     required
                     placeholder="district_union"
@@ -1267,7 +1267,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'नेपाली नाम *' : 'Nepali Name *'}</span>
                   <Input
                     required
                     placeholder={lang === 'ne' ? 'जिल्ला संघ योजना' : 'Nepali Name'}
@@ -1276,7 +1276,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अंग्रेजी नाम *' : 'English Name *'}</span>
                   <Input
                     required
                     placeholder="District Union"
@@ -1287,7 +1287,7 @@ export function SuperAdminDashboardPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'विवरण (नेपाली)' : 'Description (Nepali)'}</span>
                   <Input
                     placeholder={lang === 'ne' ? 'छोटो विवरण...' : 'Short description in Nepali...'}
                     value={newPlan.descriptionNe}
@@ -1295,7 +1295,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'विवरण (अंग्रेजी)' : 'Description (English)'}</span>
                   <Input
                     placeholder="Short description in English..."
                     value={newPlan.descriptionEn}
@@ -1305,7 +1305,7 @@ export function SuperAdminDashboardPage() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'मासिक शुल्क (रु.)' : 'Monthly (NPR)'}</span>
                   <Input
                     type="number"
                     min={0}
@@ -1314,7 +1314,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'वार्षिक शुल्क (रु.)' : 'Annual (NPR)'}</span>
                   <Input
                     type="number"
                     min={0}
@@ -1323,7 +1323,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'छुट (%)' : 'Discount (%)'}</span>
                   <Input
                     type="number"
                     min={0}
@@ -1333,7 +1333,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'परीक्षण दिन' : 'Trial Days'}</span>
                   <Input
                     type="number"
                     min={0}
@@ -1342,7 +1342,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
                   <Input
                     type="number"
                     min={1}
@@ -1351,7 +1351,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'अधिकतम कर्मचारी' : 'Max Staff'}</span>
                   <Input
                     type="number"
                     min={1}
@@ -1360,7 +1360,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'स्टोरेज (MB)' : 'Storage (MB)'}</span>
                   <Input
                     type="number"
                     min={50}
@@ -1369,7 +1369,7 @@ export function SuperAdminDashboardPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium text-[#284035]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
+                  <span className="font-medium text-[#1F2937]">{lang === 'ne' ? 'क्रम (Sort Order)' : 'Sort Order'}</span>
                   <Input
                     type="number"
                     value={newPlan.sortOrder}
@@ -1391,19 +1391,19 @@ export function SuperAdminDashboardPage() {
               </Button>
             </form>
 
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
               <h3 className="font-semibold text-sm">
                 {lang === 'ne' ? 'सदस्यता भुक्तानी प्रमाणीकरण' : 'Subscription Payment Verification'}
               </h3>
               {plansData.payments.length === 0 ? (
-                <p className="text-xs text-[#496257]">
+                <p className="text-xs text-[#4B5563]">
                   {lang === 'ne' ? 'कुनै म्यानुअल भुक्तानी अनुरोध छैन।' : 'No pending payments.'}
                 </p>
               ) : (
                 plansData.payments.map((pay) => (
                   <div
                     key={String(pay.id)}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#E8EFEA] text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[#F3F4F6] text-xs"
                   >
                     <span>
                       <strong>{lang === 'ne' ? String(pay.cooperative_name_ne) : String(pay.cooperative_name_en)}</strong> —{' '}
@@ -1497,7 +1497,7 @@ export function SuperAdminDashboardPage() {
                   setSavingBranding(false);
                 }
               }}
-              className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3"
+              className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3"
             >
               <h2 className="font-semibold text-sm">
                 {lang === 'ne' ? 'प्लेटफर्म घोषणा तथा ब्रान्डिङ' : 'Platform Announcement Banner'}
@@ -1528,7 +1528,7 @@ export function SuperAdminDashboardPage() {
             </form>
 
             {/* GLOBAL CATEGORIES MANAGEMENT */}
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
               <h2 className="font-semibold text-sm">{lang === 'ne' ? 'वैश्विक उत्पादन वर्गहरू' : 'Global Categories'}</h2>
               <form
                 onSubmit={async (e) => {
@@ -1570,13 +1570,13 @@ export function SuperAdminDashboardPage() {
                   {marketCtrl.categories.map((cat) => (
                     <div
                       key={String(cat.id)}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] text-xs"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-[#0C2A1E] truncate">
+                        <p className="font-medium text-[#18181B] truncate">
                           {lang === 'ne' ? String(cat.name_ne) : String(cat.name_en)}
                         </p>
-                        <p className="text-xs font-mono text-[#496257] truncate">{String(cat.slug)}</p>
+                        <p className="text-xs font-mono text-[#4B5563] truncate">{String(cat.slug)}</p>
                       </div>
                       <Button
                         type="button"
@@ -1603,14 +1603,14 @@ export function SuperAdminDashboardPage() {
             </div>
 
             {/* PLATFORM AI USAGE MONITOR */}
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <h2 className="font-semibold text-sm text-[#0C2A1E] flex items-center gap-2">
+                  <h2 className="font-semibold text-sm text-[#18181B] flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#0F6B46]" />
                     {lang === 'ne' ? 'प्लेटफर्म AI उत्पादन प्रयोग अनुगमन' : 'Platform AI Product Assistant Monitor'}
                   </h2>
-                  <p className="text-xs text-[#284035]">
+                  <p className="text-xs text-[#1F2937]">
                     {lang === 'ne'
                       ? 'प्रत्येक सहकारी पसलका लागि दैनिक २ नि:शुल्क AI जेनेरेसन कोटा (Asia/Kathmandu समय अनुसार)'
                       : 'Free daily quota: 2 generations per cooperative per Nepal-local day (Asia/Kathmandu)'}
@@ -1630,32 +1630,32 @@ export function SuperAdminDashboardPage() {
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="border border-[#D2DFD7] rounded-lg p-3 bg-[#F4F7F5]">
-                  <p className="text-[#496257]">{lang === 'ne' ? 'आजको सफल AI जेनेरेसन' : 'Today Completed'}</p>
+                <div className="border border-[#E5E7EB] rounded-lg p-3 bg-[#FAFAFA]">
+                  <p className="text-[#4B5563]">{lang === 'ne' ? 'आजको सफल AI जेनेरेसन' : 'Today Completed'}</p>
                   <p className="text-lg font-bold tabular-nums mt-0.5">
                     {lang === 'ne'
                       ? toNepaliDigits(aiUsage?.stats?.today_completed || 0)
                       : aiUsage?.stats?.today_completed || 0}
                   </p>
                 </div>
-                <div className="border border-[#D2DFD7] rounded-lg p-3 bg-[#F4F7F5]">
-                  <p className="text-[#496257]">{lang === 'ne' ? 'आज सक्रिय सहकारी' : 'Active Coops Today'}</p>
+                <div className="border border-[#E5E7EB] rounded-lg p-3 bg-[#FAFAFA]">
+                  <p className="text-[#4B5563]">{lang === 'ne' ? 'आज सक्रिय सहकारी' : 'Active Coops Today'}</p>
                   <p className="text-lg font-bold tabular-nums mt-0.5">
                     {lang === 'ne'
                       ? toNepaliDigits(aiUsage?.stats?.active_coops_today || 0)
                       : aiUsage?.stats?.active_coops_today || 0}
                   </p>
                 </div>
-                <div className="border border-[#D2DFD7] rounded-lg p-3 bg-[#F4F7F5]">
-                  <p className="text-[#496257]">{lang === 'ne' ? 'कुल सफल जेनेरेसन' : 'Total Completed'}</p>
+                <div className="border border-[#E5E7EB] rounded-lg p-3 bg-[#FAFAFA]">
+                  <p className="text-[#4B5563]">{lang === 'ne' ? 'कुल सफल जेनेरेसन' : 'Total Completed'}</p>
                   <p className="text-lg font-bold tabular-nums mt-0.5">
                     {lang === 'ne'
                       ? toNepaliDigits(aiUsage?.stats?.total_completed || 0)
                       : aiUsage?.stats?.total_completed || 0}
                   </p>
                 </div>
-                <div className="border border-[#D2DFD7] rounded-lg p-3 bg-[#F4F7F5]">
-                  <p className="text-[#496257]">{lang === 'ne' ? 'असफल प्रयास' : 'Failed Attempts'}</p>
+                <div className="border border-[#E5E7EB] rounded-lg p-3 bg-[#FAFAFA]">
+                  <p className="text-[#4B5563]">{lang === 'ne' ? 'असफल प्रयास' : 'Failed Attempts'}</p>
                   <p className="text-lg font-bold tabular-nums mt-0.5">
                     {lang === 'ne'
                       ? toNepaliDigits(aiUsage?.stats?.total_failed || 0)
@@ -1665,20 +1665,20 @@ export function SuperAdminDashboardPage() {
               </div>
 
               {(aiUsage?.stats?.by_cooperative || []).length > 0 && (
-                <div className="overflow-x-auto border border-[#D2DFD7] rounded-lg">
+                <div className="overflow-x-auto border border-[#E5E7EB] rounded-lg">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+                      <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                         <th className="p-2.5">{lang === 'ne' ? 'सहकारी पसल' : 'Cooperative'}</th>
                         <th className="p-2.5 text-right">{lang === 'ne' ? 'आज प्रयोग (सीमा २)' : 'Today Used (Limit 2)'}</th>
                         <th className="p-2.5 text-right">{lang === 'ne' ? 'कुल सफल' : 'Total Completed'}</th>
                         <th className="p-2.5 text-right">{lang === 'ne' ? 'अन्तिम प्रयोग' : 'Last Used'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E8EFEA]">
+                    <tbody className="divide-y divide-[#F3F4F6]">
                       {(aiUsage?.stats?.by_cooperative || []).map((row) => (
                         <tr key={String(row.cooperative_id)}>
-                          <td className="p-2.5 font-medium text-[#0C2A1E]">
+                          <td className="p-2.5 font-medium text-[#18181B]">
                             {lang === 'ne'
                               ? String(row.cooperative_name_ne || '')
                               : String(row.cooperative_name_en || '')}
@@ -1687,7 +1687,7 @@ export function SuperAdminDashboardPage() {
                             {Number(row.today_used || 0)} / 2
                           </td>
                           <td className="p-2.5 text-right tabular-nums">{Number(row.total_completed || 0)}</td>
-                          <td className="p-2.5 text-right text-[#496257] tabular-nums">
+                          <td className="p-2.5 text-right text-[#4B5563] tabular-nums">
                             {row.last_generated_at ? formatDateBS(String(row.last_generated_at), lang) : '-'}
                           </td>
                         </tr>
@@ -1699,10 +1699,10 @@ export function SuperAdminDashboardPage() {
 
               {(aiUsage?.recentGenerations || []).length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[#284035]">
+                  <p className="text-xs font-semibold text-[#1F2937]">
                     {lang === 'ne' ? 'हालैका AI जेनेरेसन गतिविधि' : 'Recent AI Generation Events'}
                   </p>
-                  <div className="divide-y divide-[#E8EFEA] text-xs max-h-56 overflow-y-auto border border-[#D2DFD7] rounded-lg px-3">
+                  <div className="divide-y divide-[#F3F4F6] text-xs max-h-56 overflow-y-auto border border-[#E5E7EB] rounded-lg px-3">
                     {(aiUsage?.recentGenerations || []).map((g) => (
                       <div key={String(g.id)} className="py-2 flex flex-wrap justify-between gap-2">
                         <span>
@@ -1710,7 +1710,7 @@ export function SuperAdminDashboardPage() {
                           {lang === 'ne' ? String(g.cooperative_name_ne || '') : String(g.cooperative_name_en || '')} (
                           {String(g.language).toUpperCase()}, {String(g.mode)})
                         </span>
-                        <span className="text-[#496257] tabular-nums">
+                        <span className="text-[#4B5563] tabular-nums">
                           {String(g.status)} · {String(g.generation_date_ktm)}
                           {g.error_message ? ` — ${String(g.error_message)}` : ''}
                         </span>
@@ -1722,14 +1722,14 @@ export function SuperAdminDashboardPage() {
             </div>
 
             {/* COOPERATIVE PRODUCTS MONITOR (READ-ONLY) */}
-            <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-[#D2DFD7] flex flex-wrap items-center justify-between gap-3 bg-[#F4F7F5]">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+              <div className="p-4 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3 bg-[#FAFAFA]">
                 <div className="space-y-1">
-                  <h2 className="font-semibold text-sm text-[#0C2A1E] flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-[#284035]" />
+                  <h2 className="font-semibold text-sm text-[#18181B] flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-[#1F2937]" />
                     {lang === 'ne' ? 'सहकारी उत्पादन अनुगमन (पढ्न मात्र)' : 'Cooperative Products Monitor (Read-Only)'}
                   </h2>
-                  <p className="text-xs text-[#284035]">
+                  <p className="text-xs text-[#1F2937]">
                     {lang === 'ne'
                       ? 'उत्पादन थप्ने, सम्पादन, मूल्य निर्धारण, स्टक र उपलब्धताको सम्पूर्ण व्यवस्थापन सम्बन्धित सहकारी पसलले मात्र गर्दछ।'
                       : 'Adding, editing, pricing, stock updates, availability, and product details are managed exclusively by each Cooperative Store.'}
@@ -1745,7 +1745,7 @@ export function SuperAdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-[#D2DFD7] text-left text-[#496257]">
+                    <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563]">
                       <th className="p-3">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
                       <th className="p-3">{lang === 'ne' ? 'सहकारी पसल' : 'Cooperative Store'}</th>
                       <th className="p-3">{lang === 'ne' ? 'वर्ग' : 'Category'}</th>
@@ -1756,7 +1756,7 @@ export function SuperAdminDashboardPage() {
                       <th className="p-3 text-right">{lang === 'ne' ? 'विवरण' : 'Inspect'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8EFEA]">
+                  <tbody className="divide-y divide-[#F3F4F6]">
                     {marketCtrl.products
                       .filter((p) => {
                         const q = productFilter.trim();
@@ -1774,17 +1774,17 @@ export function SuperAdminDashboardPage() {
                       .map((p) => (
                         <tr key={String(p.id)}>
                           <td className="p-3">
-                            <p className="font-medium text-[#0C2A1E]">
+                            <p className="font-medium text-[#18181B]">
                               {lang === 'ne' ? String(p.name_ne) : String(p.name_en)}
                             </p>
-                            <p className="font-mono text-xs text-[#496257]">{String(p.sku)}</p>
+                            <p className="font-mono text-xs text-[#4B5563]">{String(p.sku)}</p>
                           </td>
-                          <td className="p-3 text-[#284035]">
+                          <td className="p-3 text-[#1F2937]">
                             {p.cooperative_slug ? (
                               <button
                                 type="button"
                                 onClick={() => navigate(`/store/${String(p.cooperative_slug)}`)}
-                                className="text-left hover:underline text-[#0C2A1E] font-medium cursor-pointer"
+                                className="text-left hover:underline text-[#18181B] font-medium cursor-pointer"
                               >
                                 {lang === 'ne' ? String(p.cooperative_name_ne || '') : String(p.cooperative_name_en || '')}
                               </button>
@@ -1794,16 +1794,16 @@ export function SuperAdminDashboardPage() {
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-[#284035]">
+                          <td className="p-3 text-[#1F2937]">
                             {lang === 'ne' ? String(p.category_name_ne || '-') : String(p.category_name_en || '-')}
                           </td>
                           <td className="p-3 text-right tabular-nums">
                             {p.discount_price_npr ? (
                               <div>
-                                <span className="font-semibold text-[#0C2A1E]">
+                                <span className="font-semibold text-[#18181B]">
                                   {formatNPR(Number(p.discount_price_npr), lang)}
                                 </span>
-                                <span className="block text-xs line-through text-[#496257]">
+                                <span className="block text-xs line-through text-[#4B5563]">
                                   {formatNPR(Number(p.price_npr), lang)}
                                 </span>
                               </div>
@@ -1814,7 +1814,7 @@ export function SuperAdminDashboardPage() {
                           <td className="p-3 text-right tabular-nums font-medium">
                             {lang === 'ne' ? toNepaliDigits(Number(p.stock_quantity || 0)) : Number(p.stock_quantity || 0)}
                           </td>
-                          <td className="p-3 text-[#284035]">
+                          <td className="p-3 text-[#1F2937]">
                             {labelFor(STATUS_LABELS, String(p.availability_status || 'in_stock'), lang)}
                           </td>
                           <td className="p-3 font-medium">
@@ -1842,17 +1842,17 @@ export function SuperAdminDashboardPage() {
 
         {/* USERS */}
         {tab === 'users' && (
-          <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-x-auto">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-[#D2DFD7] text-left text-[#496257]">
+                <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563]">
                   <th className="p-3">{lang === 'ne' ? 'नाम' : 'Name'}</th>
                   <th className="p-3">{lang === 'ne' ? 'इमेल / फोन' : 'Contact'}</th>
                   <th className="p-3">{lang === 'ne' ? 'भूमिका' : 'Role'}</th>
                   <th className="p-3 text-right">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EFEA]">
+              <tbody className="divide-y divide-[#F3F4F6]">
                 {usersList.map((u) => (
                   <tr key={String(u.id)}>
                     <td className="p-3 font-medium">{String(u.full_name)}</td>
@@ -1912,16 +1912,16 @@ export function SuperAdminDashboardPage() {
         {/* LOGS & SUPPORT */}
         {tab === 'logs' && (
           <div className="space-y-6">
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
               <h2 className="font-semibold text-sm">{lang === 'ne' ? 'सहायता टिकटहरू' : 'Support Tickets'}</h2>
               {logs.tickets.length === 0 ? (
-                <p className="text-xs text-[#496257]">{lang === 'ne' ? 'कुनै सहायता टिकट छैन।' : 'No support tickets.'}</p>
+                <p className="text-xs text-[#4B5563]">{lang === 'ne' ? 'कुनै सहायता टिकट छैन।' : 'No support tickets.'}</p>
               ) : (
                 logs.tickets.map((tk) => {
                   const tkId = String(tk.id);
                   const msgs = (tk.messages as Array<Record<string, unknown>>) || [];
                   return (
-                    <div key={tkId} className="p-3 rounded-lg border border-[#D2DFD7] text-xs space-y-2.5">
+                    <div key={tkId} className="p-3 rounded-lg border border-[#E5E7EB] text-xs space-y-2.5">
                       <div className="flex flex-wrap justify-between gap-2 font-semibold">
                         <span>
                           {String(tk.subject)} — {String(tk.cooperative_name_ne || '')}
@@ -1930,7 +1930,7 @@ export function SuperAdminDashboardPage() {
                       </div>
 
                       {msgs.length > 0 && (
-                        <div className="space-y-1 bg-[#F4F7F5] p-2.5 rounded border border-[#E8EFEA] max-h-40 overflow-y-auto">
+                        <div className="space-y-1 bg-[#FAFAFA] p-2.5 rounded border border-[#F3F4F6] max-h-40 overflow-y-auto">
                           {msgs.map((m) => (
                             <div key={String(m.id)} className="text-xs">
                               <strong className="uppercase">{String(m.sender_role)}:</strong> {String(m.message)}
@@ -1980,7 +1980,7 @@ export function SuperAdminDashboardPage() {
               )}
             </div>
 
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-sm">Akash SMS, Gemini AI & Supabase Diagnostics</h3>
                 <Button
@@ -2046,12 +2046,12 @@ export function SuperAdminDashboardPage() {
                     ? 'परीक्षण SMS पठाउनुहोस्'
                     : 'Send Test SMS'}
                 </Button>
-                <span className="text-xs text-[#284035]">
+                <span className="text-xs text-[#1F2937]">
                   Status: {logs.smsConfigured ? 'Akash Auth Token Detected' : 'AKASH_SMS_API_KEY not set in env'}
                 </span>
               </div>
 
-              <div className="divide-y divide-[#E8EFEA] text-xs pt-2 max-h-56 overflow-y-auto">
+              <div className="divide-y divide-[#F3F4F6] text-xs pt-2 max-h-56 overflow-y-auto">
                 {logs.smsLogs.map((s) => (
                   <div key={String(s.id)} className="py-2 flex justify-between gap-3">
                     <span className="font-mono shrink-0">
@@ -2066,24 +2066,24 @@ export function SuperAdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-2">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2">
                 <h3 className="font-semibold text-sm">{lang === 'ne' ? 'अडिट लग' : 'System Audit Logs'}</h3>
-                <div className="divide-y divide-[#E8EFEA] text-xs max-h-64 overflow-y-auto">
+                <div className="divide-y divide-[#F3F4F6] text-xs max-h-64 overflow-y-auto">
                   {logs.auditLogs.map((a) => (
                     <div key={String(a.id)} className="py-2 flex justify-between gap-2">
                       <span>
                         <strong className="font-mono">{String(a.action)}</strong> · {String(a.entity_type)} (
                         {String(a.actor_name || 'System')})
                       </span>
-                      <span className="text-[#496257] tabular-nums shrink-0">{formatDateBS(String(a.created_at), lang)}</span>
+                      <span className="text-[#4B5563] tabular-nums shrink-0">{formatDateBS(String(a.created_at), lang)}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-2">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2">
                 <h3 className="font-semibold text-sm">{lang === 'ne' ? 'लगइन गतिविधि' : 'Login Activities'}</h3>
-                <div className="divide-y divide-[#E8EFEA] text-xs max-h-64 overflow-y-auto">
+                <div className="divide-y divide-[#F3F4F6] text-xs max-h-64 overflow-y-auto">
                   {logs.loginActivities.map((l) => (
                     <div key={String(l.id)} className="py-2 flex justify-between gap-2">
                       <span className="truncate">
@@ -2092,7 +2092,7 @@ export function SuperAdminDashboardPage() {
                           {l.success ? 'Success' : `Failed${l.failure_reason ? ` (${String(l.failure_reason)})` : ''}`}
                         </strong>
                       </span>
-                      <span className="text-[#496257] tabular-nums shrink-0">{formatDateBS(String(l.created_at), lang)}</span>
+                      <span className="text-[#4B5563] tabular-nums shrink-0">{formatDateBS(String(l.created_at), lang)}</span>
                     </div>
                   ))}
                 </div>
@@ -2113,22 +2113,22 @@ export function SuperAdminDashboardPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-mono text-[#496257]">
+                <p className="text-xs font-mono text-[#4B5563]">
                   {selectedCoop.registration_number
                     ? String(selectedCoop.registration_number)
                     : lang === 'ne'
                     ? 'दर्ता नं. उल्लेख नभएको'
                     : 'No Registration Number'}
                 </p>
-                <h3 className="text-lg font-bold text-[#0C2A1E]">
+                <h3 className="text-lg font-bold text-[#18181B]">
                   {lang === 'ne' ? String(selectedCoop.name_ne) : String(selectedCoop.name_en)}
                 </h3>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {[selectedCoop.province, selectedCoop.district, selectedCoop.municipality].filter(Boolean).join(' · ') ||
                     (lang === 'ne' ? 'ठेगाना ड्यासबोर्डबाट भर्न बाँकी' : 'Address pending completion')}
                 </p>
@@ -2136,48 +2136,48 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setSelectedCoop(null)}
-                className="text-[#496257] hover:text-[#0C2A1E] p-1 cursor-pointer"
+                className="text-[#4B5563] hover:text-[#18181B] p-1 cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#FAFAFA] border border-[#E5E7EB] rounded-lg p-3">
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'संस्था / समूह वर्ग' : 'Organization Type'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'संस्था / समूह वर्ग' : 'Organization Type'}</p>
+                <p className="font-medium text-[#18181B]">
                   {labelFor(COOP_TYPES, String(selectedCoop.cooperative_type || ''), lang)}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'प्रतिनिधि' : 'Representative'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'प्रतिनिधि' : 'Representative'}</p>
+                <p className="font-medium text-[#18181B]">
                   {String(selectedCoop.authorized_rep_name || '-')} ({String(selectedCoop.authorized_rep_designation || '-')})
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'मालिक खाता' : 'Owner Account'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'मालिक खाता' : 'Owner Account'}</p>
+                <p className="font-medium text-[#18181B]">
                   {String(selectedCoop.owner_name || '-')} · {String(selectedCoop.owner_email || selectedCoop.owner_phone || '')}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'सम्पर्क तथा WhatsApp' : 'Contact & WhatsApp'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'सम्पर्क तथा WhatsApp' : 'Contact & WhatsApp'}</p>
+                <p className="font-medium text-[#18181B]">
                   {String(selectedCoop.contact_phone || '-')} · {String(selectedCoop.contact_email || '-')}
                   {selectedCoop.whatsapp_number ? ` · WA: ${String(selectedCoop.whatsapp_number)}` : ''}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'पसल / सदस्यता' : 'Store & Subscription'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'पसल / सदस्यता' : 'Store & Subscription'}</p>
+                <p className="font-medium text-[#18181B]">
                   {selectedCoop.is_published ? 'Published' : 'Unpublished'} · {String(selectedCoop.plan_name_en || 'No Plan')}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'उत्पादन क्षमता र वेब' : 'Capacity & Social Links'}</p>
-                <p className="font-medium text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'उत्पादन क्षमता र वेब' : 'Capacity & Social Links'}</p>
+                <p className="font-medium text-[#18181B]">
                   {String(selectedCoop.production_capacity || '-')}
                   {selectedCoop.website_url ? ` · ${String(selectedCoop.website_url)}` : ''}
                   {selectedCoop.facebook_url ? ` · FB: ${String(selectedCoop.facebook_url)}` : ''}
@@ -2185,15 +2185,15 @@ export function SuperAdminDashboardPage() {
               </div>
               {Boolean(selectedCoop.products_summary) && (
                 <div className="sm:col-span-2">
-                  <p className="text-[#496257]">{lang === 'ne' ? 'मुख्य उत्पादन तथा सेवाहरू' : 'Products & Services Summary'}</p>
-                  <p className="font-medium text-[#0C2A1E]">{String(selectedCoop.products_summary)}</p>
+                  <p className="text-[#4B5563]">{lang === 'ne' ? 'मुख्य उत्पादन तथा सेवाहरू' : 'Products & Services Summary'}</p>
+                  <p className="font-medium text-[#18181B]">{String(selectedCoop.products_summary)}</p>
                 </div>
               )}
             </div>
 
             {((selectedCoop.documents as Array<Record<string, unknown>>) || []).length > 0 && (
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'कागजातहरू' : 'Submitted Documents'}</h4>
+                <h4 className="text-xs font-semibold text-[#18181B]">{lang === 'ne' ? 'कागजातहरू' : 'Submitted Documents'}</h4>
                 <div className="flex flex-wrap gap-2 text-xs">
                   {((selectedCoop.documents as Array<Record<string, unknown>>) || []).map((d) => (
                     <a
@@ -2201,7 +2201,7 @@ export function SuperAdminDashboardPage() {
                       href={String(d.file_url)}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-2.5 py-1 rounded border border-[#D2DFD7] bg-[#F4F7F5] hover:underline"
+                      className="px-2.5 py-1 rounded border border-[#E5E7EB] bg-[#FAFAFA] hover:underline"
                     >
                       {String(d.file_name)} ({String(d.verified_status)})
                     </a>
@@ -2212,17 +2212,17 @@ export function SuperAdminDashboardPage() {
 
             {((selectedCoop.history as Array<Record<string, unknown>>) || []).length > 0 && (
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold text-[#0C2A1E]">
+                <h4 className="text-xs font-semibold text-[#18181B]">
                   {lang === 'ne' ? 'स्थिति परिवर्तन इतिहास' : 'Status History'}
                 </h4>
-                <div className="divide-y divide-[#E8EFEA] text-xs border border-[#D2DFD7] rounded-lg px-3">
+                <div className="divide-y divide-[#F3F4F6] text-xs border border-[#E5E7EB] rounded-lg px-3">
                   {((selectedCoop.history as Array<Record<string, unknown>>) || []).map((h) => (
                     <div key={String(h.id)} className="py-2 flex justify-between gap-2">
                       <span>
                         <strong>{String(h.new_status || h.status || '')}</strong>
                         {h.reason ? ` — ${String(h.reason)}` : ''}
                       </span>
-                      <span className="text-[#496257] tabular-nums">{formatDateBS(String(h.created_at), lang)}</span>
+                      <span className="text-[#4B5563] tabular-nums">{formatDateBS(String(h.created_at), lang)}</span>
                     </div>
                   ))}
                 </div>
@@ -2260,22 +2260,22 @@ export function SuperAdminDashboardPage() {
                 setAssigningSub(false);
               }
             }}
-            className="w-full max-w-md bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0C2A1E]">
+                <h3 className="text-base font-bold text-[#18181B]">
                   {lang === 'ne' ? 'सदस्यता योजना प्रदान गर्नुहोस्' : 'Assign / Extend Subscription'}
                 </h3>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne' ? String(assignSubCoop.name_ne) : String(assignSubCoop.name_en)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAssignSubCoop(null)}
-                className="text-[#496257] hover:text-[#0C2A1E] p-1 cursor-pointer"
+                className="text-[#4B5563] hover:text-[#18181B] p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2342,18 +2342,18 @@ export function SuperAdminDashboardPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-mono text-[#496257]">
+                <p className="text-xs font-mono text-[#4B5563]">
                   Read-Only Monitor · SKU {String(selectedProduct.sku)}
                 </p>
-                <h3 className="text-lg font-bold text-[#0C2A1E]">
+                <h3 className="text-lg font-bold text-[#18181B]">
                   {lang === 'ne' ? String(selectedProduct.name_ne) : String(selectedProduct.name_en)}
                 </h3>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne'
                     ? String(selectedProduct.cooperative_name_ne || '')
                     : String(selectedProduct.cooperative_name_en || '')}
@@ -2362,35 +2362,35 @@ export function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className="text-[#496257] hover:text-[#0C2A1E] p-1 cursor-pointer"
+                className="text-[#4B5563] hover:text-[#18181B] p-1 cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg p-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-[#FAFAFA] border border-[#E5E7EB] rounded-lg p-3">
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'मूल्य' : 'Price'}</p>
-                <p className="font-semibold text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'मूल्य' : 'Price'}</p>
+                <p className="font-semibold text-[#18181B]">
                   {formatNPR(Number(selectedProduct.discount_price_npr || selectedProduct.price_npr || 0), lang)}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'स्टक' : 'Stock'}</p>
-                <p className="font-semibold text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'स्टक' : 'Stock'}</p>
+                <p className="font-semibold text-[#18181B]">
                   {String(selectedProduct.stock_quantity || 0)} {String(selectedProduct.unit_en || '')}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'उपलब्धता' : 'Availability'}</p>
-                <p className="font-semibold text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'उपलब्धता' : 'Availability'}</p>
+                <p className="font-semibold text-[#18181B]">
                   {labelFor(STATUS_LABELS, String(selectedProduct.availability_status || 'in_stock'), lang)}
                 </p>
               </div>
               <div>
-                <p className="text-[#496257]">{lang === 'ne' ? 'स्थिति' : 'Status'}</p>
-                <p className="font-semibold text-[#0C2A1E]">
+                <p className="text-[#4B5563]">{lang === 'ne' ? 'स्थिति' : 'Status'}</p>
+                <p className="font-semibold text-[#18181B]">
                   {labelFor(STATUS_LABELS, String(selectedProduct.status || 'draft'), lang)}
                 </p>
               </div>
@@ -2398,8 +2398,8 @@ export function SuperAdminDashboardPage() {
 
             {Boolean(selectedProduct.short_description_ne || selectedProduct.short_description_en) && (
               <div className="text-xs space-y-1">
-                <p className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'छोटो विवरण' : 'Short Description'}</p>
-                <p className="text-[#284035]">
+                <p className="font-semibold text-[#18181B]">{lang === 'ne' ? 'छोटो विवरण' : 'Short Description'}</p>
+                <p className="text-[#1F2937]">
                   {lang === 'ne'
                     ? String(selectedProduct.short_description_ne || selectedProduct.short_description_en || '')
                     : String(selectedProduct.short_description_en || selectedProduct.short_description_ne || '')}
@@ -2409,8 +2409,8 @@ export function SuperAdminDashboardPage() {
 
             {Boolean(selectedProduct.description_ne || selectedProduct.description_en) && (
               <div className="text-xs space-y-1">
-                <p className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'विस्तृत विवरण' : 'Full Description'}</p>
-                <p className="text-[#284035] whitespace-pre-line">
+                <p className="font-semibold text-[#18181B]">{lang === 'ne' ? 'विस्तृत विवरण' : 'Full Description'}</p>
+                <p className="text-[#1F2937] whitespace-pre-line">
                   {lang === 'ne'
                     ? String(selectedProduct.description_ne || selectedProduct.description_en || '')
                     : String(selectedProduct.description_en || selectedProduct.description_ne || '')}
@@ -2424,8 +2424,8 @@ export function SuperAdminDashboardPage() {
                 ((selectedProduct.ai_details_json as Record<string, unknown>).highlights as unknown[]).length > 0
             ) && (
               <div className="text-xs space-y-1">
-                <p className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'मुख्य विशेषताहरू' : 'Key Highlights'}</p>
-                <ul className="list-disc pl-4 text-[#284035] space-y-0.5">
+                <p className="font-semibold text-[#18181B]">{lang === 'ne' ? 'मुख्य विशेषताहरू' : 'Key Highlights'}</p>
+                <ul className="list-disc pl-4 text-[#1F2937] space-y-0.5">
                   {((selectedProduct.ai_details_json as Record<string, unknown>).highlights as string[]).map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
@@ -2435,12 +2435,12 @@ export function SuperAdminDashboardPage() {
 
             {Array.isArray(selectedProduct.seo_keywords_json) && selectedProduct.seo_keywords_json.length > 0 && (
               <div className="text-xs space-y-1">
-                <p className="font-semibold text-[#0C2A1E]">SEO Keywords</p>
-                <p className="text-[#284035]">{(selectedProduct.seo_keywords_json as string[]).join(', ')}</p>
+                <p className="font-semibold text-[#18181B]">SEO Keywords</p>
+                <p className="text-[#1F2937]">{(selectedProduct.seo_keywords_json as string[]).join(', ')}</p>
               </div>
             )}
 
-            <div className="flex justify-between items-center pt-2 border-t border-[#E8EFEA] text-xs text-[#496257]">
+            <div className="flex justify-between items-center pt-2 border-t border-[#F3F4F6] text-xs text-[#4B5563]">
               <span>
                 {selectedProduct.ai_assisted ? 'AI Assisted Draft Reviewed by Cooperative' : 'Manual Cooperative Listing'}
               </span>

@@ -47,7 +47,7 @@ export function PWAMobileBanner() {
           <p className="text-xs font-bold leading-tight truncate">
             {lang === 'ne' ? 'सहकारी बजार मोबाइल एप' : 'Install Sahakari Bazar'}
           </p>
-          <p className="text-[11px] text-white/80 leading-tight truncate">
+          <p className="text-[13px] text-white leading-tight truncate">
             {lang === 'ne' ? 'छिटो अर्डर र होम स्क्रिन एक्सेस' : 'Faster orders right from your home screen'}
           </p>
         </div>
@@ -62,7 +62,7 @@ export function PWAMobileBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss"
-          className="p-1 rounded-md text-white/70 hover:text-white cursor-pointer shrink-0"
+          className="p-1 rounded-md text-white hover:text-white cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -76,22 +76,22 @@ export function PWAMobileBanner() {
           aria-modal="true"
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-white border border-[#D2DFD7] p-5 shadow-xl space-y-3"
+            className="w-full max-w-sm rounded-2xl bg-white border border-[#E5E7EB] p-5 shadow-xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-base font-bold text-[#0C2A1E]">
+              <h3 className="text-base font-bold text-[#18181B]">
                 {lang === 'ne' ? 'iPhone मा एप थप्नुहोस्' : 'Install on iPhone / iPad'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="p-1 rounded-lg text-[#496257] hover:bg-[#E8EFEA] cursor-pointer"
+                className="p-1 rounded-lg text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-[#284035] leading-relaxed">
+            <p className="text-xs text-[#1F2937] leading-relaxed">
               {lang === 'ne' ? (
                 <>
                   १. तल Safari को <strong className="inline-flex items-center gap-0.5">Share <Share className="w-3.5 h-3.5 inline text-[#1D4E89]" /></strong> बटनमा ट्याप गर्नुहोस्।

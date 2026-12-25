@@ -67,17 +67,17 @@ export function AmpisCommodityPickerModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-[#D2DFD7] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+      <div className="bg-white border border-[#E5E7EB] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E8EFEA] flex items-start justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#F3F4F6] flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <h3 className="font-semibold text-sm text-[#0C2A1E] flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-[#18181B] flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#0F6B46]" />
               {lang === 'ne'
                 ? 'सरकारी कृषि उपज सूची (कोड सहित — १ ट्यापमा भर्नुहोस्)'
                 : 'Official Agri Commodity List (With Codes — 1-Tap Fill)'}
             </h3>
-            <p className="text-xs text-[#496257]">
+            <p className="text-xs text-[#4B5563]">
               {lang === 'ne'
                 ? `स्रोत: कृषि विभाग, AMPIS Nepal (${toNepaliDigits(AMPIS_COMMODITIES.length)} वस्तु)। छान्दा नाम, SKU कोड र एकाइ स्वतः भरिन्छ।`
                 : `Source: Dept. of Agriculture, AMPIS Nepal (${AMPIS_COMMODITIES.length} items). Auto-fills name, SKU code & unit.`}
@@ -86,7 +86,7 @@ export function AmpisCommodityPickerModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#496257] hover:bg-[#F4F7F5] cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#4B5563] hover:bg-[#FAFAFA] cursor-pointer shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -94,9 +94,9 @@ export function AmpisCommodityPickerModal({
         </div>
 
         {/* Search + Group Filters */}
-        <div className="p-4 border-b border-[#E8EFEA] space-y-3 bg-[#F4F7F5]/60">
+        <div className="p-4 border-b border-[#F3F4F6] space-y-3 bg-[#FAFAFA]/60">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#496257] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-2.5" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -118,7 +118,7 @@ export function AmpisCommodityPickerModal({
                 className={`px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
                   group === key
                     ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                    : 'bg-white text-[#284035] border-[#D2DFD7] hover:border-[#0F6B46]'
+                    : 'bg-white text-[#1F2937] border-[#E5E7EB] hover:border-[#0F6B46]'
                 }`}
               >
                 {key === 'all'
@@ -134,9 +134,9 @@ export function AmpisCommodityPickerModal({
         </div>
 
         {/* Results */}
-        <div className="flex-1 overflow-y-auto divide-y divide-[#E8EFEA]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[#F3F4F6]">
           {filtered.length === 0 ? (
-            <div className="py-12 px-4 text-center text-sm text-[#496257]">
+            <div className="py-12 px-4 text-center text-sm text-[#4B5563]">
               {lang === 'ne'
                 ? 'खोज अनुसार कुनै कृषि उपज भेटिएन। अर्को शब्दले खोज्नुहोस्।'
                 : 'No matching commodity found.'}
@@ -150,15 +150,15 @@ export function AmpisCommodityPickerModal({
                   onSelect(item);
                   onClose();
                 }}
-                className="w-full px-5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7F5] cursor-pointer transition-colors"
+                className="w-full px-5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#FAFAFA] cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[#E8EFEA] text-[#0F6B46] shrink-0">
+                  <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[#F3F4F6] text-[#0F6B46] shrink-0">
                     {item.code}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#0C2A1E] truncate">{item.name_ne}</p>
-                    <p className="text-[11px] text-[#496257]">
+                    <p className="text-sm font-medium text-[#18181B] truncate">{item.name_ne}</p>
+                    <p className="text-[13px] text-[#4B5563]">
                       {lang === 'ne' ? AMPIS_GROUP_LABELS[item.group].ne : AMPIS_GROUP_LABELS[item.group].en}
                       {' · '}
                       {lang === 'ne' ? item.unit_ne : item.unit_en}
@@ -174,12 +174,12 @@ export function AmpisCommodityPickerModal({
         </div>
 
         {/* Footer attribution & safe live price links */}
-        <div className="px-5 py-3 border-t border-[#E8EFEA] bg-[#F4F7F5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#284035]">
+        <div className="px-5 py-3 border-t border-[#F3F4F6] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 text-xs text-[#1F2937]">
           <a
             href={AMPIS_COMMODITIES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#496257] hover:text-[#0F6B46] hover:underline"
+            className="inline-flex items-center gap-1 text-[#4B5563] hover:text-[#0F6B46] hover:underline"
           >
             <span>{lang === 'ne' ? 'आधिकारिक सूची (ampis.gov.np)' : 'Official list (ampis.gov.np)'}</span>
             <ExternalLink className="w-3 h-3" />

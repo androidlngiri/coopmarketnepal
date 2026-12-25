@@ -229,7 +229,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <div className="relative flex items-center">
-        <Search className="w-4 h-4 text-[#496257] absolute left-3 pointer-events-none" aria-hidden="true" />
+        <Search className="w-4 h-4 text-[#4B5563] absolute left-3 pointer-events-none" aria-hidden="true" />
         <input
           ref={inputRef}
           type="search"
@@ -249,7 +249,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
-          className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] text-xs sm:text-sm text-[#0C2A1E] placeholder:text-[#496257] focus:outline-none focus:bg-white focus:border-[#0F6B46] focus:ring-2 focus:ring-[#0F6B46]/15 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
+          className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] text-xs sm:text-sm text-[#18181B] placeholder:text-[#4B5563] focus:outline-none focus:bg-white focus:border-[#0F6B46] focus:ring-2 focus:ring-[#0F6B46]/15 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
         />
         {loading ? (
           <Loader2
@@ -269,7 +269,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
               setOpen(false);
               inputRef.current?.focus();
             }}
-            className="absolute right-1.5 w-6 h-6 inline-flex items-center justify-center rounded text-[#496257] hover:text-[#0C2A1E] hover:bg-[#E8EFEA] cursor-pointer"
+            className="absolute right-1.5 w-6 h-6 inline-flex items-center justify-center rounded text-[#4B5563] hover:text-[#18181B] hover:bg-[#F3F4F6] cursor-pointer"
             aria-label={lang === 'ne' ? 'खोज खाली गर्नुहोस्' : 'Clear search'}
           >
             <X className="w-3.5 h-3.5" />
@@ -281,10 +281,10 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
         <div
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 mt-1.5 bg-white border border-[#D2DFD7] rounded-xl shadow-lg z-50 overflow-hidden max-h-[75vh] overflow-y-auto"
+          className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 overflow-hidden max-h-[75vh] overflow-y-auto"
         >
           {trimmed.length < 2 ? (
-            <div className="px-4 py-3 text-xs text-[#496257]">
+            <div className="px-4 py-3 text-xs text-[#4B5563]">
               {lang === 'ne'
                 ? 'खोज्न कम्तीमा २ अक्षर टाइप गर्नुहोस् वा Enter थिच्नुहोस्।'
                 : 'Type at least 2 characters to search or press Enter.'}
@@ -293,10 +293,10 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
             <div className="p-3 space-y-2" aria-live="polite">
               {[1, 2, 3].map((row) => (
                 <div key={row} className="flex items-center gap-3 px-2 py-1.5">
-                  <div className="w-9 h-9 rounded-lg bg-[#E8EFEA] animate-pulse shrink-0" />
+                  <div className="w-9 h-9 rounded-lg bg-[#F3F4F6] animate-pulse shrink-0" />
                   <div className="flex-1 space-y-1.5">
-                    <div className="h-3 w-2/3 rounded bg-[#E8EFEA] animate-pulse" />
-                    <div className="h-2.5 w-1/2 rounded bg-[#E8EFEA] animate-pulse" />
+                    <div className="h-3 w-2/3 rounded bg-[#F3F4F6] animate-pulse" />
+                    <div className="h-2.5 w-1/2 rounded bg-[#F3F4F6] animate-pulse" />
                   </div>
                 </div>
               ))}
@@ -313,7 +313,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                       setQuery(suggestion);
                       inputRef.current?.focus();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E8EFEA] hover:bg-[#D2DFD7] text-xs font-medium text-[#0C2A1E] cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] text-xs font-medium text-[#18181B] cursor-pointer transition-colors"
                   >
                     <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
                     <span className="font-bold text-[#0F6B46] underline">&ldquo;{suggestion}&rdquo;</span>
@@ -321,7 +321,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                   </button>
                 </div>
               )}
-              <p className="text-xs text-[#284035]">
+              <p className="text-xs text-[#1F2937]">
                 {lang === 'ne'
                   ? `"${trimmed}" सँग मिल्ने उत्पादन वा सहकारी फेला परेन।`
                   : `No products or cooperatives matched "${trimmed}".`}
@@ -336,9 +336,9 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-[#E8EFEA]">
+            <div className="divide-y divide-[#F3F4F6]">
               {suggestion && (
-                <div className="px-3.5 py-2 bg-[#F4F7F5] flex flex-wrap items-center gap-1.5 text-xs text-[#284035]">
+                <div className="px-3.5 py-2 bg-[#FAFAFA] flex flex-wrap items-center gap-1.5 text-xs text-[#1F2937]">
                   <span>{lang === 'ne' ? 'के तपाईँले खोज्नुभएको:' : 'Did you mean:'}</span>
                   <button
                     type="button"
@@ -353,14 +353,14 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                 </div>
               )}
               {aiUsed && smartIntent?.interpretation && (
-                <div className="px-3.5 py-2 bg-[#F4F7F5] flex items-center gap-2 text-xs text-[#284035]">
+                <div className="px-3.5 py-2 bg-[#FAFAFA] flex items-center gap-2 text-xs text-[#1F2937]">
                   <Sparkles className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" aria-hidden="true" />
                   <span className="truncate">{smartIntent.interpretation}</span>
                 </div>
               )}
               {products.length > 0 && (
                 <div className="py-1.5">
-                  <div className="px-3.5 py-1 flex items-center justify-between text-xs font-semibold text-[#496257]">
+                  <div className="px-3.5 py-1 flex items-center justify-between text-xs font-semibold text-[#4B5563]">
                     <span>{lang === 'ne' ? 'उत्पादनहरू' : 'Products'}</span>
                     <button
                       type="button"
@@ -394,10 +394,10 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                         onMouseEnter={() => setActiveIndex(entryIndex)}
                         onClick={() => handleSelectEntry({ kind: 'product', key: `p-${p.id}`, item: p })}
                         className={`w-full px-3.5 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                          isActive ? 'bg-[#F4F7F5]' : 'hover:bg-[#F4F7F5]'
+                          isActive ? 'bg-[#FAFAFA]' : 'hover:bg-[#FAFAFA]'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] overflow-hidden shrink-0">
+                        <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] overflow-hidden shrink-0">
                           <SafeImage
                             src={p.image_url}
                             alt={title}
@@ -408,15 +408,15 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-[#0C2A1E] truncate">{title}</p>
-                          <p className="text-xs text-[#496257] truncate">
+                          <p className="text-xs font-semibold text-[#18181B] truncate">{title}</p>
+                          <p className="text-xs text-[#4B5563] truncate">
                             {[storeTitle, p.cooperative_district].filter(Boolean).join(' · ')}
                           </p>
                         </div>
                         <div className="text-right shrink-0 tabular-nums">
-                          <p className="text-xs font-bold text-[#0C2A1E]">{formatNPR(effectivePrice, lang)}</p>
+                          <p className="text-xs font-bold text-[#18181B]">{formatNPR(effectivePrice, lang)}</p>
                           {hasDiscount && (
-                            <p className="text-xs text-[#496257] line-through">
+                            <p className="text-xs text-[#4B5563] line-through">
                               {formatNPR(Number(p.price_npr), lang)}
                             </p>
                           )}
@@ -429,7 +429,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
 
               {coops.length > 0 && (
                 <div className="py-1.5">
-                  <div className="px-3.5 py-1 flex items-center justify-between text-xs font-semibold text-[#496257]">
+                  <div className="px-3.5 py-1 flex items-center justify-between text-xs font-semibold text-[#4B5563]">
                     <span>{lang === 'ne' ? 'सहकारी पसलहरू' : 'Cooperatives'}</span>
                     <button
                       type="button"
@@ -461,10 +461,10 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                         onMouseEnter={() => setActiveIndex(entryIndex)}
                         onClick={() => handleSelectEntry({ kind: 'coop', key: `c-${c.id}`, item: c })}
                         className={`w-full px-3.5 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                          isActive ? 'bg-[#F4F7F5]' : 'hover:bg-[#F4F7F5]'
+                          isActive ? 'bg-[#FAFAFA]' : 'hover:bg-[#FAFAFA]'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] overflow-hidden shrink-0">
+                        <div className="w-10 h-10 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] overflow-hidden shrink-0">
                           <SafeImage
                             src={c.logo_url}
                             alt={name}
@@ -475,8 +475,8 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-[#0C2A1E] truncate">{name}</p>
-                          <p className="text-xs text-[#496257] truncate">
+                          <p className="text-xs font-semibold text-[#18181B] truncate">{name}</p>
+                          <p className="text-xs text-[#4B5563] truncate">
                             {[c.district, countLabel].filter(Boolean).join(' · ')}
                           </p>
                         </div>
@@ -487,7 +487,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                 </div>
               )}
 
-              <div className="px-3.5 py-2 bg-[#F4F7F5] flex items-center justify-between gap-2 text-xs">
+              <div className="px-3.5 py-2 bg-[#FAFAFA] flex items-center justify-between gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => handleSubmitFullSearch('marketplace')}
@@ -501,7 +501,7 @@ export function HeaderSearch({ className = '', autoFocus = false, onResultSelect
                 <button
                   type="button"
                   onClick={() => handleSubmitFullSearch('cooperatives')}
-                  className="font-medium text-[#284035] hover:text-[#1D4E89] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="font-medium text-[#1F2937] hover:text-[#1D4E89] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {lang === 'ne' ? 'सहकारी खोज्नुहोस्' : 'Coops'}
                 </button>

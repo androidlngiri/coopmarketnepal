@@ -216,22 +216,22 @@ export function B2BQuickActionModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl bg-white border border-[#D2DFD7] rounded-xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full max-w-2xl bg-white border border-[#E5E7EB] rounded-xl overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#FAFAFA] flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#0C2A1E]">
+            <h2 className="font-display text-lg font-bold text-[#18181B]">
               {lang === 'ne' ? cooperativeNameNe : cooperativeNameEn}
             </h2>
-            <p className="text-xs text-[#284035]">
+            <p className="text-xs text-[#1F2937]">
               {lang === 'ne' ? 'राष्ट्रिय B2B व्यापार, कोटेशन, थोक अर्डर र १:१ वार्ता' : 'B2B Bulk Order, Quotation, Negotiation & 1:1 Chat'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-lg hover:bg-[#D2DFD7]/60 inline-flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-lg hover:bg-[#E5E7EB]/60 inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -239,7 +239,7 @@ export function B2BQuickActionModal({
 
         {/* Mode Switcher */}
         <div className="px-5 pt-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#E8EFEA] rounded-lg">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#F3F4F6] rounded-lg">
             {[
               { id: 'quotation', ne: 'कोटेशन (RFQ)', en: 'Request Quote', icon: Quote },
               { id: 'bulk_order', ne: 'थोक अर्डर', en: 'Bulk Order', icon: PackageCheck },
@@ -253,7 +253,7 @@ export function B2BQuickActionModal({
                   type="button"
                   onClick={() => setMode(item.id as B2BActionMode)}
                   className={`py-2 px-2.5 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    mode === item.id ? 'bg-white text-[#0C2A1E] shadow-sm' : 'text-[#284035] hover:text-[#0C2A1E]'
+                    mode === item.id ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#1F2937] hover:text-[#18181B]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -417,7 +417,7 @@ export function B2BQuickActionModal({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#D2DFD7]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
             <Button type="button" variant="outline" onClick={onClose}>
               {lang === 'ne' ? 'रद्द' : 'Cancel'}
             </Button>

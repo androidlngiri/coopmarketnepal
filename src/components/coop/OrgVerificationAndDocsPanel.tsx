@@ -308,13 +308,13 @@ export function OrgVerificationAndDocsPanel({
       <form
         id="org-core-identity"
         onSubmit={handleSaveCoreIdentity}
-        className={`pt-5 border-t border-[#D2DFD7] space-y-4 ${
-          needsCoreCompletion ? 'rounded-xl border border-[#0F6B46]/30 bg-[#F4F7F5] p-4 sm:p-5' : ''
+        className={`pt-5 border-t border-[#E5E7EB] space-y-4 ${
+          needsCoreCompletion ? 'rounded-xl border border-[#0F6B46]/30 bg-[#FAFAFA] p-4 sm:p-5' : ''
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#0C2A1E] flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#0F6B46]" />
               <span>
                 {lang === 'ne'
@@ -322,7 +322,7 @@ export function OrgVerificationAndDocsPanel({
                   : 'Organization Category, Address & Contact Person (Required)'}
               </span>
             </h3>
-            <p className="text-xs text-[#284035] mt-0.5">
+            <p className="text-xs text-[#1F2937] mt-0.5">
               {lang === 'ne'
                 ? 'सुपर एडमिन स्वीकृति र सार्वजनिक निर्देशिकामा देखिन यी आधारभूत विवरण पूरा गर्नुहोस्।'
                 : 'Complete your category, Nepal location, and contact person for Super Admin approval.'}
@@ -509,7 +509,7 @@ export function OrgVerificationAndDocsPanel({
 
           <div>
             <label className="block text-xs font-medium mb-1 flex items-center gap-1">
-              <KeyRound className="w-3 h-3 text-[#496257]" />
+              <KeyRound className="w-3 h-3 text-[#4B5563]" />
               <span>{lang === 'ne' ? 'लगइन पासवर्ड राख्नुहोस् (ऐच्छिक)' : 'Set Login Password (Optional)'}</span>
             </label>
             <Input
@@ -525,10 +525,10 @@ export function OrgVerificationAndDocsPanel({
       </form>
 
       {/* Legal Registration & Verification Documents */}
-      <div id="org-verification-docs" className="pt-5 border-t border-[#D2DFD7] space-y-5">
+      <div id="org-verification-docs" className="pt-5 border-t border-[#E5E7EB] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#0C2A1E] flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-[#0F6B46]" />
               <span>
                 {lang === 'ne'
@@ -536,7 +536,7 @@ export function OrgVerificationAndDocsPanel({
                   : 'Legal Registration, Store Slug & Verification Documents'}
               </span>
             </h3>
-            <p className="text-xs text-[#284035] mt-0.5">
+            <p className="text-xs text-[#1F2937] mt-0.5">
               {coreOrgDef.requiresFormalReg
                 ? lang === 'ne'
                   ? 'सुपर एडमिन स्वीकृतिको लागि आधिकारिक दर्ता नम्बर, मिति र प्रमाणपत्र अपलोड गर्नुहोस्।'
@@ -588,7 +588,7 @@ export function OrgVerificationAndDocsPanel({
                 className="font-mono text-xs"
               />
               {isStorePublished && (
-                <p className="text-xs text-[#496257] mt-0.5">
+                <p className="text-xs text-[#4B5563] mt-0.5">
                   {lang === 'ne' ? 'प्रकाशित पसलको URL सुरक्षित रहन्छ।' : 'Published store slug is locked.'}
                 </p>
               )}
@@ -669,7 +669,7 @@ export function OrgVerificationAndDocsPanel({
                 placeholder="२०७९-०२-०१"
               />
               {parseBsDateInput(legalForm.registrationDateBs) && legalForm.registrationDateAd && (
-                <p className="text-xs text-[#284035] mt-0.5">
+                <p className="text-xs text-[#1F2937] mt-0.5">
                   {formatDateBS(legalForm.registrationDateAd, lang)}
                 </p>
               )}
@@ -690,12 +690,12 @@ export function OrgVerificationAndDocsPanel({
         </form>
 
         {/* Document Upload + AI OCR */}
-        <div className="rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] p-4 space-y-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#0C2A1E]">
+            <p className="text-xs font-semibold text-[#18181B]">
               {lang === 'ne' ? 'कागजात अपलोड (दर्ता प्रमाणपत्र / PAN / परिचयपत्र)' : 'Upload Verification Documents'}
             </p>
-            <span className="text-xs text-[#496257]">PDF / PNG / JPG / WebP (max 4MB)</span>
+            <span className="text-xs text-[#4B5563]">PDF / PNG / JPG / WebP (max 4MB)</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -707,7 +707,7 @@ export function OrgVerificationAndDocsPanel({
               ))}
             </Select>
 
-            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] cursor-pointer whitespace-nowrap">
+            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#18181B] cursor-pointer whitespace-nowrap">
               {uploadingDoc ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" /> : <Upload className="w-3.5 h-3.5" />}
               <span>{lang === 'ne' ? 'फाइल अपलोड गर्नुहोस्' : 'Upload File'}</span>
               <input
@@ -748,22 +748,22 @@ export function OrgVerificationAndDocsPanel({
 
           {/* Uploaded Documents List */}
           {loadingDocs ? (
-            <p className="text-xs text-[#496257]">{lang === 'ne' ? 'कागजात लोड हुँदैछ...' : 'Loading documents...'}</p>
+            <p className="text-xs text-[#4B5563]">{lang === 'ne' ? 'कागजात लोड हुँदैछ...' : 'Loading documents...'}</p>
           ) : documents.length === 0 ? (
-            <p className="text-xs text-[#496257]">
+            <p className="text-xs text-[#4B5563]">
               {lang === 'ne' ? 'अहिलेसम्म कुनै कागजात अपलोड गरिएको छैन।' : 'No documents uploaded yet.'}
             </p>
           ) : (
-            <div className="divide-y divide-[#D2DFD7] rounded-lg border border-[#D2DFD7] bg-white">
+            <div className="divide-y divide-[#E5E7EB] rounded-lg border border-[#E5E7EB] bg-white">
               {documents.map((doc) => {
                 const docLabel = DOC_TYPE_LABELS[doc.document_type] || DOC_TYPE_LABELS.other;
                 return (
                   <div key={doc.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <p className="font-medium text-[#0C2A1E] truncate">
-                        {lang === 'ne' ? docLabel.ne : docLabel.en} — <span className="text-[#284035]">{doc.file_name}</span>
+                      <p className="font-medium text-[#18181B] truncate">
+                        {lang === 'ne' ? docLabel.ne : docLabel.en} — <span className="text-[#1F2937]">{doc.file_name}</span>
                       </p>
-                      <p className="text-xs text-[#496257]">
+                      <p className="text-xs text-[#4B5563]">
                         {doc.verified_status === 'verified'
                           ? lang === 'ne'
                             ? 'प्रमाणित'

@@ -64,12 +64,12 @@ export function AuthPage() {
 
     return (
       <div className="max-w-md mx-auto px-4 py-16">
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 text-center">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 text-center">
           <p className="text-xs font-medium text-[#0F6B46]">
             {lang === 'ne' ? 'तपाईं पहिले नै लगइन हुनुहुन्छ' : 'You are currently signed in'}
           </p>
-          <h1 className="font-display text-xl font-bold text-[#0C2A1E]">{user.full_name}</h1>
-          <p className="text-xs text-[#284035]">
+          <h1 className="font-display text-xl font-bold text-[#18181B]">{user.full_name}</h1>
+          <p className="text-xs text-[#1F2937]">
             {user.email || user.phone} · {user.role}
           </p>
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
@@ -326,10 +326,10 @@ export function AuthPage() {
             <p className="text-xs font-semibold text-[#0F6B46]">
               {lang === 'ne' ? 'सहकारी बजार नेपाल प्रवेश र दर्ता मार्गदर्शक' : 'Sign In & Onboarding Guide'}
             </p>
-            <h2 className="font-display text-2xl font-bold text-[#0C2A1E]">
+            <h2 className="font-display text-2xl font-bold text-[#18181B]">
               {lang === 'ne' ? 'तपाईं कुन भूमिकामा आबद्ध हुन चाहनुहुन्छ?' : 'How would you like to continue?'}
             </h2>
-            <p className="text-xs text-[#284035] leading-relaxed">
+            <p className="text-xs text-[#1F2937] leading-relaxed">
               {lang === 'ne'
                 ? 'तपाईंको उद्देश्य अनुसार तलका फरक विकल्पहरू छान्नुहोस्।'
                 : 'Choose the distinct path that matches what you want to do on Sahakari Bazar Nepal.'}
@@ -340,24 +340,24 @@ export function AuthPage() {
           <div
             className={`rounded-xl border p-5 space-y-3 transition-colors ${
               tab === 'buyer'
-                ? 'border-[#0C2A1E] bg-white shadow-sm'
-                : 'border-[#D2DFD7] bg-white'
+                ? 'border-[#18181B] bg-white shadow-sm'
+                : 'border-[#E5E7EB] bg-white'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#0C2E22]/10 text-[#0C2A1E] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#0C2E22]/10 text-[#18181B] flex items-center justify-center shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#0C2A1E]">
+                <h3 className="text-sm font-bold text-[#18181B]">
                   {lang === 'ne' ? '१. क्रेता / ग्राहक (Buyer)' : '1. Shopper / Buyer'}
                 </h3>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne' ? 'उत्पादन खरिद र अर्डर ट्र्याक गर्न' : 'For buying local products & tracking orders'}
                 </p>
               </div>
             </div>
-            <ul className="space-y-1 text-xs text-[#284035]">
+            <ul className="space-y-1 text-xs text-[#1F2937]">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46] shrink-0 mt-0.5" />
                 <span>
@@ -398,21 +398,21 @@ export function AuthPage() {
           </div>
 
           {/* Card 2: Cooperative Seller */}
-          <div className="rounded-xl border border-[#0F6B46]/30 bg-[#F4F7F5] p-5 space-y-3">
+          <div className="rounded-xl border border-[#0F6B46]/30 bg-[#FAFAFA] p-5 space-y-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-[#0F6B46]/10 text-[#0F6B46] flex items-center justify-center shrink-0">
                 <Store className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#0C2A1E]">
+                <h3 className="text-sm font-bold text-[#18181B]">
                   {lang === 'ne' ? '२. सहकारी, उत्पादक, किसान वा समूह (Seller / Organization)' : '2. Cooperative, Producer, Farmer & Group Seller'}
                 </h3>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne' ? 'आफ्नै अनलाइन पसल र B2B कोटेशन डेस्क खोली उत्पादन बेच्न' : 'Launch your verified storefront & B2B desk'}
                 </p>
               </div>
             </div>
-            <ul className="space-y-1 text-xs text-[#284035]">
+            <ul className="space-y-1 text-xs text-[#1F2937]">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46] shrink-0 mt-0.5" />
                 <span>
@@ -441,13 +441,13 @@ export function AuthPage() {
         </div>
 
         {/* Right: Focused Sign In / Sign Up Form Card */}
-        <div className="lg:col-span-7 bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-6">
-          <div className="flex gap-1.5 p-1 bg-[#E8EFEA] rounded-lg">
+        <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-6">
+          <div className="flex gap-1.5 p-1 bg-[#F3F4F6] rounded-lg">
             <button
               type="button"
               onClick={() => setTab('login')}
               className={`flex-1 py-2.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
-                tab === 'login' ? 'bg-white text-[#0C2A1E] shadow-sm' : 'text-[#284035] hover:text-[#0C2A1E]'
+                tab === 'login' ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#1F2937] hover:text-[#18181B]'
               }`}
             >
               {lang === 'ne' ? 'साइन इन / लगइन (Sign In)' : 'Sign In (All Roles)'}
@@ -456,7 +456,7 @@ export function AuthPage() {
               type="button"
               onClick={() => setTab('buyer')}
               className={`flex-1 py-2.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
-                tab === 'buyer' ? 'bg-white text-[#0C2A1E] shadow-sm' : 'text-[#284035] hover:text-[#0C2A1E]'
+                tab === 'buyer' ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#1F2937] hover:text-[#18181B]'
               }`}
             >
               {lang === 'ne' ? 'नयाँ क्रेता दर्ता (Buyer)' : 'New Buyer Sign Up'}
@@ -466,7 +466,7 @@ export function AuthPage() {
                 type="button"
                 onClick={() => setTab('setup_admin')}
                 className={`flex-1 py-2.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
-                  tab === 'setup_admin' ? 'bg-white text-[#0C2A1E] shadow-sm' : 'text-[#284035]'
+                  tab === 'setup_admin' ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#1F2937]'
                 }`}
               >
                 {lang === 'ne' ? 'एडमिन सेटअप' : 'Admin Setup'}
@@ -477,7 +477,7 @@ export function AuthPage() {
         {tab === 'login' && loginMode === 'reset' && (
           <form onSubmit={handleConfirmPasswordReset} className="space-y-4">
             <div className="flex justify-between items-center gap-2">
-              <h1 className="font-display text-xl font-bold text-[#0C2A1E]">
+              <h1 className="font-display text-xl font-bold text-[#18181B]">
                 {lang === 'ne' ? 'पासवर्ड रिसेट गर्नुहोस्' : 'Reset Forgotten Password'}
               </h1>
               <button
@@ -491,7 +491,7 @@ export function AuthPage() {
                 {lang === 'ne' ? '← लगइनमा फर्कनुहोस्' : '← Back to Sign In'}
               </button>
             </div>
-            <p className="text-xs text-[#284035]">
+            <p className="text-xs text-[#1F2937]">
               {lang === 'ne'
                 ? 'तपाईंको खातामा दर्ता भएको इमेल वा मोबाइल नम्बर हाल्नुहोस्। दर्ता भएको मोबाइल नम्बरमा ६-अंकको OTP आउनेछ।'
                 : 'Enter your registered email or mobile number. We will send a 6-digit SMS OTP to your registered mobile.'}
@@ -591,7 +591,7 @@ export function AuthPage() {
         {tab === 'login' && loginMode !== 'reset' && (
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="flex justify-between items-center">
-              <h1 className="font-display text-xl font-bold text-[#0C2A1E]">
+              <h1 className="font-display text-xl font-bold text-[#18181B]">
                 {lang === 'ne' ? 'खातामा प्रवेश गर्नुहोस्' : 'Sign In to Sahakari Bazar Nepal'}
               </h1>
               <button
@@ -690,7 +690,7 @@ export function AuthPage() {
               {loading ? (lang === 'ne' ? 'प्रवेश हुँदैछ...' : 'Signing in...') : lang === 'ne' ? 'प्रवेश गर्नुहोस्' : 'Sign In'}
             </Button>
 
-            <div className="pt-3 border-t border-[#D2DFD7] text-center text-xs text-[#284035]">
+            <div className="pt-3 border-t border-[#E5E7EB] text-center text-xs text-[#1F2937]">
               {lang === 'ne' ? 'सहकारी, उत्पादक, किसान वा समूहको रूपमा बिक्री गर्न चाहनुहुन्छ?' : 'Want to sell as a cooperative, producer, farmer or group?'}{' '}
               <button
                 type="button"
@@ -705,7 +705,7 @@ export function AuthPage() {
 
         {tab === 'buyer' && (
           <form onSubmit={handleRegisterBuyer} className="space-y-4">
-            <h1 className="font-display text-xl font-bold text-[#0C2A1E]">
+            <h1 className="font-display text-xl font-bold text-[#18181B]">
               {lang === 'ne' ? 'ऐच्छिक क्रेता खाता खोल्नुहोस्' : 'Create Optional Buyer Account'}
             </h1>
             <div>
@@ -762,7 +762,7 @@ export function AuthPage() {
 
         {tab === 'setup_admin' && (
           <form onSubmit={handleProvisionAdmin} className="space-y-4">
-            <h1 className="font-display text-xl font-bold text-[#0C2A1E]">
+            <h1 className="font-display text-xl font-bold text-[#18181B]">
               {lang === 'ne' ? 'सुपर एडमिन प्रारम्भिक सेटअप' : 'Provision Platform Super Admin'}
             </h1>
             <div>

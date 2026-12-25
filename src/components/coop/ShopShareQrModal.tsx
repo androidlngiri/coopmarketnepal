@@ -176,7 +176,7 @@ export function ShopShareQrModal({
     if (!ctx) return null;
 
     // Background
-    ctx.fillStyle = '#F4F7F5';
+    ctx.fillStyle = '#FAFAFA';
     ctx.fillRect(0, 0, W, H);
 
     // Subtle accent header
@@ -217,7 +217,7 @@ export function ShopShareQrModal({
     ctx.fill();
     ctx.restore();
 
-    ctx.strokeStyle = '#D2DFD7';
+    ctx.strokeStyle = '#E5E7EB';
     ctx.lineWidth = 3;
     drawRoundedRect(ctx, cardPad, cardTop, W - cardPad * 2, cardH, 36);
     ctx.stroke();
@@ -251,7 +251,7 @@ export function ShopShareQrModal({
       y += 66;
 
       // Tagline
-      ctx.fillStyle = '#284035';
+      ctx.fillStyle = '#1F2937';
       ctx.font = '500 28px "Noto Sans Devanagari", sans-serif';
       wrapText(ctx, displayTagline, W - cardPad * 2 - 110, 2).forEach((ln, i) => {
         ctx.fillText(ln, W / 2, y + i * 40);
@@ -275,7 +275,7 @@ export function ShopShareQrModal({
       ctx.font = '700 42px "Noto Sans Devanagari", sans-serif';
       ctx.fillText('QR स्क्यान गरी सिधै अर्डर गर्नुहोस्!', W / 2, y);
       y += 48;
-      ctx.fillStyle = '#496257';
+      ctx.fillStyle = '#4B5563';
       ctx.font = '500 28px "Noto Sans Devanagari", sans-serif';
       ctx.fillText('Scan with any Phone Camera · Guest Checkout Available', W / 2, y);
       y += 58;
@@ -287,7 +287,7 @@ export function ShopShareQrModal({
         y += 44;
       }
 
-      ctx.fillStyle = '#496257';
+      ctx.fillStyle = '#4B5563';
       ctx.font = '500 22px "JetBrains Mono", sans-serif';
       ctx.fillText(shareUrl.replace(/^https?:\/\//, ''), W / 2, cardTop + cardH - 34);
     } else {
@@ -313,7 +313,7 @@ export function ShopShareQrModal({
         contentY + (logoImg ? 156 : 36)
       );
 
-      ctx.fillStyle = '#0C2A1E';
+      ctx.fillStyle = '#18181B';
       ctx.font = '600 30px "Noto Sans Devanagari", sans-serif';
       wrapText(ctx, displayTagline, 470, 4).forEach((ln, i) => {
         ctx.fillText(ln, leftX, contentY + (logoImg ? 222 : 104) + i * 44);
@@ -324,7 +324,7 @@ export function ShopShareQrModal({
       ctx.fillText('🛒 गेस्ट अर्डर र डेलिभरी उपलब्ध', leftX, cardTop + cardH - 130);
 
       if (contactPhone) {
-        ctx.fillStyle = '#284035';
+        ctx.fillStyle = '#1F2937';
         ctx.font = '600 26px "JetBrains Mono", sans-serif';
         ctx.fillText(`📞 ${contactPhone}`, leftX, cardTop + cardH - 80);
       }
@@ -349,7 +349,7 @@ export function ShopShareQrModal({
 
     // Footer bar
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#496257';
+    ctx.fillStyle = '#4B5563';
     ctx.font = `600 ${isPoster ? 24 : 22}px "Noto Sans Devanagari", sans-serif`;
     ctx.fillText(
       'सहकारी बजार नेपाल (sahakaribazar.com) · स्थानीय उत्पादन, प्रत्यक्ष विश्वास',
@@ -479,7 +479,7 @@ export function ShopShareQrModal({
       aria-modal="true"
     >
       <div
-        className="w-full max-w-xl bg-white sm:rounded-2xl rounded-t-2xl border border-[#D2DFD7] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="w-full max-w-xl bg-white sm:rounded-2xl rounded-t-2xl border border-[#E5E7EB] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -494,7 +494,7 @@ export function ShopShareQrModal({
               <h2 className="font-bold text-base truncate">
                 {lang === 'ne' ? 'पसल सेयर र QR पोस्टर' : 'Share Shop & Printable QR'}
               </h2>
-              <p className="text-xs text-white/85 truncate">{displayTitle}</p>
+              <p className="text-xs text-white truncate">{displayTitle}</p>
             </div>
           </div>
           <button
@@ -521,26 +521,26 @@ export function ShopShareQrModal({
           {/* Live Branded Poster Preview */}
           <div
             ref={posterRef}
-            className="rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] p-4 flex flex-col sm:flex-row items-center gap-4"
+            className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col sm:flex-row items-center gap-4"
           >
             <div className="bg-white p-2.5 rounded-xl border-2 shrink-0 shadow-sm" style={{ borderColor: primaryColor }}>
               {qrDataUrl ? (
                 <img src={qrDataUrl} alt={`${displayTitle} QR Code`} className="w-36 h-36 sm:w-40 sm:h-40 object-contain" />
               ) : (
-                <div className="w-36 h-36 sm:w-40 sm:h-40 bg-[#E8EFEA] animate-pulse rounded-lg" />
+                <div className="w-36 h-36 sm:w-40 sm:h-40 bg-[#F3F4F6] animate-pulse rounded-lg" />
               )}
             </div>
             <div className="space-y-2 text-center sm:text-left min-w-0 flex-1">
               <span
-                className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-white border"
+                className="inline-flex items-center gap-1 text-[13px] font-bold px-2 py-0.5 rounded bg-white border"
                 style={{ color: primaryColor, borderColor: `${primaryColor}40` }}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 {lang === 'ne' ? 'प्रमाणित पसल · सहकारी बजार' : 'Verified Store · Sahakari Bazar'}
               </span>
-              <h3 className="font-bold text-base text-[#0C2A1E] leading-snug">{displayTitle}</h3>
-              <p className="text-xs text-[#284035] line-clamp-2">{displayTagline}</p>
-              <p className="text-[11px] font-semibold text-[#0F6B46]">
+              <h3 className="font-bold text-base text-[#18181B] leading-snug">{displayTitle}</h3>
+              <p className="text-xs text-[#1F2937] line-clamp-2">{displayTagline}</p>
+              <p className="text-[13px] font-semibold text-[#0F6B46]">
                 {lang === 'ne'
                   ? 'मोबाइल क्यामेराले स्क्यान गरी सिधै गेस्ट अर्डर गर्न सकिन्छ।'
                   : 'Scan with phone camera for instant guest checkout.'}
@@ -550,7 +550,7 @@ export function ShopShareQrModal({
 
           {/* Share Buttons */}
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[#0C2A1E]">
+            <p className="text-xs font-semibold text-[#18181B]">
               {lang === 'ne' ? 'सोसल मिडियामा सेयर गर्नुहोस्:' : 'Share on Social Media:'}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -584,7 +584,7 @@ export function ShopShareQrModal({
           </div>
 
           {/* Copyable Direct Link */}
-          <div className="flex items-center gap-2 bg-[#F4F7F5] border border-[#D2DFD7] rounded-lg px-3 py-2 text-xs font-mono text-[#284035]">
+          <div className="flex items-center gap-2 bg-[#FAFAFA] border border-[#E5E7EB] rounded-lg px-3 py-2 text-xs font-mono text-[#1F2937]">
             <span className="truncate flex-1">{shareUrl}</span>
             <button type="button" onClick={handleCopy} className="text-[#0F6B46] font-semibold shrink-0 cursor-pointer">
               {lang === 'ne' ? 'कपी' : 'Copy'}
@@ -592,12 +592,12 @@ export function ShopShareQrModal({
           </div>
 
           {/* 1-Click Ready Social Caption Generator */}
-          <div className="space-y-2.5 pt-2 border-t border-[#E8EFEA]">
+          <div className="space-y-2.5 pt-2 border-t border-[#F3F4F6]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#0C2A1E]">
+              <p className="text-xs font-semibold text-[#18181B]">
                 {lang === 'ne' ? 'तयारी पोस्ट क्याप्सन (१-क्लिक कपी):' : 'Ready-to-Post Caption (1-Click Copy):'}
               </p>
-              <div className="inline-flex rounded-lg border border-[#D2DFD7] overflow-hidden text-[11px]">
+              <div className="inline-flex rounded-lg border border-[#E5E7EB] overflow-hidden text-[13px]">
                 {(
                   [
                     { id: 'facebook', label: 'Facebook' },
@@ -612,7 +612,7 @@ export function ShopShareQrModal({
                     className={`px-2.5 py-1 font-medium cursor-pointer transition-colors ${
                       captionStyle === t.id
                         ? 'bg-[#0C2E22] text-white'
-                        : 'bg-white text-[#284035] hover:bg-[#F4F7F5]'
+                        : 'bg-white text-[#1F2937] hover:bg-[#FAFAFA]'
                     }`}
                   >
                     {t.label}
@@ -625,7 +625,7 @@ export function ShopShareQrModal({
               value={activeCaption}
               rows={4}
               aria-label={lang === 'ne' ? 'तयारी सोसल मिडिया क्याप्सन' : 'Ready social media caption'}
-              className="w-full rounded-lg border border-[#D2DFD7] bg-[#F8FAF8] px-3 py-2 text-xs text-[#0C2A1E] leading-relaxed resize-none focus:outline-none"
+              className="w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#18181B] leading-relaxed resize-none focus:outline-none"
             />
             <div className="flex justify-end">
               <Button type="button" size="sm" variant="outline" onClick={handleCopyCaption}>
@@ -642,8 +642,8 @@ export function ShopShareQrModal({
           </div>
 
           {/* Download & Print QR Actions */}
-          <div className="space-y-2.5 pt-2 border-t border-[#E8EFEA]">
-            <p className="text-xs font-semibold text-[#0C2A1E]">
+          <div className="space-y-2.5 pt-2 border-t border-[#F3F4F6]">
+            <p className="text-xs font-semibold text-[#18181B]">
               {lang === 'ne' ? 'ब्रान्डेड कार्ड र प्रिन्ट पोस्टर:' : 'Branded Share Card & Counter Poster:'}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

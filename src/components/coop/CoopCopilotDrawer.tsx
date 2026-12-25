@@ -302,20 +302,20 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-lg bg-white h-full flex flex-col border-l border-[#D2DFD7]"
+            className="w-full max-w-lg bg-white h-full flex flex-col border-l border-[#E5E7EB]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-[#D2DFD7] flex items-center justify-between gap-3 bg-[#F4F7F5]">
+            <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between gap-3 bg-[#FAFAFA]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[#0F6B46] text-white flex items-center justify-center shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-sm text-[#0C2A1E] truncate">
+                  <h2 className="font-semibold text-sm text-[#18181B] truncate">
                     {lang === 'ne' ? 'पसल AI कोपाइलट' : 'Organization Store Copilot'}
                   </h2>
-                  <p className="text-xs text-[#284035] truncate">
+                  <p className="text-xs text-[#1F2937] truncate">
                     {cooperativeSlug ? `${cooperativeSlug} · ` : ''}
                     {lang === 'ne'
                       ? 'नेपाली / Romanized / English आदेश (पहिले पूर्वावलोकन)'
@@ -331,7 +331,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                       setMessages([]);
                       setSelectedIdsByMsg({});
                     }}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#496257] hover:bg-[#E8EFEA] hover:text-[#0C2A1E] cursor-pointer"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#18181B] cursor-pointer"
                     title={lang === 'ne' ? 'च्याट खाली गर्नुहोस्' : 'Clear chat'}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -340,7 +340,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#284035] hover:bg-[#E8EFEA] cursor-pointer"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#1F2937] hover:bg-[#F3F4F6] cursor-pointer"
                   aria-label="Close Copilot"
                 >
                   <X className="w-4 h-4" />
@@ -352,8 +352,8 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.length === 0 ? (
                 <div className="space-y-4 py-4">
-                  <div className="p-4 rounded-xl bg-[#F4F7F5] border border-[#D2DFD7] space-y-2 text-xs text-[#2C4339]">
-                    <p className="font-semibold text-[#0C2A1E]">
+                  <div className="p-4 rounded-xl bg-[#FAFAFA] border border-[#E5E7EB] space-y-2 text-xs text-[#1F2937]">
+                    <p className="font-semibold text-[#18181B]">
                       {lang === 'ne'
                         ? 'कोपाइलटबाट के के गर्न सकिन्छ?'
                         : 'What can Store Copilot do?'}
@@ -388,7 +388,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-[#496257]">
+                    <p className="text-xs font-semibold text-[#4B5563]">
                       {lang === 'ne' ? 'छिटो आदेश उदाहरण:' : 'Try quick commands:'}
                     </p>
                     <div className="grid grid-cols-1 gap-2">
@@ -397,7 +397,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                           key={qp}
                           type="button"
                           onClick={() => sendPrompt(qp)}
-                          className="text-left text-xs px-3 py-2 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#F4F7F5] text-[#0C2A1E] cursor-pointer transition-colors"
+                          className="text-left text-xs px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] text-[#18181B] cursor-pointer transition-colors"
                         >
                           {qp}
                         </button>
@@ -420,15 +420,15 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                         className={`max-w-[90%] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
                           msg.role === 'user'
                             ? 'bg-[#0C2E22] text-white'
-                            : 'bg-[#F4F7F5] border border-[#D2DFD7] text-[#0C2A1E]'
+                            : 'bg-[#FAFAFA] border border-[#E5E7EB] text-[#18181B]'
                         }`}
                       >
                         {msg.text}
                       </div>
 
                       {actions.length > 0 && (
-                        <div className="w-full mt-2 bg-white border border-[#D2DFD7] rounded-xl p-3 space-y-2.5">
-                          <div className="flex items-center justify-between text-xs font-semibold text-[#0C2A1E]">
+                        <div className="w-full mt-2 bg-white border border-[#E5E7EB] rounded-xl p-3 space-y-2.5">
+                          <div className="flex items-center justify-between text-xs font-semibold text-[#18181B]">
                             <span>
                               {lang === 'ne'
                                 ? `प्रस्तावित परिवर्तन पूर्वावलोकन (${actions.length})`
@@ -441,7 +441,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                               </span>
                             )}
                             {msg.discarded && (
-                              <span className="text-[#496257]">
+                              <span className="text-[#4B5563]">
                                 {lang === 'ne' ? 'रद्द गरियो' : 'Discarded'}
                               </span>
                             )}
@@ -458,8 +458,8 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                                     !act.permitted
                                       ? 'border-red-200 bg-red-50/50'
                                       : checked
-                                      ? 'border-[#0C2A1E]/30 bg-[#F4F7F5]'
-                                      : 'border-[#D2DFD7] bg-white'
+                                      ? 'border-[#18181B]/30 bg-[#FAFAFA]'
+                                      : 'border-[#E5E7EB] bg-white'
                                   } ${disabled ? 'opacity-80' : 'cursor-pointer'}`}
                                 >
                                   <input
@@ -476,12 +476,12 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                                         },
                                       }));
                                     }}
-                                    className="mt-0.5 rounded border-[#B6C8BE]"
+                                    className="mt-0.5 rounded border-[#D1D5DB]"
                                   />
                                   <div className="flex-1 min-w-0 space-y-1">
-                                    <p className="font-semibold text-[#0C2A1E]">{act.summary}</p>
+                                    <p className="font-semibold text-[#18181B]">{act.summary}</p>
                                     {(act.beforeValue || act.afterValue) && (
-                                      <p className="text-xs text-[#284035] tabular-nums">
+                                      <p className="text-xs text-[#1F2937] tabular-nums">
                                         {act.beforeValue} →{' '}
                                         <span className="font-semibold text-[#0F6B46]">{act.afterValue}</span>
                                       </p>
@@ -533,7 +533,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
               )}
 
               {planning && (
-                <div className="flex items-center gap-2 text-xs text-[#284035] px-2">
+                <div className="flex items-center gap-2 text-xs text-[#1F2937] px-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" />
                   <span>{lang === 'ne' ? 'पसल डाटा विश्लेषण हुँदैछ...' : 'Analyzing store data...'}</span>
                 </div>
@@ -547,7 +547,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                 e.preventDefault();
                 sendPrompt();
               }}
-              className="p-3.5 border-t border-[#D2DFD7] bg-[#F4F7F5] flex items-center gap-2"
+              className="p-3.5 border-t border-[#E5E7EB] bg-[#FAFAFA] flex items-center gap-2"
             >
               <button
                 type="button"
@@ -556,7 +556,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                 className={`h-10 w-10 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                   listening
                     ? 'bg-[#0F6B46] border-[#0F6B46] text-white'
-                    : 'bg-white border-[#D2DFD7] text-[#284035] hover:text-[#0C2A1E]'
+                    : 'bg-white border-[#E5E7EB] text-[#1F2937] hover:text-[#18181B]'
                 }`}
               >
                 {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -571,7 +571,7 @@ export function CoopCopilotDrawer({ lang, cooperativeSlug, onApplied }: CoopCopi
                     ? 'जस्तै: "Sabai ma 10% chhut deu" वा "मह ५०० गर"...'
                     : 'e.g. "10% off honey" or "mark order confirmed"...'
                 }
-                className="flex-1 h-10 px-3 rounded-lg border border-[#D2DFD7] bg-white text-xs sm:text-sm text-[#0C2A1E] focus:outline-none focus:border-[#0C2A1E]"
+                className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs sm:text-sm text-[#18181B] focus:outline-none focus:border-[#18181B]"
               />
               <Button type="submit" size="icon" disabled={planning || input.trim().length < 2}>
                 <Send className="w-4 h-4" />

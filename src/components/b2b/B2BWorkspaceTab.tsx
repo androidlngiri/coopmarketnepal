@@ -366,7 +366,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
   return (
     <div className="space-y-6">
       {/* Sub-Navigation */}
-      <div className="flex flex-wrap gap-1.5 p-1 bg-[#E8EFEA] rounded-lg w-fit">
+      <div className="flex flex-wrap gap-1.5 p-1 bg-[#F3F4F6] rounded-lg w-fit">
         {[
           { id: 'quotations', ne: 'कोटेशन (RFQ)', en: 'Quotations', count: quotations.length, icon: Quote },
           { id: 'bulk_orders', ne: 'थोक अर्डर', en: 'Bulk Orders', count: bulkOrders.length, icon: PackageCheck },
@@ -382,7 +382,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
               type="button"
               onClick={() => setSubTab(item.id as SubTab)}
               className={`px-3 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                subTab === item.id ? 'bg-white text-[#0C2A1E] shadow-sm' : 'text-[#284035] hover:text-[#0C2A1E]'
+                subTab === item.id ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#1F2937] hover:text-[#18181B]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
       </div>
 
       {loading && subTab !== 'chat' && subTab !== 'group_orders' ? (
-        <div className="h-40 rounded-xl bg-[#E8EFEA] animate-pulse" />
+        <div className="h-40 rounded-xl bg-[#F3F4F6] animate-pulse" />
       ) : null}
 
       {/* 0. Group Demand Pool (सामूहिक अर्डर) */}
@@ -408,7 +408,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
       {subTab === 'quotations' && !loading && (
         <div className="space-y-4">
           {quotations.length === 0 ? (
-            <div className="p-10 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+            <div className="p-10 text-center bg-white border border-[#E5E7EB] rounded-xl text-sm text-[#1F2937]">
               {lang === 'ne'
                 ? 'अहिलेसम्म कुनै कोटेशन अनुरोध वा जवाफ छैन।'
                 : 'No B2B quotations yet.'}
@@ -418,10 +418,10 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
               const latestResp = q.responses[0];
               const isOpenForm = quoteRespondId === q.id;
               return (
-                <div key={q.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+                <div key={q.id} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2 text-xs text-[#496257]">
+                      <div className="flex items-center gap-2 text-xs text-[#4B5563]">
                         <span className="font-mono">{q.quote_number}</span>
                         <span>·</span>
                         <span>{formatDateBS(q.created_at, lang)}</span>
@@ -430,8 +430,8 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                           {labelFor(STATUS_LABELS, q.status, lang)}
                         </span>
                       </div>
-                      <h3 className="font-semibold text-base text-[#0C2A1E] mt-1">{q.title}</h3>
-                      <p className="text-xs text-[#284035] mt-0.5 tabular-nums">
+                      <h3 className="font-semibold text-base text-[#18181B] mt-1">{q.title}</h3>
+                      <p className="text-xs text-[#1F2937] mt-0.5 tabular-nums">
                         {scope === 'seller'
                           ? `${lang === 'ne' ? 'क्रेता:' : 'Buyer:'} ${q.buyer?.full_name || 'Buyer'}`
                           : `${lang === 'ne' ? 'संस्था:' : 'Supplier:'} ${lang === 'ne' ? q.cooperative?.name_ne : q.cooperative?.name_en}`}
@@ -440,7 +440,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                         {q.target_unit_price_npr ? ` · Target: ${formatNPR(q.target_unit_price_npr, lang)}` : ''}
                       </p>
                       {q.quality_requirements && (
-                        <p className="text-xs text-[#284035] mt-1">
+                        <p className="text-xs text-[#1F2937] mt-1">
                           {lang === 'ne' ? 'गुणस्तर सर्त:' : 'Specs:'} {q.quality_requirements}
                         </p>
                       )}
@@ -498,9 +498,9 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   </div>
 
                   {q.responses.length > 0 && (
-                    <div className="overflow-x-auto border-t border-[#D2DFD7] pt-3">
+                    <div className="overflow-x-auto border-t border-[#E5E7EB] pt-3">
                       <table className="w-full text-xs text-left">
-                        <thead className="text-[#496257] border-b border-[#E8EFEA]">
+                        <thead className="text-[#4B5563] border-b border-[#F3F4F6]">
                           <tr>
                             <th className="py-1.5 pr-3">{lang === 'ne' ? 'प्रति एकाइ दर' : 'Unit Rate'}</th>
                             <th className="py-1.5 pr-3">{lang === 'ne' ? 'परिमाण' : 'Offered Qty'}</th>
@@ -510,14 +510,14 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                             <th className="py-1.5">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E8EFEA] tabular-nums">
+                        <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
                           {q.responses.map((resp) => (
                             <tr key={resp.id}>
-                              <td className="py-2 pr-3 font-semibold text-[#0C2A1E]">{formatNPR(resp.unit_price_npr, lang)}</td>
+                              <td className="py-2 pr-3 font-semibold text-[#18181B]">{formatNPR(resp.unit_price_npr, lang)}</td>
                               <td className="py-2 pr-3">{lang === 'ne' ? toNepaliDigits(resp.offered_qty) : resp.offered_qty} {q.unit_label}</td>
                               <td className="py-2 pr-3">{formatNPR(resp.transportation_cost_npr, lang)}</td>
                               <td className="py-2 pr-3 font-semibold text-[#0F6B46]">{formatNPR(resp.total_estimated_npr, lang)}</td>
-                              <td className="py-2 pr-3 text-[#284035]">{resp.delivery_schedule}</td>
+                              <td className="py-2 pr-3 text-[#1F2937]">{resp.delivery_schedule}</td>
                               <td className="py-2 text-[#0F6B46]">{labelFor(STATUS_LABELS, resp.status, lang)}</td>
                             </tr>
                           ))}
@@ -527,8 +527,8 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   )}
 
                   {isOpenForm && (
-                    <form onSubmit={(e) => handleSubmitQuoteResponse(e, q.id)} className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-3">
-                      <p className="text-xs font-semibold text-[#0C2A1E]">
+                    <form onSubmit={(e) => handleSubmitQuoteResponse(e, q.id)} className="p-4 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-3">
+                      <p className="text-xs font-semibold text-[#18181B]">
                         {lang === 'ne' ? 'विक्रेता कोटेशन विवरण भर्नुहोस्' : 'Submit Seller Quotation Terms'}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -595,34 +595,34 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
       {subTab === 'bulk_orders' && !loading && (
         <div className="space-y-4">
           {bulkOrders.length === 0 ? (
-            <div className="p-10 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+            <div className="p-10 text-center bg-white border border-[#E5E7EB] rounded-xl text-sm text-[#1F2937]">
               {lang === 'ne' ? 'अहिलेसम्म कुनै थोक अर्डर छैन।' : 'No bulk orders yet.'}
             </div>
           ) : (
             bulkOrders.map((bo) => {
               const isProposing = bulkProposeId === bo.id;
               return (
-                <div key={bo.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+                <div key={bo.id} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#496257]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#4B5563]">
                         <span className="font-mono">{bo.bulk_order_number}</span>
                         <span>·</span>
                         <span>{formatDateBS(bo.created_at, lang)}</span>
                         <span>·</span>
                         <span className="font-semibold text-[#0F6B46]">{labelFor(STATUS_LABELS, bo.status, lang)}</span>
                       </div>
-                      <h3 className="font-semibold text-base text-[#0C2A1E] mt-1">{bo.item_title}</h3>
-                      <p className="text-xs text-[#284035] tabular-nums mt-0.5">
+                      <h3 className="font-semibold text-base text-[#18181B] mt-1">{bo.item_title}</h3>
+                      <p className="text-xs text-[#1F2937] tabular-nums mt-0.5">
                         {scope === 'seller'
                           ? `${lang === 'ne' ? 'क्रेता:' : 'Buyer:'} ${bo.buyer?.full_name || 'Buyer'}`
                           : `${lang === 'ne' ? 'संस्था:' : 'Supplier:'} ${lang === 'ne' ? bo.cooperative?.name_ne : bo.cooperative?.name_en}`}
                         {' · '}
                         {lang === 'ne' ? toNepaliDigits(bo.quantity) : bo.quantity} {bo.unit_label} @{' '}
                         {formatNPR(bo.agreed_unit_price_npr ?? bo.proposed_unit_price_npr, lang)} ={' '}
-                        <strong className="text-[#0C2A1E]">{formatNPR(bo.total_npr, lang)}</strong>
+                        <strong className="text-[#18181B]">{formatNPR(bo.total_npr, lang)}</strong>
                       </p>
-                      <p className="text-xs text-[#496257] mt-1">
+                      <p className="text-xs text-[#4B5563] mt-1">
                         {lang === 'ne' ? 'डेलिभरी:' : 'Delivery:'} {bo.delivery_address}, {bo.delivery_district}
                         {bo.expected_delivery_date ? ` · ${bo.expected_delivery_date}` : ''}
                       </p>
@@ -684,21 +684,21 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   </div>
 
                   {bo.proposals.length > 0 && (
-                    <div className="border-t border-[#D2DFD7] pt-3 space-y-1.5 text-xs">
-                      <p className="font-semibold text-[#0C2A1E]">
+                    <div className="border-t border-[#E5E7EB] pt-3 space-y-1.5 text-xs">
+                      <p className="font-semibold text-[#18181B]">
                         {lang === 'ne' ? 'प्रस्ताव तथा स्थिति इतिहास' : 'Proposal & Status History'}
                       </p>
                       <div className="space-y-1">
                         {bo.proposals.map((p) => (
-                          <div key={p.id} className="flex flex-wrap justify-between gap-2 text-[#284035] tabular-nums">
+                          <div key={p.id} className="flex flex-wrap justify-between gap-2 text-[#1F2937] tabular-nums">
                             <span>
-                              <strong className="text-[#0C2A1E]">{p.actor_side === 'seller' ? (lang === 'ne' ? 'विक्रेता' : 'Seller') : (lang === 'ne' ? 'क्रेता' : 'Buyer')}</strong>
+                              <strong className="text-[#18181B]">{p.actor_side === 'seller' ? (lang === 'ne' ? 'विक्रेता' : 'Seller') : (lang === 'ne' ? 'क्रेता' : 'Buyer')}</strong>
                               {' · '}
                               {lang === 'ne' ? toNepaliDigits(p.proposed_qty) : p.proposed_qty} {bo.unit_label} @{' '}
                               {formatNPR(p.proposed_unit_price_npr, lang)}
                               {p.message ? ` — ${p.message}` : ''}
                             </span>
-                            <span className="text-xs text-[#496257]">{formatDateBS(p.created_at, lang)}</span>
+                            <span className="text-xs text-[#4B5563]">{formatDateBS(p.created_at, lang)}</span>
                           </div>
                         ))}
                       </div>
@@ -706,7 +706,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   )}
 
                   {isProposing && (
-                    <form onSubmit={(e) => handleSubmitBulkProposal(e, bo.id)} className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-3">
+                    <form onSubmit={(e) => handleSubmitBulkProposal(e, bo.id)} className="p-4 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <Input
                           type="number"
@@ -764,7 +764,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
       {subTab === 'negotiations' && !loading && (
         <div className="space-y-4">
           {negotiations.length === 0 ? (
-            <div className="p-10 text-center bg-white border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+            <div className="p-10 text-center bg-white border border-[#E5E7EB] rounded-xl text-sm text-[#1F2937]">
               {lang === 'ne' ? 'अहिलेसम्म कुनै प्रत्यक्ष मूल्य वार्ता छैन।' : 'No active negotiations yet.'}
             </div>
           ) : (
@@ -772,16 +772,16 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
               const canAcceptLatest = n.last_offer_by !== scope && ['open', 'countered'].includes(n.status);
               const isOffering = negOfferId === n.id;
               return (
-                <div key={n.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+                <div key={n.id} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#496257]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#4B5563]">
                         <span className="font-mono">{n.negotiation_number}</span>
                         <span>·</span>
                         <span className="font-semibold text-[#0F6B46]">{labelFor(STATUS_LABELS, n.status, lang)}</span>
                       </div>
-                      <h3 className="font-semibold text-base text-[#0C2A1E] mt-1">{n.subject}</h3>
-                      <p className="text-xs text-[#284035] tabular-nums mt-0.5">
+                      <h3 className="font-semibold text-base text-[#18181B] mt-1">{n.subject}</h3>
+                      <p className="text-xs text-[#1F2937] tabular-nums mt-0.5">
                         {scope === 'seller'
                           ? `${lang === 'ne' ? 'क्रेता:' : 'Buyer:'} ${n.buyer?.full_name || 'Buyer'}`
                           : `${lang === 'ne' ? 'संस्था:' : 'Supplier:'} ${lang === 'ne' ? n.cooperative?.name_ne : n.cooperative?.name_en}`}
@@ -791,7 +791,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                         {lang === 'ne' ? 'परिमाण:' : 'Qty:'} {lang === 'ne' ? toNepaliDigits(n.agreed_quantity ?? n.quantity) : n.agreed_quantity ?? n.quantity}
                       </p>
                       {(n.agreed_commercial_terms || n.commercial_terms) && (
-                        <p className="text-xs text-[#496257] mt-1">
+                        <p className="text-xs text-[#4B5563] mt-1">
                           {lang === 'ne' ? 'सर्तहरू:' : 'Terms:'} {n.agreed_commercial_terms || n.commercial_terms}
                         </p>
                       )}
@@ -831,23 +831,23 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   </div>
 
                   {n.offers.length > 0 && (
-                    <div className="border-t border-[#D2DFD7] pt-3 space-y-1.5 text-xs">
+                    <div className="border-t border-[#E5E7EB] pt-3 space-y-1.5 text-xs">
                       {n.offers.map((o) => (
-                        <div key={o.id} className="flex flex-wrap justify-between gap-2 text-[#284035] tabular-nums">
+                        <div key={o.id} className="flex flex-wrap justify-between gap-2 text-[#1F2937] tabular-nums">
                           <span>
-                            <strong className="text-[#0C2A1E]">{o.sender_side === 'seller' ? (lang === 'ne' ? 'विक्रेता' : 'Seller') : (lang === 'ne' ? 'क्रेता' : 'Buyer')}</strong>
+                            <strong className="text-[#18181B]">{o.sender_side === 'seller' ? (lang === 'ne' ? 'विक्रेता' : 'Seller') : (lang === 'ne' ? 'क्रेता' : 'Buyer')}</strong>
                             {' · '}
                             {formatNPR(o.offered_unit_price_npr, lang)} × {lang === 'ne' ? toNepaliDigits(o.offered_quantity) : o.offered_quantity} {n.unit_label}
                             {o.message ? ` — ${o.message}` : ''}
                           </span>
-                          <span className="text-xs text-[#496257]">{formatDateBS(o.created_at, lang)}</span>
+                          <span className="text-xs text-[#4B5563]">{formatDateBS(o.created_at, lang)}</span>
                         </div>
                       ))}
                     </div>
                   )}
 
                   {isOffering && (
-                    <form onSubmit={(e) => handleSendCounterOffer(e, n.id)} className="p-4 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-3">
+                    <form onSubmit={(e) => handleSendCounterOffer(e, n.id)} className="p-4 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <Input
                           type="number"
@@ -900,28 +900,28 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
       {/* 5. Integrated Transactions Ledger */}
       {subTab === 'transactions' && !loading && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#D2DFD7] tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#E5E7EB] rounded-xl bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] tabular-nums">
             <div className="p-4">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'खुद्रा अर्डर' : 'Retail Orders'}</p>
-              <p className="text-xl font-bold text-[#0C2A1E] mt-0.5">
+              <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'खुद्रा अर्डर' : 'Retail Orders'}</p>
+              <p className="text-xl font-bold text-[#18181B] mt-0.5">
                 {lang === 'ne' ? toNepaliDigits(txSummary.retailCount) : txSummary.retailCount}
               </p>
             </div>
             <div className="p-4">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'थोक अर्डर' : 'Bulk Orders'}</p>
-              <p className="text-xl font-bold text-[#0C2A1E] mt-0.5">
+              <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'थोक अर्डर' : 'Bulk Orders'}</p>
+              <p className="text-xl font-bold text-[#18181B] mt-0.5">
                 {lang === 'ne' ? toNepaliDigits(txSummary.bulkCount) : txSummary.bulkCount}
               </p>
             </div>
             <div className="p-4">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'कोटेशन' : 'Quotations'}</p>
-              <p className="text-xl font-bold text-[#0C2A1E] mt-0.5">
+              <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'कोटेशन' : 'Quotations'}</p>
+              <p className="text-xl font-bold text-[#18181B] mt-0.5">
                 {lang === 'ne' ? toNepaliDigits(txSummary.quotationCount) : txSummary.quotationCount}
               </p>
             </div>
             <div className="p-4">
-              <p className="text-xs text-[#284035]">{lang === 'ne' ? 'मूल्य वार्ता' : 'Negotiations'}</p>
-              <p className="text-xl font-bold text-[#0C2A1E] mt-0.5">
+              <p className="text-xs text-[#1F2937]">{lang === 'ne' ? 'मूल्य वार्ता' : 'Negotiations'}</p>
+              <p className="text-xl font-bold text-[#18181B] mt-0.5">
                 {lang === 'ne' ? toNepaliDigits(txSummary.negotiationCount) : txSummary.negotiationCount}
               </p>
             </div>
@@ -941,7 +941,7 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   type="button"
                   onClick={() => setTxFilter(f.id as typeof txFilter)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
-                    txFilter === f.id ? 'bg-[#0C2E22] text-white border-[#0C2A1E]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                    txFilter === f.id ? 'bg-[#0C2E22] text-white border-[#18181B]' : 'bg-white text-[#1F2937] border-[#E5E7EB]'
                   }`}
                 >
                   {lang === 'ne' ? f.ne : f.en}
@@ -955,9 +955,9 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
             </Button>
           </div>
 
-          <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-x-auto">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-[#F4F7F5] border-b border-[#D2DFD7] text-[#284035]">
+              <thead className="bg-[#FAFAFA] border-b border-[#E5E7EB] text-[#1F2937]">
                 <tr>
                   <th className="p-3">{lang === 'ne' ? 'रिफरेन्स नं.' : 'Reference'}</th>
                   <th className="p-3">{lang === 'ne' ? 'प्रकार' : 'Channel'}</th>
@@ -968,25 +968,25 @@ export function B2BWorkspaceTab({ scope }: B2BWorkspaceTabProps) {
                   <th className="p-3">{lang === 'ne' ? 'मिति' : 'Date'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EFEA] tabular-nums">
+              <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
                 {visibleTx.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-[#284035]">
+                    <td colSpan={7} className="p-8 text-center text-[#1F2937]">
                       {lang === 'ne' ? 'कारोबार रेकर्ड फेला परेन।' : 'No matching transactions found.'}
                     </td>
                   </tr>
                 ) : (
                   visibleTx.map((row) => (
-                    <tr key={`${row.kind}-${row.id}`} className="hover:bg-[#F4F7F5]">
-                      <td className="p-3 font-mono text-[#0C2A1E]">{row.reference}</td>
-                      <td className="p-3 text-[#284035]">{row.kind}</td>
-                      <td className="p-3 font-medium text-[#0C2A1E] max-w-[240px] truncate">{row.title}</td>
-                      <td className="p-3 text-[#284035]">{lang === 'ne' ? row.counterparty_ne : row.counterparty_en}</td>
-                      <td className="p-3 text-right font-semibold text-[#0C2A1E]">
+                    <tr key={`${row.kind}-${row.id}`} className="hover:bg-[#FAFAFA]">
+                      <td className="p-3 font-mono text-[#18181B]">{row.reference}</td>
+                      <td className="p-3 text-[#1F2937]">{row.kind}</td>
+                      <td className="p-3 font-medium text-[#18181B] max-w-[240px] truncate">{row.title}</td>
+                      <td className="p-3 text-[#1F2937]">{lang === 'ne' ? row.counterparty_ne : row.counterparty_en}</td>
+                      <td className="p-3 text-right font-semibold text-[#18181B]">
                         {row.amount_npr !== null ? formatNPR(row.amount_npr, lang) : '—'}
                       </td>
                       <td className="p-3 text-[#0F6B46] font-medium">{labelFor(STATUS_LABELS, row.status, lang)}</td>
-                      <td className="p-3 text-[#496257]">{formatDateBS(row.created_at, lang)}</td>
+                      <td className="p-3 text-[#4B5563]">{formatDateBS(row.created_at, lang)}</td>
                     </tr>
                   ))
                 )}

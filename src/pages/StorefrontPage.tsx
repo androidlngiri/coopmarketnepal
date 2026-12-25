@@ -169,7 +169,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#0C2A1E]">{error}</h1>
+        <h1 className="font-display text-2xl font-bold text-[#18181B]">{error}</h1>
         <Button onClick={() => navigate('/cooperatives')}>
           {lang === 'ne' ? 'संस्था तथा समूह निर्देशिकामा फर्कनुहोस्' : 'Back to Directory'}
         </Button>
@@ -180,10 +180,10 @@ export function StorefrontPage({ slug }: { slug: string }) {
   if (!data) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-12 space-y-6">
-        <div className="h-64 rounded-xl bg-[#E8EFEA] animate-pulse" />
+        <div className="h-64 rounded-xl bg-[#F3F4F6] animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-72 rounded-xl bg-[#E8EFEA] animate-pulse" />
+            <div key={n} className="h-72 rounded-xl bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
       </div>
@@ -200,8 +200,8 @@ export function StorefrontPage({ slug }: { slug: string }) {
   > = {
     himalayan_stone: {
       pageSurface: 'bg-transparent',
-      cardBorder: 'border-[#D2DFD7]',
-      subtleBg: 'bg-[#E8EFEA]',
+      cardBorder: 'border-[#E5E7EB]',
+      subtleBg: 'bg-[#F3F4F6]',
       heroAccentBg: 'bg-white',
     },
     ilam_emerald: {
@@ -270,16 +270,16 @@ export function StorefrontPage({ slug }: { slug: string }) {
       className={`max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12 ${activeTheme.pageSurface}`}
       style={{ fontFamily: activeFont.body }}
     >
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#496257] -mb-6">
-        <button type="button" onClick={() => navigate('/')} className="hover:text-[#0C2A1E] hover:underline cursor-pointer">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#4B5563] -mb-6">
+        <button type="button" onClick={() => navigate('/')} className="hover:text-[#18181B] hover:underline cursor-pointer">
           {lang === 'ne' ? 'गृहपृष्ठ' : 'Home'}
         </button>
         <span aria-hidden="true">/</span>
-        <button type="button" onClick={() => navigate('/cooperatives')} className="hover:text-[#0C2A1E] hover:underline cursor-pointer">
+        <button type="button" onClick={() => navigate('/cooperatives')} className="hover:text-[#18181B] hover:underline cursor-pointer">
           {lang === 'ne' ? 'संस्था निर्देशिका' : 'Directory'}
         </button>
         <span aria-hidden="true">/</span>
-        <span className="text-[#0C2A1E] font-medium truncate max-w-[220px]">
+        <span className="text-[#18181B] font-medium truncate max-w-[220px]">
           {lang === 'ne' ? store.store_name_ne : store.store_name_en}
         </span>
       </nav>
@@ -332,7 +332,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                     className={`w-16 h-16 rounded-xl border ${activeTheme.cardBorder} bg-white shrink-0`}
                   />
                   <div>
-                    <p className="text-xs text-[#284035]">{lang === 'ne' ? cooperative.name_ne : cooperative.name_en}</p>
+                    <p className="text-xs text-[#1F2937]">{lang === 'ne' ? cooperative.name_ne : cooperative.name_en}</p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs mt-0.5">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold ${trustBadge.className}`}
@@ -348,11 +348,11 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       </span>
                       {cooperative.cooperative_type && (
                         <>
-                          <span className="text-[#496257]">·</span>
+                          <span className="text-[#4B5563]">·</span>
                           <button
                             type="button"
                             onClick={() => navigate(`/cooperatives?type=${encodeURIComponent(cooperative.cooperative_type || '')}`)}
-                            className="text-[#284035] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                            className="text-[#1F2937] hover:text-[#0F6B46] hover:underline cursor-pointer"
                           >
                             {labelFor(COOP_TYPES, cooperative.cooperative_type, lang)}
                           </button>
@@ -362,13 +362,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
                   </div>
                 </div>
                 <h1
-                  className="text-3xl sm:text-4xl font-bold text-[#0C2A1E]"
+                  className="text-3xl sm:text-4xl font-bold text-[#18181B]"
                   style={{ fontFamily: activeFont.heading }}
                 >
                   {lang === 'ne' ? store.store_name_ne : store.store_name_en}
                 </h1>
-                <p className="text-base text-[#284035]">{lang === 'ne' ? store.tagline_ne : store.tagline_en}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#284035] pt-1">
+                <p className="text-base text-[#1F2937]">{lang === 'ne' ? store.tagline_ne : store.tagline_en}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#1F2937] pt-1">
                   {(cooperative.municipality || cooperative.district) && (
                     <button
                       type="button"
@@ -391,13 +391,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
                     </button>
                   )}
                   {cooperative.contact_phone && (
-                    <a href={`tel:${cooperative.contact_phone}`} className="inline-flex items-center gap-1 tabular-nums hover:text-[#0C2A1E]">
+                    <a href={`tel:${cooperative.contact_phone}`} className="inline-flex items-center gap-1 tabular-nums hover:text-[#18181B]">
                       <Phone className="w-3.5 h-3.5" />
                       {cooperative.contact_phone}
                     </a>
                   )}
                   {cooperative.contact_email && (
-                    <a href={`mailto:${cooperative.contact_email}`} className="inline-flex items-center gap-1 hover:text-[#0C2A1E]">
+                    <a href={`mailto:${cooperative.contact_email}`} className="inline-flex items-center gap-1 hover:text-[#18181B]">
                       <Mail className="w-3.5 h-3.5" />
                       {cooperative.contact_email}
                     </a>
@@ -419,7 +419,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       href={cleanFacebook}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#0C2A1E] hover:underline"
+                      className="inline-flex items-center gap-1 hover:text-[#18181B] hover:underline"
                     >
                       <Facebook className="w-3.5 h-3.5" />
                       Facebook
@@ -430,7 +430,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       href={cleanWebsite}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#0C2A1E] hover:underline"
+                      className="inline-flex items-center gap-1 hover:text-[#18181B] hover:underline"
                     >
                       <Globe className="w-3.5 h-3.5" />
                       {lang === 'ne' ? 'वेबसाइट' : 'Website'}
@@ -485,7 +485,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
               className={`p-4 rounded-xl border ${activeTheme.cardBorder} bg-white flex items-start gap-3`}
             >
               <Bell className="w-5 h-5 shrink-0 mt-0.5" style={{ color: primaryColor }} />
-              <div className="text-sm text-[#0C2A1E]">
+              <div className="text-sm text-[#18181B]">
                 <span className="font-semibold mr-2">
                   {lang === 'ne' ? 'सूचना:' : 'Notice:'}
                 </span>
@@ -499,7 +499,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
           return (
             <section key={sec.id} className="space-y-6">
               <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b ${activeTheme.cardBorder} pb-4`}>
-                <h2 className="text-2xl font-bold text-[#0C2A1E]" style={{ fontFamily: activeFont.heading }}>
+                <h2 className="text-2xl font-bold text-[#18181B]" style={{ fontFamily: activeFont.heading }}>
                   {lang === 'ne' ? sec.title_ne || 'वस्तु तथा सेवाहरू' : sec.title_en || 'Products & Services'}
                 </h2>
                 {coopCategories.length > 0 && (
@@ -508,7 +508,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       type="button"
                       onClick={() => setSelectedCat('all')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                        selectedCat === 'all' ? 'text-white' : `${activeTheme.subtleBg} text-[#284035]`
+                        selectedCat === 'all' ? 'text-white' : `${activeTheme.subtleBg} text-[#1F2937]`
                       }`}
                       style={selectedCat === 'all' ? { backgroundColor: primaryColor } : undefined}
                     >
@@ -520,7 +520,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                         type="button"
                         onClick={() => setSelectedCat(c.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                          selectedCat === c.id ? 'text-white' : `${activeTheme.subtleBg} text-[#284035]`
+                          selectedCat === c.id ? 'text-white' : `${activeTheme.subtleBg} text-[#1F2937]`
                         }`}
                         style={selectedCat === c.id ? { backgroundColor: primaryColor } : undefined}
                       >
@@ -543,7 +543,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                     {homeStory ? (
                       <p className="text-sm text-[#431407] leading-relaxed">{homeStory}</p>
                     ) : null}
-                    <p className="text-[11px] text-[#7C2D12]">
+                    <p className="text-[13px] text-[#7C2D12]">
                       {lang === 'ne'
                         ? 'घरमै तयार पारिएका ताजा खाद्य वस्तुमा उत्पादन मिति, सामग्री र भण्डारण विधिबारे विक्रेतासँग सिधै सोध्न सक्नुहुन्छ।'
                         : 'For fresh homemade food items, feel free to ask the producer directly about batch date, ingredients, and storage.'}
@@ -553,7 +553,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
               )}
 
               {filteredProducts.length === 0 ? (
-                <div className={`p-12 text-center bg-white border ${activeTheme.cardBorder} rounded-xl text-sm text-[#284035]`}>
+                <div className={`p-12 text-center bg-white border ${activeTheme.cardBorder} rounded-xl text-sm text-[#1F2937]`}>
                   {lang === 'ne' ? 'यस पसलमा हाल प्रकाशित वस्तु वा सेवा छैनन्।' : 'No published listings yet.'}
                 </div>
               ) : (
@@ -583,61 +583,61 @@ export function StorefrontPage({ slug }: { slug: string }) {
           return (
             <section key={sec.id} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2.5`}>
-                <h3 className="font-semibold text-base text-[#0C2A1E]">
+                <h3 className="font-semibold text-base text-[#18181B]">
                   {lang === 'ne' ? 'संस्था / उत्पादक परिचय' : 'About Organization'}
                 </h3>
-                <p className="text-sm text-[#284035] leading-relaxed">
+                <p className="text-sm text-[#1F2937] leading-relaxed">
                   {lang === 'ne' ? store.intro_ne : store.intro_en}
                 </p>
                 {cooperative.production_capacity && (
-                  <p className="text-xs text-[#0C2A1E]">
+                  <p className="text-xs text-[#18181B]">
                     <span className="font-semibold">{lang === 'ne' ? 'उत्पादन/आपूर्ति क्षमता: ' : 'Production Capacity: '}</span>
                     {cooperative.production_capacity}
                   </p>
                 )}
                 {cooperative.products_summary && (
-                  <p className="text-xs text-[#284035]">
-                    <span className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'मुख्य उत्पादन/सेवा: ' : 'Key Offerings: '}</span>
+                  <p className="text-xs text-[#1F2937]">
+                    <span className="font-semibold text-[#18181B]">{lang === 'ne' ? 'मुख्य उत्पादन/सेवा: ' : 'Key Offerings: '}</span>
                     {cooperative.products_summary}
                   </p>
                 )}
                 {cooperative.authorized_rep_name && (
-                  <p className="text-xs text-[#284035]">
-                    <span className="font-semibold text-[#0C2A1E]">{lang === 'ne' ? 'सम्पर्क व्यक्ति: ' : 'Contact Person: '}</span>
+                  <p className="text-xs text-[#1F2937]">
+                    <span className="font-semibold text-[#18181B]">{lang === 'ne' ? 'सम्पर्क व्यक्ति: ' : 'Contact Person: '}</span>
                     {cooperative.authorized_rep_name}
                     {cooperative.authorized_rep_designation ? ` (${cooperative.authorized_rep_designation})` : ''}
                   </p>
                 )}
                 {regParts.length > 0 && (
-                  <p className="text-xs text-[#496257] pt-1 font-mono">
+                  <p className="text-xs text-[#4B5563] pt-1 font-mono">
                     {lang === 'ne' ? 'दर्ता नं.:' : 'Reg:'} {regParts.join(' · ')}
                   </p>
                 )}
               </div>
               <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2`}>
-                <h3 className="font-semibold text-base text-[#0C2A1E]">
+                <h3 className="font-semibold text-base text-[#18181B]">
                   {lang === 'ne' ? 'लक्ष्य र उद्देश्य (Mission & Vision)' : 'Mission & Vision'}
                 </h3>
-                <p className="text-sm text-[#284035] leading-relaxed">
+                <p className="text-sm text-[#1F2937] leading-relaxed">
                   {lang === 'ne' ? store.mission_ne : store.mission_en}
                 </p>
-                <p className="text-sm text-[#284035] leading-relaxed pt-1">
+                <p className="text-sm text-[#1F2937] leading-relaxed pt-1">
                   {lang === 'ne' ? store.vision_ne : store.vision_en}
                 </p>
               </div>
               <div className={`bg-white border ${activeTheme.cardBorder} rounded-xl p-6 space-y-2`}>
-                <h3 className="font-semibold text-base text-[#0C2A1E]">
+                <h3 className="font-semibold text-base text-[#18181B]">
                   {lang === 'ne' ? 'डेलिभरी तथा पसल जानकारी' : 'Delivery & Store Info'}
                 </h3>
                 {deliveryConfig && (
-                  <div className="text-sm text-[#284035] space-y-1.5 tabular-nums">
+                  <div className="text-sm text-[#1F2937] space-y-1.5 tabular-nums">
                     <p>
                       {lang === 'ne' ? 'न्यूनतम अर्डर:' : 'Min Order:'}{' '}
-                      <strong className="text-[#0C2A1E]">{formatNPR(deliveryConfig.minimum_order_npr, lang)}</strong>
+                      <strong className="text-[#18181B]">{formatNPR(deliveryConfig.minimum_order_npr, lang)}</strong>
                     </p>
                     <p>
                       {lang === 'ne' ? 'डेलिभरी शुल्क:' : 'Delivery Fee:'}{' '}
-                      <strong className="text-[#0C2A1E]">{formatNPR(deliveryConfig.default_fee_npr, lang)}</strong>
+                      <strong className="text-[#18181B]">{formatNPR(deliveryConfig.default_fee_npr, lang)}</strong>
                     </p>
                     <p>
                       {lang === 'ne' ? 'निःशुल्क डेलिभरी:' : 'Free Delivery Over:'}{' '}
@@ -646,13 +646,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       </strong>
                     </p>
                     {Boolean(deliveryConfig.pickup_enabled) && (
-                      <p className="text-xs text-[#0C2A1E] pt-1">
+                      <p className="text-xs text-[#18181B] pt-1">
                         <span className="font-semibold">{lang === 'ne' ? 'पसल पिकअप:' : 'Store Pickup:'}</span>{' '}
                         {deliveryConfig.pickup_address_ne || (lang === 'ne' ? 'उपलब्ध छ' : 'Available')}
                       </p>
                     )}
                     {deliveryConfig.delivery_areas.length > 0 && (
-                      <p className="text-xs text-[#496257] pt-1">
+                      <p className="text-xs text-[#4B5563] pt-1">
                         {lang === 'ne' ? 'सेवा क्षेत्र:' : 'Areas:'} {deliveryConfig.delivery_areas.join(', ')}
                       </p>
                     )}
@@ -667,7 +667,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
       })}
 
       {footerText && (
-        <div className={`border-t ${activeTheme.cardBorder} pt-5 text-xs text-[#284035] text-center`}>
+        <div className={`border-t ${activeTheme.cardBorder} pt-5 text-xs text-[#1F2937] text-center`}>
           {footerText}
         </div>
       )}

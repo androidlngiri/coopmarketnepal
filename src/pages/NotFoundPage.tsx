@@ -25,15 +25,15 @@ export function NotFoundPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center">
-      <div className="bg-white border border-[#D2DFD7] rounded-2xl p-8 sm:p-12 shadow-sm space-y-6">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#E8F4EE] text-[#0F6B46] font-mono text-2xl font-bold border border-[#D2DFD7]">
+      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-8 sm:p-12 shadow-sm space-y-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#E8F4EE] text-[#0F6B46] font-mono text-2xl font-bold border border-[#E5E7EB]">
           404
         </div>
         <div className="space-y-2">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
             {lang === 'ne' ? 'यो पृष्ठ फेला परेन' : 'Page Not Found'}
           </h1>
-          <p className="text-sm sm:text-base text-[#284035] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#1F2937] leading-relaxed">
             {lang === 'ne'
               ? 'तपाईंले खोज्नुभएको लिङ्क हटेको, बदलिएको वा गलत टाइप भएको हुन सक्छ। तलका विकल्पबाट सहजै अघि बढ्नुहोस्।'
               : 'The page you are looking for may have moved, been removed, or the address may be mistyped. Choose a quick link below to continue.'}

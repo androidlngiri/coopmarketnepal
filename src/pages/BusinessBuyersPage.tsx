@@ -77,11 +77,11 @@ export function BusinessBuyersPage() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="border-b border-[#D2DFD7] pb-3">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+        <div className="border-b border-[#E5E7EB] pb-3">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
             {lang === 'ne' ? 'थोक खरिदका मुख्य सुविधाहरू' : 'Key Wholesale Capabilities'}
           </h2>
-          <p className="text-sm sm:text-base text-[#284035] mt-1">
+          <p className="text-sm sm:text-base text-[#1F2937] mt-1">
             {lang === 'ne'
               ? 'खुद्रा बजारभन्दा छुट्टै, व्यावसायिक खरिद प्रक्रियालाई छिटो र भरपर्दो बनाउने प्रणाली।'
               : 'Purpose-built workflows that streamline institutional sourcing beyond retail checkout.'}
@@ -92,12 +92,12 @@ export function BusinessBuyersPage() {
           {capabilities.map((cap) => {
             const Icon = cap.icon;
             return (
-              <article key={cap.titleEn} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3">
+              <article key={cap.titleEn} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
                 <span className="w-10 h-10 rounded-xl bg-[#EBF2FA] text-[#1D4E89] flex items-center justify-center">
                   <Icon className="w-5 h-5" />
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#0C2A1E]">{lang === 'ne' ? cap.titleNe : cap.titleEn}</h3>
-                <p className="text-sm text-[#284035] leading-relaxed">{lang === 'ne' ? cap.descNe : cap.descEn}</p>
+                <h3 className="text-base sm:text-lg font-bold text-[#18181B]">{lang === 'ne' ? cap.titleNe : cap.titleEn}</h3>
+                <p className="text-sm text-[#1F2937] leading-relaxed">{lang === 'ne' ? cap.descNe : cap.descEn}</p>
               </article>
             );
           })}
@@ -111,10 +111,10 @@ export function BusinessBuyersPage() {
               <ShieldCheck className="w-4 h-4" />
               <span>{lang === 'ne' ? 'प्रत्यक्ष र सुरक्षित प्रक्रिया' : 'Direct & Transparent Sourcing'}</span>
             </div>
-            <h2 className="font-display text-2xl font-bold text-[#0C2A1E]">
+            <h2 className="font-display text-2xl font-bold text-[#18181B]">
               {lang === 'ne' ? '३ सरल चरणमा थोक अर्डर सुरु गर्नुहोस्' : 'Start Wholesale Sourcing in 3 Simple Steps'}
             </h2>
-            <p className="text-sm sm:text-base text-[#284035]">
+            <p className="text-sm sm:text-base text-[#1F2937]">
               {lang === 'ne'
                 ? '१. प्रमाणित सहकारी वा उत्पादन छान्नुहोस् → २. कोटेशन माग वा १:१ संवाद पठाउनुहोस् → ३. सहमति भएपछि सिधै आपूर्ति लिनुहोस्।'
                 : '1. Select a verified supplier or listing → 2. Send an RFQ or 1:1 chat message → 3. Confirm terms and arrange direct fulfillment.'}

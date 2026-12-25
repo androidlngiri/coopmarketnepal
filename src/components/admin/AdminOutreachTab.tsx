@@ -391,12 +391,12 @@ export function AdminOutreachTab() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0C2A1E]">
+          <h2 className="font-display text-xl font-bold text-[#18181B]">
             {lang === 'ne' ? 'संस्था तथा उत्पादक सम्पर्क र समन्वय कक्ष' : 'Super Admin Outreach & Communication Console'}
           </h2>
-          <p className="text-xs text-[#284035]">
+          <p className="text-xs text-[#1F2937]">
             {lang === 'ne'
               ? 'संस्थाको किसिम, प्रदेश, जिल्ला वा उत्पादन अनुसार खोज्नुहोस्, नेपाली/English इमेल तथा WhatsApp ड्राफ्ट बनाउनुहोस्, सम्पादन गर्नुहोस् र सिधै पठाउनुहोस्।'
               : 'Filter registered organizations nationwide, draft Nepali/English emails & WhatsApp messages, edit before sending, launch channels, and track delivery status.'}
@@ -412,7 +412,7 @@ export function AdminOutreachTab() {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5"
         >
           <div className="lg:col-span-2 relative">
-            <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-3" />
             <Input
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
@@ -467,23 +467,23 @@ export function AdminOutreachTab() {
       {/* Composer + Selected Organizations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Message Composer (5 cols) */}
-        <div className="lg:col-span-5 bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-3.5">
+        <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-sm text-[#0C2A1E]">
+            <h3 className="font-semibold text-sm text-[#18181B]">
               {lang === 'ne' ? 'सन्देश तयार र सम्पादन (Nepali Email & WhatsApp)' : 'Compose & Edit Outreach Message'}
             </h3>
-            <div className="inline-flex border border-[#D2DFD7] rounded-lg overflow-hidden text-xs">
+            <div className="inline-flex border border-[#E5E7EB] rounded-lg overflow-hidden text-xs">
               <button
                 type="button"
                 onClick={() => setDraftLang('ne')}
-                className={`px-2.5 py-1 cursor-pointer ${draftLang === 'ne' ? 'bg-[#0C2E22] text-white' : 'bg-white text-[#284035]'}`}
+                className={`px-2.5 py-1 cursor-pointer ${draftLang === 'ne' ? 'bg-[#0C2E22] text-white' : 'bg-white text-[#1F2937]'}`}
               >
                 नेपाली
               </button>
               <button
                 type="button"
                 onClick={() => setDraftLang('en')}
-                className={`px-2.5 py-1 cursor-pointer ${draftLang === 'en' ? 'bg-[#0C2E22] text-white' : 'bg-white text-[#284035]'}`}
+                className={`px-2.5 py-1 cursor-pointer ${draftLang === 'en' ? 'bg-[#0C2E22] text-white' : 'bg-white text-[#1F2937]'}`}
               >
                 English
               </button>
@@ -511,7 +511,7 @@ export function AdminOutreachTab() {
           />
 
           <div>
-            <label className="block text-xs font-medium text-[#284035] mb-1">
+            <label className="block text-xs font-medium text-[#1F2937] mb-1">
               {lang === 'ne' ? 'इमेल विषय (Editable Subject)' : 'Email Subject'}
             </label>
             <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={lang === 'ne' ? 'इमेल विषय...' : 'Email subject...'} />
@@ -519,7 +519,7 @@ export function AdminOutreachTab() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'इमेल सन्देश (Editable Email Body)' : 'Email Body'}
               </label>
               <button
@@ -528,7 +528,7 @@ export function AdminOutreachTab() {
                   await navigator.clipboard?.writeText(`${subject}\n\n${emailBody}`);
                   toast.success(lang === 'ne' ? 'इमेल कपी भयो' : 'Email copied');
                 }}
-                className="text-xs text-[#0C2A1E] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-[#18181B] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" /> {lang === 'ne' ? 'कपी' : 'Copy'}
               </button>
@@ -543,7 +543,7 @@ export function AdminOutreachTab() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'WhatsApp / Messenger सन्देश (Editable)' : 'WhatsApp / Messenger Message'}
               </label>
               <button
@@ -552,7 +552,7 @@ export function AdminOutreachTab() {
                   await navigator.clipboard?.writeText(whatsappMessage);
                   toast.success(lang === 'ne' ? 'सन्देश कपी भयो' : 'Message copied');
                 }}
-                className="text-xs text-[#0C2A1E] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-[#18181B] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" /> {lang === 'ne' ? 'कपी' : 'Copy'}
               </button>
@@ -565,7 +565,7 @@ export function AdminOutreachTab() {
             />
           </div>
 
-          <div className="pt-2 border-t border-[#D2DFD7] flex flex-wrap gap-2">
+          <div className="pt-2 border-t border-[#E5E7EB] flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={handleBulkMailtoBcc}>
               <Mail className="w-3.5 h-3.5" />
               {lang === 'ne'
@@ -596,17 +596,17 @@ export function AdminOutreachTab() {
         </div>
 
         {/* Right: Filtered Organization Directory & Direct Channel Launchers (7 cols) */}
-        <div className="lg:col-span-7 bg-white border border-[#D2DFD7] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#D2DFD7] bg-[#F4F7F5] flex flex-wrap items-center justify-between gap-2">
+        <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E5E7EB] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#0C2A1E] cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181B] cursor-pointer"
             >
               {selectedIds.length === orgs.length && orgs.length > 0 ? (
                 <CheckSquare className="w-4 h-4 text-[#0F6B46]" />
               ) : (
-                <Square className="w-4 h-4 text-[#496257]" />
+                <Square className="w-4 h-4 text-[#4B5563]" />
               )}
               <span>
                 {lang === 'ne'
@@ -614,25 +614,25 @@ export function AdminOutreachTab() {
                   : `Select All (${selectedIds.length}/${orgs.length} selected)`}
               </span>
             </button>
-            <span className="text-xs text-[#496257]">
+            <span className="text-xs text-[#4B5563]">
               {lang === 'ne' ? 'प्रत्येक संस्थामा सिधै Email / WA / FB / Call गर्नुहोस्' : 'Direct per-organization dispatch'}
             </span>
           </div>
 
           {loadingOrgs ? (
-            <div className="p-8 text-center text-xs text-[#284035]">{lang === 'ne' ? 'लोड हुँदैछ...' : 'Loading organizations...'}</div>
+            <div className="p-8 text-center text-xs text-[#1F2937]">{lang === 'ne' ? 'लोड हुँदैछ...' : 'Loading organizations...'}</div>
           ) : orgs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#284035]">
+            <div className="p-8 text-center text-xs text-[#1F2937]">
               {lang === 'ne' ? 'फिल्टर अनुसार कुनै संस्था वा समूह भेटिएन।' : 'No matching organizations found.'}
             </div>
           ) : (
-            <div className="divide-y divide-[#E8EFEA] max-h-[540px] overflow-y-auto">
+            <div className="divide-y divide-[#F3F4F6] max-h-[540px] overflow-y-auto">
               {orgs.map((org) => {
                 const checked = selectedIds.includes(org.id);
                 const hasWa = Boolean(org.whatsapp_number || org.contact_phone);
                 const fbUrl = safeUrl(org.facebook_url);
                 return (
-                  <div key={org.id} className={`p-3.5 space-y-2 ${checked ? 'bg-[#F4F7F5]' : 'bg-white'}`}>
+                  <div key={org.id} className={`p-3.5 space-y-2 ${checked ? 'bg-[#FAFAFA]' : 'bg-white'}`}>
                     <div className="flex items-start justify-between gap-3">
                       <label className="flex items-start gap-2.5 cursor-pointer min-w-0">
                         <input
@@ -642,14 +642,14 @@ export function AdminOutreachTab() {
                           className="mt-1 shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-[#0C2A1E] truncate">
+                          <p className="font-semibold text-sm text-[#18181B] truncate">
                             {lang === 'ne' ? org.name_ne : org.name_en}
                           </p>
-                          <p className="text-xs text-[#284035]">
+                          <p className="text-xs text-[#1F2937]">
                             {labelFor(COOP_TYPES, org.cooperative_type, lang)} · {org.municipality}, {org.district}
                           </p>
                           {(org.products_summary || org.production_capacity) && (
-                            <p className="text-xs text-[#496257] truncate mt-0.5">
+                            <p className="text-xs text-[#4B5563] truncate mt-0.5">
                               {org.products_summary || ''}
                               {org.production_capacity ? ` · ${org.production_capacity}` : ''}
                             </p>
@@ -666,7 +666,7 @@ export function AdminOutreachTab() {
                         <button
                           type="button"
                           onClick={() => launchOrgChannel(org, 'email')}
-                          className="h-7 px-2.5 rounded border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-[#0C2A1E] inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Mail className="w-3 h-3 text-[#0F6B46]" />
                           <span>{org.contact_email}</span>
@@ -676,7 +676,7 @@ export function AdminOutreachTab() {
                         <button
                           type="button"
                           onClick={() => launchOrgChannel(org, 'whatsapp')}
-                          className="h-7 px-2.5 rounded border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-[#0F6B46] inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[#0F6B46] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <MessageCircle className="w-3 h-3" />
                           <span>WhatsApp ({org.whatsapp_number || org.contact_phone})</span>
@@ -686,7 +686,7 @@ export function AdminOutreachTab() {
                         <button
                           type="button"
                           onClick={() => launchOrgChannel(org, 'messenger')}
-                          className="h-7 px-2.5 rounded border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-blue-700 inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-blue-700 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Facebook className="w-3 h-3" />
                           <span>Messenger / FB</span>
@@ -696,7 +696,7 @@ export function AdminOutreachTab() {
                         <button
                           type="button"
                           onClick={() => launchOrgChannel(org, 'phone')}
-                          className="h-7 px-2.5 rounded border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-[#284035] inline-flex items-center gap-1 tabular-nums cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[#1F2937] inline-flex items-center gap-1 tabular-nums cursor-pointer"
                         >
                           <Phone className="w-3 h-3" />
                           <span>{org.contact_phone}</span>
@@ -712,9 +712,9 @@ export function AdminOutreachTab() {
       </div>
 
       {/* Communication History & Delivery Status */}
-      <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between">
-          <h3 className="font-semibold text-sm text-[#0C2A1E]">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E5E7EB] bg-[#FAFAFA] flex items-center justify-between">
+          <h3 className="font-semibold text-sm text-[#18181B]">
             {lang === 'ne' ? 'सम्पर्क इतिहास र डेलिभरी स्थिति' : 'Communication History & Delivery Status'} ({history.length})
           </h3>
           <Button type="button" size="sm" variant="outline" onClick={loadHistory} disabled={loadingHistory}>
@@ -722,14 +722,14 @@ export function AdminOutreachTab() {
           </Button>
         </div>
         {history.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#496257]">
+          <div className="p-8 text-center text-xs text-[#4B5563]">
             {lang === 'ne' ? 'अहिलेसम्म कुनै सम्पर्क अभिलेख छैन।' : 'No communication history recorded yet.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-[#D2DFD7] text-left text-[#496257]">
+                <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563]">
                   <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                   <th className="p-3">{lang === 'ne' ? 'माध्यम' : 'Channel'}</th>
                   <th className="p-3">{lang === 'ne' ? 'सन्देश / विषय' : 'Subject / Message'}</th>
@@ -737,24 +737,24 @@ export function AdminOutreachTab() {
                   <th className="p-3 text-right">{lang === 'ne' ? 'स्थिति अद्यावधिक' : 'Delivery Status'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EFEA]">
+              <tbody className="divide-y divide-[#F3F4F6]">
                 {history.map((h) => (
                   <tr key={h.id}>
-                    <td className="p-3 font-medium text-[#0C2A1E]">
+                    <td className="p-3 font-medium text-[#18181B]">
                       <p>{h.recipient_name}</p>
-                      <p className="text-xs text-[#496257]">{h.recipient_email || h.recipient_whatsapp || h.recipient_phone || ''}</p>
+                      <p className="text-xs text-[#4B5563]">{h.recipient_email || h.recipient_whatsapp || h.recipient_phone || ''}</p>
                     </td>
                     <td className="p-3 uppercase font-mono text-xs">{h.channel}</td>
                     <td className="p-3 max-w-xs">
-                      {h.subject && <p className="font-semibold text-[#0C2A1E] truncate">{h.subject}</p>}
-                      <p className="text-[#284035] line-clamp-2">{h.message_body}</p>
+                      {h.subject && <p className="font-semibold text-[#18181B] truncate">{h.subject}</p>}
+                      <p className="text-[#1F2937] line-clamp-2">{h.message_body}</p>
                     </td>
-                    <td className="p-3 tabular-nums text-[#496257] whitespace-nowrap">{formatDateBS(h.created_at, lang)}</td>
+                    <td className="p-3 tabular-nums text-[#4B5563] whitespace-nowrap">{formatDateBS(h.created_at, lang)}</td>
                     <td className="p-3 text-right">
                       <select
                         value={h.delivery_status}
                         onChange={(e) => updateLogStatus(h.id, e.target.value)}
-                        className="h-8 px-2 rounded border border-[#D2DFD7] bg-white text-xs"
+                        className="h-8 px-2 rounded border border-[#E5E7EB] bg-white text-xs"
                       >
                         <option value="prepared">{labelFor(STATUS_LABELS, 'prepared', lang)}</option>
                         <option value="opened">{labelFor(STATUS_LABELS, 'opened', lang)}</option>

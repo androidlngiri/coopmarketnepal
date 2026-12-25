@@ -76,7 +76,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label={lang === 'ne' ? 'मोबाइल मुख्य मेनु' : 'Mobile navigation'}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-[#D2DFD7] shadow-[0_-4px_16px_rgba(12,42,30,0.06)] pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-[#E5E7EB] shadow-[0_-4px_16px_rgba(12,42,30,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 h-[62px]">
         {tabs.map((tab) => {
@@ -88,7 +88,7 @@ export function MobileBottomNav() {
               onClick={() => navigate(tab.path)}
               aria-current={tab.active ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer ${
-                tab.active ? 'text-[#0F6B46]' : 'text-[#496257] hover:text-[#0C2A1E]'
+                tab.active ? 'text-[#0F6B46]' : 'text-[#4B5563] hover:text-[#18181B]'
               }`}
             >
               <div
@@ -99,7 +99,7 @@ export function MobileBottomNav() {
                 <Icon className="w-[19px] h-[19px]" strokeWidth={tab.active ? 2.4 : 1.9} />
               </div>
               <span
-                className={`text-[12px] leading-snug py-0.5 whitespace-nowrap truncate max-w-full ${
+                className={`text-[13px] leading-snug py-0.5 whitespace-nowrap truncate max-w-full ${
                   tab.active ? 'font-bold' : 'font-medium'
                 }`}
               >

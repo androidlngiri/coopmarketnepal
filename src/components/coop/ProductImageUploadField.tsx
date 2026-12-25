@@ -78,11 +78,11 @@ export function ProductImageUploadField({
           className={`w-full rounded-xl border-2 border-dashed p-4 transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 ${
             dragging
               ? 'border-[#0F6B46] bg-[#E8F4EE]/70'
-              : 'border-[#0F6B46]/40 bg-gradient-to-r from-[#EAF4EE] via-[#F4F7F5] to-[#EBF2FA] hover:border-[#0F6B46]'
+              : 'border-[#0F6B46]/40 bg-gradient-to-r from-[#EAF4EE] via-[#FAFAFA] to-[#EBF2FA] hover:border-[#0F6B46]'
           }`}
         >
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-24 h-20 rounded-lg border border-[#D2DFD7] overflow-hidden shrink-0">
+            <div className="w-24 h-20 rounded-lg border border-[#E5E7EB] overflow-hidden shrink-0">
               <SafeImage
                 src={null}
                 variant="product"
@@ -92,7 +92,7 @@ export function ProductImageUploadField({
               />
             </div>
             <div className="space-y-1 text-left">
-              <p className="text-xs font-bold text-[#0C2A1E] flex items-center gap-1.5">
+              <p className="text-xs font-bold text-[#18181B] flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-[#0F6B46] shrink-0" />
                 <span>
                   {lang === 'ne'
@@ -100,12 +100,12 @@ export function ProductImageUploadField({
                     : 'No Product Photo Uploaded Yet'}
                 </span>
               </p>
-              <p className="text-xs text-[#284035] leading-relaxed">
+              <p className="text-xs text-[#1F2937] leading-relaxed">
                 {lang === 'ne'
                   ? 'वास्तविक उत्पादनको फोटो अपलोड गर्दा ग्राहकको विश्वास बढ्छ। फोटो अपलोड नभएसम्म सहकारी बजार नेपालको ब्रान्डिङ देखिनेछ।'
                   : 'Upload a clear product photo to build buyer confidence. Until uploaded, Sahakari Bazar Nepal branding is displayed automatically.'}
               </p>
-              <p className="text-xs text-[#496257]">
+              <p className="text-xs text-[#4B5563]">
                 {lang === 'ne' ? 'PNG, JPG वा WEBP छान्नुहोस् वा यहाँ ड्रप गर्नुहोस्' : 'Click to browse or drag & drop PNG, JPG, WEBP'}
               </p>
             </div>
@@ -133,12 +133,12 @@ export function ProductImageUploadField({
           </Button>
         </div>
       ) : (
-        <div className="rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={previewUrl}
               alt={productName || 'Product photo preview'}
-              className="w-20 h-16 rounded-lg border border-[#D2DFD7] object-cover bg-white shrink-0"
+              className="w-20 h-16 rounded-lg border border-[#E5E7EB] object-cover bg-white shrink-0"
             />
             <div className="space-y-0.5 min-w-0">
               <p className="text-xs font-semibold text-[#0F6B46]">
@@ -150,7 +150,7 @@ export function ProductImageUploadField({
                   ? 'उत्पादनको फोटो उपलब्ध छ'
                   : 'Current product photo active'}
               </p>
-              <p className="text-xs text-[#284035] truncate">
+              <p className="text-xs text-[#1F2937] truncate">
                 {lang === 'ne'
                   ? 'आवश्यक भएमा नयाँ फोटोले प्रतिस्थापन गर्न सक्नुहुन्छ।'
                   : 'You can replace this photo anytime.'}

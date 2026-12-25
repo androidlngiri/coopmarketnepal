@@ -112,12 +112,12 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
 
   return (
     <div className={`${doc === 'faq' ? 'max-w-4xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-6`}>
-      <header className="border-b border-[#D2DFD7] pb-4 space-y-1.5">
-        <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
+      <header className="border-b border-[#E5E7EB] pb-4 space-y-1.5">
+        <h1 className="font-display text-3xl font-bold text-[#18181B]">
           {lang === 'ne' ? titleNe : titleEn}
         </h1>
         {doc === 'faq' && (
-          <p className="text-sm sm:text-base text-[#284035]">
+          <p className="text-sm sm:text-base text-[#1F2937]">
             {lang === 'ne'
               ? 'ग्राहक र किसान/विक्रेताका लागि सरल भाषामा तयार पारिएका मुख्य प्रश्न र तिनका तुरुन्त उत्तर।'
               : 'Plain-language answers organized for shoppers, farmers, cooperatives, and home-based sellers.'}
@@ -129,7 +129,7 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
         <div className="space-y-8">
           <FaqSection showSearch />
           {customContent && (lang === 'ne' ? customContent.bodyNe : customContent.bodyEn)?.length ? (
-            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#1F2937] leading-relaxed">
               {(lang === 'ne' ? customContent.bodyNe || [] : customContent.bodyEn || []).map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
@@ -137,7 +137,7 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
           ) : null}
         </div>
       ) : (
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#1F2937] leading-relaxed">
           {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
             <p key={idx}>{para}</p>
           ))}

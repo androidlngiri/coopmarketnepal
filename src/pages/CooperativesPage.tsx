@@ -121,14 +121,14 @@ export function CooperativesPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E7EB] pb-5">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
+          <h1 className="font-display text-3xl font-bold text-[#18181B]">
             {lang === 'ne'
               ? 'संस्था, समूह तथा घरैका उत्पादक निर्देशिका'
               : 'Directory of Cooperatives, Groups & Home-Based Producers'}
           </h1>
-          <p className="text-sm text-[#284035] mt-1">
+          <p className="text-sm text-[#1F2937] mt-1">
             {lang === 'ne'
               ? 'नेपालभरका सहकारी संस्था, कृषक/महिला समूह, साना उद्योग र घरैबाट उत्पादन गर्ने व्यक्तिगत उद्यमीहरूको विश्वासिलो प्रोफाइल तथा सिधा सम्पर्क विवरण।'
               : 'Browse cooperatives, farmer and women groups, cottage industries, and home-based producers across Nepal with transparent trust badges and direct contact details.'}
@@ -156,10 +156,10 @@ export function CooperativesPage() {
           e.preventDefault();
           fetchDirectory();
         }}
-        className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-4 border border-[#D2DFD7] rounded-xl"
+        className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-4 border border-[#E5E7EB] rounded-xl"
       >
         <div className="relative">
-          <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-3" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -200,7 +200,7 @@ export function CooperativesPage() {
       </form>
 
       {suggestion && q.trim() && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl text-sm text-[#1F2937]">
           <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
           <button
             type="button"
@@ -208,7 +208,7 @@ export function CooperativesPage() {
               setQ(suggestion);
               fetchDirectory({ q: suggestion });
             }}
-            className="font-semibold text-[#0F6B46] underline hover:text-[#0C2A1E] cursor-pointer"
+            className="font-semibold text-[#0F6B46] underline hover:text-[#18181B] cursor-pointer"
           >
             &ldquo;{suggestion}&rdquo;
           </button>
@@ -219,12 +219,12 @@ export function CooperativesPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
+            <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
       ) : coops.length === 0 ? (
-        <div className="py-14 text-center bg-white border border-[#D2DFD7] rounded-xl space-y-3">
-          <p className="text-sm text-[#284035]">
+        <div className="py-14 text-center bg-white border border-[#E5E7EB] rounded-xl space-y-3">
+          <p className="text-sm text-[#1F2937]">
             {lang === 'ne' ? 'कुनै संस्था वा समूह फेला परेन।' : 'No organizations or groups matched your search.'}
           </p>
           <Button variant="outline" onClick={handleReset}>
@@ -240,12 +240,12 @@ export function CooperativesPage() {
             return (
               <div
                 key={c.id}
-                className="bg-white border border-[#D2DFD7] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#0C2A1E]/40 transition-colors"
+                className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#18181B]/40 transition-colors"
               >
                 <div>
                   <div
                     onClick={() => navigate(`/store/${c.slug}`)}
-                    className="aspect-[16/9] bg-[#E8EFEA] relative cursor-pointer"
+                    className="aspect-[16/9] bg-[#F3F4F6] relative cursor-pointer"
                   >
                     <SafeImage
                       src={c.banner_url || c.logo_url}
@@ -253,7 +253,7 @@ export function CooperativesPage() {
                       className="w-full h-full object-cover"
                     />
                     <span
-                      className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${trust.className}`}
+                      className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[13px] font-semibold ${trust.className}`}
                     >
                       {trust.tier === 'home_producer' ? (
                         <Home className="w-3 h-3 shrink-0" />
@@ -285,14 +285,14 @@ export function CooperativesPage() {
                     </button>
                     <h2
                       onClick={() => navigate(`/store/${c.slug}`)}
-                      className="text-lg font-bold text-[#0C2A1E] cursor-pointer hover:text-[#0F6B46] transition-colors"
+                      className="text-lg font-bold text-[#18181B] cursor-pointer hover:text-[#0F6B46] transition-colors"
                     >
                       {lang === 'ne' ? c.store_name_ne : c.store_name_en}
                     </h2>
                     <button
                       type="button"
                       onClick={() => navigate(`/store/${c.slug}`)}
-                      className="text-xs text-[#284035] font-medium hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
+                      className="text-xs text-[#1F2937] font-medium hover:text-[#0F6B46] hover:underline cursor-pointer text-left block"
                     >
                       {lang === 'ne' ? c.name_ne : c.name_en}
                     </button>
@@ -302,8 +302,8 @@ export function CooperativesPage() {
                       </p>
                     )}
                     {(c.municipality || c.district || c.province) && (
-                      <div className="flex items-start gap-1.5 text-xs text-[#284035]">
-                        <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
+                      <div className="flex items-start gap-1.5 text-xs text-[#1F2937]">
+                        <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#4B5563]" />
                         <span className="flex flex-wrap gap-x-1">
                           {c.municipality && (
                             <span>{c.ward_number ? `${c.municipality}-${c.ward_number},` : `${c.municipality},`}</span>
@@ -335,8 +335,8 @@ export function CooperativesPage() {
                     )}
 
                     {c.authorized_rep_name && (
-                      <div className="flex items-center gap-1.5 text-xs text-[#284035]">
-                        <User className="w-3.5 h-3.5 shrink-0 text-[#496257]" />
+                      <div className="flex items-center gap-1.5 text-xs text-[#1F2937]">
+                        <User className="w-3.5 h-3.5 shrink-0 text-[#4B5563]" />
                         <span>
                           {c.authorized_rep_name}
                           {c.authorized_rep_designation ? ` (${c.authorized_rep_designation})` : ''}
@@ -348,9 +348,9 @@ export function CooperativesPage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/store/${c.slug}`)}
-                        className="flex items-start gap-1.5 text-xs text-[#284035] hover:text-[#0F6B46] text-left cursor-pointer w-full"
+                        className="flex items-start gap-1.5 text-xs text-[#1F2937] hover:text-[#0F6B46] text-left cursor-pointer w-full"
                       >
-                        <Package className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#496257]" />
+                        <Package className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#4B5563]" />
                         <span className="line-clamp-2 hover:underline">{c.products_summary}</span>
                       </button>
                     )}
@@ -369,7 +369,7 @@ export function CooperativesPage() {
                       {c.contact_phone && (
                         <a
                           href={`tel:${c.contact_phone}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"
                         >
                           <Phone className="w-3 h-3" />
                           <span className="tabular-nums">{c.contact_phone}</span>
@@ -378,7 +378,7 @@ export function CooperativesPage() {
                       {c.contact_email && (
                         <a
                           href={`mailto:${c.contact_email}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"
                           title={c.contact_email}
                         >
                           <Mail className="w-3 h-3" />
@@ -390,7 +390,7 @@ export function CooperativesPage() {
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0F6B46] hover:bg-[#F4F7F5]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#0F6B46] hover:bg-[#FAFAFA]"
                         >
                           <MessageCircle className="w-3 h-3" />
                           <span>WhatsApp</span>
@@ -401,7 +401,7 @@ export function CooperativesPage() {
                           href={c.facebook_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"
                         >
                           <Share2 className="w-3 h-3" />
                           <span>Facebook</span>
@@ -412,7 +412,7 @@ export function CooperativesPage() {
                           href={c.website_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#F4F7F5]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"
                         >
                           <Globe className="w-3 h-3" />
                           <span>Website</span>
@@ -422,8 +422,8 @@ export function CooperativesPage() {
                   </div>
                 </div>
 
-                <div className="px-5 py-3 border-t border-[#E8EFEA] flex items-center justify-between text-xs">
-                  <span className="text-[#496257] font-mono truncate max-w-[140px]">
+                <div className="px-5 py-3 border-t border-[#F3F4F6] flex items-center justify-between text-xs">
+                  <span className="text-[#4B5563] font-mono truncate max-w-[140px]">
                     {c.registration_number
                       ? `Reg: ${c.registration_number}`
                       : lang === 'ne'

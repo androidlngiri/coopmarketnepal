@@ -198,8 +198,8 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
           compact ? 'h-8 w-8' : 'h-9 w-9'
         } ${
           open
-            ? 'border-[#0F6B46] bg-[#E8EFEA] text-[#0C2A1E]'
-            : 'border-[#D2DFD7] bg-white text-[#0C2A1E] hover:bg-[#E8EFEA]'
+            ? 'border-[#0F6B46] bg-[#F3F4F6] text-[#18181B]'
+            : 'border-[#E5E7EB] bg-white text-[#18181B] hover:bg-[#F3F4F6]'
         }`}
       >
         <Bell className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${hasUrgent ? 'text-[#DC2626]' : ''}`} />
@@ -232,12 +232,12 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
               width: panelPos.width,
               maxHeight: panelPos.maxHeight,
             }}
-            className="fixed z-[100] flex flex-col bg-white border border-[#D2DFD7] rounded-xl shadow-lg overflow-hidden"
+            className="fixed z-[100] flex flex-col bg-white border border-[#E5E7EB] rounded-xl shadow-lg overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between gap-2">
+            <div className="px-4 py-3 border-b border-[#E5E7EB] bg-[#FAFAFA] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-4 h-4 text-[#0F6B46] shrink-0" />
-              <span className="text-xs font-bold text-[#0C2A1E] truncate">
+              <span className="text-xs font-bold text-[#18181B] truncate">
                 {lang === 'ne' ? 'स्मार्ट अलर्ट र सूचनाहरू' : 'Smart Alerts & Notifications'}
               </span>
             </div>
@@ -253,17 +253,17 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
             )}
           </div>
 
-          <div className="overflow-y-auto divide-y divide-[#E8EFEA]">
+          <div className="overflow-y-auto divide-y divide-[#F3F4F6]">
             {loading && data.smartAlerts.length === 0 && data.notifications.length === 0 && (
-              <div className="p-6 text-center text-xs text-[#496257]">
+              <div className="p-6 text-center text-xs text-[#4B5563]">
                 {lang === 'ne' ? 'सूचना लोड हुँदैछ...' : 'Loading notifications...'}
               </div>
             )}
 
             {/* Early Catch Smart Alerts */}
             {data.smartAlerts.length > 0 && (
-              <div className="p-3 bg-[#F4F7F5]/70 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#496257] px-1">
+              <div className="p-3 bg-[#FAFAFA]/70 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563] px-1">
                   {lang === 'ne' ? 'तत्काल ध्यान दिनुपर्ने (Early Catch)' : 'Early Catch Action Alerts'}
                 </p>
                 {data.smartAlerts.map((alert) => {
@@ -310,7 +310,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
             {data.notifications.length === 0 ? (
               data.smartAlerts.length === 0 &&
               !loading && (
-                <div className="p-8 text-center text-xs text-[#496257] space-y-1">
+                <div className="p-8 text-center text-xs text-[#4B5563] space-y-1">
                   <Bell className="w-6 h-6 mx-auto opacity-30" />
                   <p>{lang === 'ne' ? 'अहिले नयाँ सूचना छैन। सब ठीक छ!' : 'All caught up! No new notifications.'}</p>
                 </div>
@@ -321,7 +321,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                   key={n.id}
                   type="button"
                   onClick={() => handleClickNotification(n)}
-                  className={`w-full text-left px-4 py-3 hover:bg-[#F4F7F5] transition-colors flex items-start gap-2.5 cursor-pointer ${
+                  className={`w-full text-left px-4 py-3 hover:bg-[#FAFAFA] transition-colors flex items-start gap-2.5 cursor-pointer ${
                     !n.is_read ? 'bg-[#0F6B46]/[0.05]' : ''
                   }`}
                 >
@@ -332,14 +332,14 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-xs truncate ${!n.is_read ? 'font-semibold text-[#0C2A1E]' : 'font-medium text-[#2C4339]'}`}>
+                      <p className={`text-xs truncate ${!n.is_read ? 'font-semibold text-[#18181B]' : 'font-medium text-[#1F2937]'}`}>
                         {lang === 'ne' ? n.title_ne : n.title_en}
                       </p>
-                      <span className="text-xs text-[#496257] shrink-0">
+                      <span className="text-xs text-[#4B5563] shrink-0">
                         {formatDateBS(n.created_at, lang)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#284035] leading-snug mt-0.5">
+                    <p className="text-xs text-[#1F2937] leading-snug mt-0.5">
                       {lang === 'ne' ? n.body_ne : n.body_en}
                     </p>
                   </div>

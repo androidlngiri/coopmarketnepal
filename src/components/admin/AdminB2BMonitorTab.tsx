@@ -102,7 +102,7 @@ export function AdminB2BMonitorTab() {
 
   if (loading && !data) {
     return (
-      <div className="bg-white border border-[#D2DFD7] rounded-xl p-10 text-center text-xs text-[#284035]">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-10 text-center text-xs text-[#1F2937]">
         <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
         <span>{lang === 'ne' ? 'राष्ट्रिय B2B विवरण लोड हुँदैछ...' : 'Loading B2B activity...'}</span>
       </div>
@@ -119,12 +119,12 @@ export function AdminB2BMonitorTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#D2DFD7] rounded-xl p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E5E7EB] rounded-xl p-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0C2A1E]">
+          <h2 className="font-display text-xl font-bold text-[#18181B]">
             {lang === 'ne' ? 'राष्ट्रिय B2B व्यापार, वार्ता र कारोबार अनुगमन' : 'National B2B Transactions & Trade Monitor'}
           </h2>
-          <p className="text-xs text-[#284035]">
+          <p className="text-xs text-[#1F2937]">
             {lang === 'ne'
               ? 'कोटेशन (RFQ), थोक अर्डर, मूल्य वार्ता, १:१ संवाद र खुद्रा कारोबारको एकीकृत अनुगमन।'
               : 'Consolidated monitoring across Quotations, Bulk Orders, Direct Negotiations, 1:1 Chat, and Retail Orders.'}
@@ -150,14 +150,14 @@ export function AdminB2BMonitorTab() {
           { ne: '१:१ संवाद', en: '1:1 Chats', val: lang === 'ne' ? toNepaliDigits(m.totalConversations) : m.totalConversations },
           { ne: 'थोक कारोबार रकम', en: 'Bulk Volume', val: formatNPR(m.bulkGrossNpr, lang) },
         ].map((card) => (
-          <div key={card.en} className="bg-white border border-[#D2DFD7] rounded-xl p-4">
-            <p className="text-xs text-[#284035]">{lang === 'ne' ? card.ne : card.en}</p>
-            <p className="text-lg font-bold text-[#0C2A1E] tabular-nums mt-1">{card.val}</p>
+          <div key={card.en} className="bg-white border border-[#E5E7EB] rounded-xl p-4">
+            <p className="text-xs text-[#1F2937]">{lang === 'ne' ? card.ne : card.en}</p>
+            <p className="text-lg font-bold text-[#18181B] tabular-nums mt-1">{card.val}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex gap-2 border-b border-[#D2DFD7] overflow-x-auto">
+      <div className="flex gap-2 border-b border-[#E5E7EB] overflow-x-auto">
         {[
           { id: 'quotations', ne: 'कोटेशन', en: 'Quotations', count: data?.quotations.length || 0 },
           { id: 'bulk', ne: 'थोक अर्डर', en: 'Bulk Orders', count: data?.bulkOrders.length || 0 },
@@ -171,7 +171,7 @@ export function AdminB2BMonitorTab() {
             type="button"
             onClick={() => setSubTab(t.id as typeof subTab)}
             className={`px-4 py-2 text-xs font-medium border-b-2 whitespace-nowrap cursor-pointer ${
-              subTab === t.id ? 'border-[#0F6B46] text-[#0C2A1E]' : 'border-transparent text-[#284035]'
+              subTab === t.id ? 'border-[#0F6B46] text-[#18181B]' : 'border-transparent text-[#1F2937]'
             }`}
           >
             {lang === 'ne' ? t.ne : t.en}
@@ -183,11 +183,11 @@ export function AdminB2BMonitorTab() {
       {subTab === 'group_orders' ? (
         <GroupOrdersPanel scope="admin" onOrderCreated={load} />
       ) : (
-      <div className="bg-white border border-[#D2DFD7] rounded-xl overflow-x-auto">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
         {subTab === 'quotations' && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+              <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                 <th className="p-3">RFQ #</th>
                 <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                 <th className="p-3">{lang === 'ne' ? 'क्रेता' : 'Buyer'}</th>
@@ -196,7 +196,7 @@ export function AdminB2BMonitorTab() {
                 <th className="p-3 text-right">{lang === 'ne' ? 'मिति' : 'Date'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8EFEA]">
+            <tbody className="divide-y divide-[#F3F4F6]">
               {(data?.quotations || []).map((q) => (
                 <tr key={String(q.id)}>
                   <td className="p-3 font-mono">{String(q.quote_number)}</td>
@@ -206,7 +206,7 @@ export function AdminB2BMonitorTab() {
                     {String(q.title)} ({String(q.requested_qty)} {String(q.unit_label || '')})
                   </td>
                   <td className="p-3 font-semibold text-[#0F6B46]">{labelFor(STATUS_LABELS, String(q.status), lang)}</td>
-                  <td className="p-3 text-right tabular-nums text-[#496257]">{formatDateBS(String(q.created_at), lang)}</td>
+                  <td className="p-3 text-right tabular-nums text-[#4B5563]">{formatDateBS(String(q.created_at), lang)}</td>
                 </tr>
               ))}
             </tbody>
@@ -216,7 +216,7 @@ export function AdminB2BMonitorTab() {
         {subTab === 'bulk' && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+              <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                 <th className="p-3">BULK #</th>
                 <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                 <th className="p-3">{lang === 'ne' ? 'क्रेता' : 'Buyer'}</th>
@@ -225,7 +225,7 @@ export function AdminB2BMonitorTab() {
                 <th className="p-3">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8EFEA]">
+            <tbody className="divide-y divide-[#F3F4F6]">
               {(data?.bulkOrders || []).map((b) => (
                 <tr key={String(b.id)}>
                   <td className="p-3 font-mono">{String(b.bulk_order_number)}</td>
@@ -245,7 +245,7 @@ export function AdminB2BMonitorTab() {
         {subTab === 'negotiations' && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+              <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                 <th className="p-3">NEG #</th>
                 <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                 <th className="p-3">{lang === 'ne' ? 'क्रेता' : 'Buyer'}</th>
@@ -254,7 +254,7 @@ export function AdminB2BMonitorTab() {
                 <th className="p-3">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8EFEA]">
+            <tbody className="divide-y divide-[#F3F4F6]">
               {(data?.negotiations || []).map((n) => (
                 <tr key={String(n.id)}>
                   <td className="p-3 font-mono">{String(n.negotiation_number)}</td>
@@ -274,20 +274,20 @@ export function AdminB2BMonitorTab() {
         {subTab === 'chats' && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+              <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                 <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                 <th className="p-3">{lang === 'ne' ? 'क्रेता' : 'Buyer'}</th>
                 <th className="p-3">{lang === 'ne' ? 'विषय' : 'Subject'}</th>
                 <th className="p-3 text-right">{lang === 'ne' ? 'अन्तिम सन्देश' : 'Last Activity'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8EFEA]">
+            <tbody className="divide-y divide-[#F3F4F6]">
               {(data?.conversations || []).map((c) => (
                 <tr key={String(c.id)}>
                   <td className="p-3 font-medium">{lang === 'ne' ? String(c.cooperative_name_ne || '') : String(c.cooperative_name_en || '')}</td>
                   <td className="p-3">{String(c.buyer_name || '-')}</td>
                   <td className="p-3">{String(c.subject || '-')}</td>
-                  <td className="p-3 text-right tabular-nums text-[#496257]">{formatDateBS(String(c.last_message_at), lang)}</td>
+                  <td className="p-3 text-right tabular-nums text-[#4B5563]">{formatDateBS(String(c.last_message_at), lang)}</td>
                 </tr>
               ))}
             </tbody>
@@ -297,7 +297,7 @@ export function AdminB2BMonitorTab() {
         {subTab === 'retail' && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#D2DFD7] text-left text-[#496257] bg-[#F4F7F5]">
+              <tr className="border-b border-[#E5E7EB] text-left text-[#4B5563] bg-[#FAFAFA]">
                 <th className="p-3">Order #</th>
                 <th className="p-3">{lang === 'ne' ? 'संस्था' : 'Organization'}</th>
                 <th className="p-3">{lang === 'ne' ? 'ग्राहक' : 'Customer'}</th>
@@ -305,7 +305,7 @@ export function AdminB2BMonitorTab() {
                 <th className="p-3">{lang === 'ne' ? 'स्थिति' : 'Status'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8EFEA]">
+            <tbody className="divide-y divide-[#F3F4F6]">
               {(data?.recentRetailOrders || []).map((o) => (
                 <tr key={String(o.id)}>
                   <td className="p-3 font-mono">{String(o.order_number)}</td>

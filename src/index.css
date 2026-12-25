@@ -5,19 +5,19 @@
   --font-display: "Noto Serif Devanagari", "Fraunces", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Readability-first type scale (tuned for crisp Devanagari & English legibility) */
+  /* Readability-first type scale (badges, units, captions >= 13px) */
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.48;
-  --text-sm: 0.90625rem;
-  --text-sm--line-height: 1.56;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.58;
   --text-base: 1rem;
   --text-base--line-height: 1.62;
   --text-lg: 1.125rem;
-  --text-lg--line-height: 1.5;
+  --text-lg--line-height: 1.52;
   --text-xl: 1.25rem;
-  --text-xl--line-height: 1.38;
+  --text-xl--line-height: 1.4;
 
-  /* Cooperative Brand Color System — High-Contrast Tuned */
+  /* Brand accents + Clean Neutral High-Contrast Color System */
   --color-coop-emerald: #0F6B46;
   --color-coop-emerald-hover: #0B5235;
   --color-coop-emerald-soft: #E8F4EE;
@@ -27,25 +27,25 @@
   --color-coop-cobalt-soft: #EBF2FA;
   --color-coop-gold: #C27D0E;
   --color-coop-gold-soft: #FDF5E4;
-  --color-coop-mist: #F4F7F5;
+  --color-coop-mist: #FAFAFA;
   --color-coop-surface: #FFFFFF;
-  --color-coop-subtle: #E8EFEA;
-  --color-coop-border: #D2DFD7;
-  --color-coop-border-strong: #B6C8BE;
-  --color-coop-ink: #0C2A1E;
-  --color-coop-body: #284035;
-  --color-coop-muted: #496257;
+  --color-coop-subtle: #F3F4F6;
+  --color-coop-border: #E5E7EB;
+  --color-coop-border-strong: #D1D5DB;
+  --color-coop-ink: #18181B;
+  --color-coop-body: #1F2937;
+  --color-coop-muted: #4B5563;
 }
 
 @layer base {
   :root {
-    --background: #F4F7F5;
-    --foreground: #0C2A1E;
+    --background: #FAFAFA;
+    --foreground: #18181B;
     --card: #FFFFFF;
-    --card-foreground: #0C2A1E;
-    --border: #D2DFD7;
-    --muted: #E8EFEA;
-    --muted-foreground: #284035;
+    --card-foreground: #18181B;
+    --border: #E5E7EB;
+    --muted: #F3F4F6;
+    --muted-foreground: #4B5563;
     --primary: #0F6B46;
     --primary-foreground: #FFFFFF;
     --secondary: #1D4E89;
@@ -69,21 +69,62 @@
   }
 
   body {
-    line-height: 1.62;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #1F2937;
     overflow-x: hidden;
     overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Script-aware readability: effortless reading in BOTH English & Devanagari */
+  html:lang(en) body {
+    font-size: 0.96875rem; /* 15.5px */
+    line-height: 1.58;
+  }
+
+  html:lang(en) p,
+  html:lang(en) li {
+    line-height: 1.58;
+  }
+
+  html:lang(ne) body,
+  .font-devanagari {
+    font-size: 1rem; /* 16px base body */
+    line-height: 1.72;
+  }
+
+  html:lang(ne) p,
+  html:lang(ne) li,
+  .font-devanagari p,
+  .font-devanagari li {
+    line-height: 1.75;
+  }
+
   ::selection {
     background-color: #D1EADF;
-    color: #0C2A1E;
+    color: #18181B;
   }
 
   h1, h2, h3, .font-display {
     letter-spacing: -0.01em;
-    line-height: 1.28;
+    line-height: 1.32;
+    color: #18181B;
     text-wrap: balance;
+  }
+
+  html:lang(ne) h1,
+  html:lang(ne) h2,
+  html:lang(ne) h3,
+  html:lang(ne) .font-display {
+    line-height: 1.4;
+  }
+
+  html:lang(en) h1,
+  html:lang(en) h2,
+  html:lang(en) h3,
+  html:lang(en) .font-display {
+    line-height: 1.28;
   }
 
   h1, h2, .font-display {

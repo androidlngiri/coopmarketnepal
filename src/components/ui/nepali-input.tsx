@@ -124,7 +124,7 @@ export const NepaliInput = React.forwardRef<HTMLInputElement, NepaliInputProps>(
             onKeyUp={(e) => setCaretPos(e.currentTarget.selectionStart ?? value.length)}
             onClick={(e) => setCaretPos(e.currentTarget.selectionStart ?? value.length)}
             className={cn(
-              'flex h-10 w-full rounded-lg border border-[#D2DFD7] bg-white px-3 py-2 pr-16 text-sm text-[#0C2A1E] placeholder:text-[#496257] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
+              'flex h-10 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 pr-16 text-sm text-[#18181B] placeholder:text-[#4B5563] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
               className
             )}
             {...props}
@@ -142,7 +142,7 @@ export const NepaliInput = React.forwardRef<HTMLInputElement, NepaliInputProps>(
               'absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded text-xs font-semibold border cursor-pointer transition-colors',
               autoNepali
                 ? 'bg-[#E8F4EE] text-[#0F6B46] border-[#B6DCC9] hover:bg-[#D1EADF]'
-                : 'bg-[#E8EFEA] text-[#284035] border-[#D2DFD7] hover:bg-[#D2DFD7]'
+                : 'bg-[#F3F4F6] text-[#1F2937] border-[#E5E7EB] hover:bg-[#E5E7EB]'
             )}
           >
             {autoNepali ? 'अ ने' : 'EN'}
@@ -150,7 +150,7 @@ export const NepaliInput = React.forwardRef<HTMLInputElement, NepaliInputProps>(
         </div>
 
         {showHelper && autoNepali && candidates.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#284035]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#1F2937]">
             <span>नेपाली:</span>
             {candidates.map((cand, idx) => (
               <button
@@ -163,14 +163,14 @@ export const NepaliInput = React.forwardRef<HTMLInputElement, NepaliInputProps>(
                 className={cn(
                   'px-2 py-0.5 rounded border text-xs cursor-pointer transition-colors',
                   idx === 0
-                    ? 'bg-[#F4F7F5] border-[#0F6B46]/40 text-[#0C2A1E] font-medium'
-                    : 'bg-white border-[#D2DFD7] text-[#284035] hover:bg-[#F4F7F5]'
+                    ? 'bg-[#FAFAFA] border-[#0F6B46]/40 text-[#18181B] font-medium'
+                    : 'bg-white border-[#E5E7EB] text-[#1F2937] hover:bg-[#FAFAFA]'
                 )}
               >
                 {cand}
               </button>
             ))}
-            <span className="text-xs text-[#496257]">(Space थिच्दा स्वतः बन्छ)</span>
+            <span className="text-xs text-[#4B5563]">(Space थिच्दा स्वतः बन्छ)</span>
           </div>
         )}
       </div>
@@ -255,7 +255,7 @@ export const NepaliTextarea = React.forwardRef<HTMLTextAreaElement, NepaliTextar
             onKeyUp={(e) => setCaretPos(e.currentTarget.selectionStart ?? value.length)}
             onClick={(e) => setCaretPos(e.currentTarget.selectionStart ?? value.length)}
             className={cn(
-              'flex min-h-[88px] w-full rounded-lg border border-[#D2DFD7] bg-white px-3 py-2 pr-16 text-sm text-[#0C2A1E] placeholder:text-[#496257] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
+              'flex min-h-[88px] w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 pr-16 text-sm text-[#18181B] placeholder:text-[#4B5563] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50',
               className
             )}
             {...props}
@@ -273,7 +273,7 @@ export const NepaliTextarea = React.forwardRef<HTMLTextAreaElement, NepaliTextar
               'absolute right-2 top-2 px-2 py-0.5 rounded text-xs font-semibold border cursor-pointer transition-colors',
               autoNepali
                 ? 'bg-[#E8F4EE] text-[#0F6B46] border-[#B6DCC9] hover:bg-[#D1EADF]'
-                : 'bg-[#E8EFEA] text-[#284035] border-[#D2DFD7] hover:bg-[#D2DFD7]'
+                : 'bg-[#F3F4F6] text-[#1F2937] border-[#E5E7EB] hover:bg-[#E5E7EB]'
             )}
           >
             {autoNepali ? 'अ ने' : 'EN'}
@@ -281,7 +281,7 @@ export const NepaliTextarea = React.forwardRef<HTMLTextAreaElement, NepaliTextar
         </div>
 
         {showHelper && autoNepali && candidates.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#284035]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#1F2937]">
             <span>नेपाली:</span>
             {candidates.map((cand, idx) => (
               <button
@@ -294,14 +294,14 @@ export const NepaliTextarea = React.forwardRef<HTMLTextAreaElement, NepaliTextar
                 className={cn(
                   'px-2 py-0.5 rounded border text-xs cursor-pointer transition-colors',
                   idx === 0
-                    ? 'bg-[#F4F7F5] border-[#0F6B46]/40 text-[#0C2A1E] font-medium'
-                    : 'bg-white border-[#D2DFD7] text-[#284035] hover:bg-[#F4F7F5]'
+                    ? 'bg-[#FAFAFA] border-[#0F6B46]/40 text-[#18181B] font-medium'
+                    : 'bg-white border-[#E5E7EB] text-[#1F2937] hover:bg-[#FAFAFA]'
                 )}
               >
                 {cand}
               </button>
             ))}
-            <span className="text-xs text-[#496257]">(Space थिच्दा स्वतः बन्छ)</span>
+            <span className="text-xs text-[#4B5563]">(Space थिच्दा स्वतः बन्छ)</span>
           </div>
         )}
       </div>

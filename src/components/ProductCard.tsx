@@ -125,10 +125,10 @@ export function ProductCard({
     <article
       onClick={() => navigate(`/product/${product.slug}`)}
       className={`group bg-white border rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer ${
-        compareSelected ? 'border-[#0F6B46] ring-1 ring-[#0F6B46]' : 'border-[#D2DFD7] hover:border-[#0F6B46]/60'
+        compareSelected ? 'border-[#0F6B46] ring-1 ring-[#0F6B46]' : 'border-[#E5E7EB] hover:border-[#0F6B46]/60'
       }`}
     >
-      <div className="aspect-[4/3] w-full bg-[#E8EFEA] overflow-hidden relative">
+      <div className="aspect-[4/3] w-full bg-[#F3F4F6] overflow-hidden relative">
         <SafeImage
           src={product.image_url}
           alt={title}
@@ -143,14 +143,14 @@ export function ProductCard({
           </span>
         )}
         {isHomemade && !(avail === 'preorder' && canBuy) && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF7ED]/95 text-[#9A3412] border border-[#FED7AA] text-[11px] font-semibold">
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF7ED]/95 text-[#9A3412] border border-[#FED7AA] text-[13px] font-semibold">
             <Home className="w-3 h-3 shrink-0" />
             <span>{lang === 'ne' ? 'घरमै बनाइएको' : 'Homemade'}</span>
           </span>
         )}
         {!isHomemade && !(avail === 'preorder' && canBuy) && (
           <span
-            className={`absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold backdrop-blur-xs ${trustBadge.className}`}
+            className={`absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[13px] font-semibold backdrop-blur-xs ${trustBadge.className}`}
           >
             {trustBadge.tier === 'community_group' ? (
               <Users className="w-3 h-3 shrink-0" />
@@ -176,7 +176,7 @@ export function ProductCard({
             className={`absolute top-2 right-2 h-7 px-2 rounded-md text-xs font-medium border inline-flex items-center gap-1 transition-colors cursor-pointer ${
               compareSelected
                 ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                : 'bg-white/95 text-[#0C2A1E] border-[#D2DFD7] hover:bg-[#E8EFEA]'
+                : 'bg-white/95 text-[#18181B] border-[#E5E7EB] hover:bg-[#F3F4F6]'
             }`}
           >
             {compareSelected ? <Check className="w-3 h-3" /> : <Scale className="w-3 h-3" />}
@@ -187,7 +187,7 @@ export function ProductCard({
 
       <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3 min-w-0">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs text-[#496257] truncate min-w-0">
+          <div className="flex items-center gap-1.5 text-xs text-[#4B5563] truncate min-w-0">
             {product.cooperative_slug ? (
               <button
                 type="button"
@@ -218,8 +218,8 @@ export function ProductCard({
               </>
             )}
           </div>
-          <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug line-clamp-2">{title}</h3>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#284035] tabular-nums">
+          <h3 className="text-base font-semibold text-[#18181B] leading-snug line-clamp-2">{title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#1F2937] tabular-nums">
             <span>{unitLabel}</span>
             {moq > 1 && (
               <>
@@ -245,11 +245,11 @@ export function ProductCard({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#E8EFEA] flex items-center justify-between gap-2 min-w-0">
+        <div className="pt-2 border-t border-[#F3F4F6] flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-baseline gap-1.5 sm:gap-2 tabular-nums min-w-0 flex-wrap">
-            <span className="text-[15px] font-bold text-[#0C2A1E] whitespace-nowrap">{formatNPR(effectivePrice, lang)}</span>
+            <span className="text-[15px] font-bold text-[#18181B] whitespace-nowrap">{formatNPR(effectivePrice, lang)}</span>
             {hasDiscount && (
-              <span className="text-xs text-[#496257] line-through whitespace-nowrap">{formatNPR(product.price_npr, lang)}</span>
+              <span className="text-xs text-[#4B5563] line-through whitespace-nowrap">{formatNPR(product.price_npr, lang)}</span>
             )}
           </div>
 
@@ -257,7 +257,7 @@ export function ProductCard({
             type="button"
             disabled={!canBuy}
             onClick={handleAdd}
-            className="h-9 px-3 rounded-lg bg-[#0C2E22] text-white hover:bg-[#0F6B46] disabled:bg-[#E8EFEA] disabled:text-[#496257] disabled:cursor-not-allowed text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-3 rounded-lg bg-[#0C2E22] text-white hover:bg-[#0F6B46] disabled:bg-[#F3F4F6] disabled:text-[#4B5563] disabled:cursor-not-allowed text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>

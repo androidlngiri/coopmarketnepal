@@ -65,20 +65,20 @@ export function CartDrawer() {
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md bg-white h-full flex flex-col border-l border-[#D2DFD7]"
+        className="w-full max-w-md bg-white h-full flex flex-col border-l border-[#E5E7EB]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[#D2DFD7] flex items-center justify-between bg-[#F4F7F5]">
+        <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between bg-[#FAFAFA]">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#0F6B46]" />
-            <h2 className="font-semibold text-base text-[#0C2A1E]">
+            <h2 className="font-semibold text-base text-[#18181B]">
               {t('cart', lang)} ({lang === 'ne' ? toNepaliDigits(cart.length) : cart.length})
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setCartOpen(false)}
-            className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#284035] hover:text-[#0C2A1E] hover:bg-[#E8EFEA] cursor-pointer"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#1F2937] hover:text-[#18181B] hover:bg-[#F3F4F6] cursor-pointer"
             aria-label="Close cart"
           >
             <X className="w-5 h-5" />
@@ -88,8 +88,8 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {cart.length === 0 ? (
             <div className="py-16 text-center space-y-3">
-              <ShoppingBag className="w-10 h-10 mx-auto text-[#496257]" />
-              <p className="text-sm text-[#284035]">
+              <ShoppingBag className="w-10 h-10 mx-auto text-[#4B5563]" />
+              <p className="text-sm text-[#1F2937]">
                 {lang === 'ne' ? 'तपाईंको कार्ट खाली छ।' : 'Your shopping cart is empty.'}
               </p>
               <Button
@@ -125,8 +125,8 @@ export function CartDrawer() {
                 const remainingForFree = Math.max(0, freeThresh - coopSubtotal);
 
                 return (
-                  <div key={coopId} className="space-y-3 pb-4 border-b border-[#D2DFD7] last:border-b-0">
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#284035]">
+                  <div key={coopId} className="space-y-3 pb-4 border-b border-[#E5E7EB] last:border-b-0">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#1F2937]">
                       {items[0].cooperativeSlug ? (
                         <button
                           type="button"
@@ -156,9 +156,9 @@ export function CartDrawer() {
                     </div>
 
                     {deliv && freeThresh > 0 && (
-                      <div className="p-2.5 rounded-lg bg-[#F4F7F5] border border-[#D2DFD7] space-y-1.5">
+                      <div className="p-2.5 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="inline-flex items-center gap-1 font-medium text-[#0C2A1E]">
+                          <span className="inline-flex items-center gap-1 font-medium text-[#18181B]">
                             <Truck className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
                             {remainingForFree <= 0
                               ? lang === 'ne'
@@ -168,11 +168,11 @@ export function CartDrawer() {
                               ? `निःशुल्क डेलिभरीको लागि थप ${formatNPR(remainingForFree, lang)}`
                               : `Add ${formatNPR(remainingForFree, lang)} for FREE delivery`}
                           </span>
-                          <span className="text-[#496257] tabular-nums shrink-0">
+                          <span className="text-[#4B5563] tabular-nums shrink-0">
                             {lang === 'ne' ? `${toNepaliDigits(pct)}%` : `${pct}%`}
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#D2DFD7] rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               remainingForFree <= 0 ? 'bg-[#0F6B46]' : 'bg-[#C27D0E]'
@@ -212,28 +212,28 @@ export function CartDrawer() {
                               variant="product"
                               compact
                               lang={lang}
-                              className="w-16 h-16 rounded-lg border border-[#D2DFD7]"
+                              className="w-16 h-16 rounded-lg border border-[#E5E7EB]"
                             />
                           </button>
                           <div className="flex-1 min-w-0">
                             <button
                               type="button"
                               onClick={openProduct}
-                              className="text-left text-sm font-medium text-[#0C2A1E] hover:text-[#0F6B46] truncate block w-full cursor-pointer"
+                              className="text-left text-sm font-medium text-[#18181B] hover:text-[#0F6B46] truncate block w-full cursor-pointer"
                             >
                               {lang === 'ne' ? item.nameNe : item.nameEn}
                             </button>
-                            <p className="text-xs text-[#284035] tabular-nums">
+                            <p className="text-xs text-[#1F2937] tabular-nums">
                               {formatNPR(unitPrice, lang)} · {lang === 'ne' ? item.unitLabelNe : item.unitLabelEn}
                               {itemMoq > 1 ? (lang === 'ne' ? ` · न्यूनतम: ${toNepaliDigits(itemMoq)}` : ` · MOQ: ${itemMoq}`) : ''}
                             </p>
                             <div className="mt-2 flex items-center justify-between gap-2">
-                              <div className="inline-flex items-center border border-[#D2DFD7] rounded-lg">
+                              <div className="inline-flex items-center border border-[#E5E7EB] rounded-lg">
                                 <button
                                   type="button"
                                   disabled={itemMoq > 1 && atMoqMin}
                                   onClick={() => updateCartQty(item.productId, item.quantity - 1)}
-                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#F3F4F6] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                   aria-label={lang === 'ne' ? 'परिमाण घटाउनुहोस्' : 'Decrease quantity'}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ export function CartDrawer() {
                                   type="button"
                                   disabled={atStockMax}
                                   onClick={() => updateCartQty(item.productId, item.quantity + 1)}
-                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#F3F4F6] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                   aria-label={lang === 'ne' ? 'परिमाण बढाउनुहोस्' : 'Increase quantity'}
                                 >
                                   <Plus className="w-3.5 h-3.5" />
@@ -253,14 +253,14 @@ export function CartDrawer() {
                               </div>
                               <div className="flex items-center gap-2">
                                 {atStockMax && (
-                                  <span className="text-[11px] text-[#9A6008]">
+                                  <span className="text-[13px] text-[#9A6008]">
                                     {lang === 'ne' ? 'अधिकतम स्टक' : 'Max stock'}
                                   </span>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => removeFromCart(item.productId)}
-                                  className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
+                                  className="text-[#4B5563] hover:text-[#DC2626] p-1 cursor-pointer"
                                   aria-label={lang === 'ne' ? 'वस्तु हटाउनुहोस्' : 'Remove item'}
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -279,12 +279,12 @@ export function CartDrawer() {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-5 border-t border-[#D2DFD7] bg-[#F4F7F5] space-y-3">
+          <div className="p-5 border-t border-[#E5E7EB] bg-[#FAFAFA] space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-[#284035]">{lang === 'ne' ? 'उप-जम्मा (डेलिभरी बाहेक)' : 'Subtotal (excl. delivery)'}</span>
-              <span className="text-base font-bold text-[#0C2A1E] tabular-nums">{formatNPR(subtotal, lang)}</span>
+              <span className="text-[#1F2937]">{lang === 'ne' ? 'उप-जम्मा (डेलिभरी बाहेक)' : 'Subtotal (excl. delivery)'}</span>
+              <span className="text-base font-bold text-[#18181B] tabular-nums">{formatNPR(subtotal, lang)}</span>
             </div>
-            <p className="text-xs text-[#284035]">{t('guestCheckoutNote', lang)}</p>
+            <p className="text-xs text-[#1F2937]">{t('guestCheckoutNote', lang)}</p>
             <Button
               className="w-full"
               size="lg"

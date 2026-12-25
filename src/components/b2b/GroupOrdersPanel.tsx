@@ -86,7 +86,7 @@ interface GroupOrdersPanelProps {
 const POOL_STATUS_LABELS: Record<PoolStatus, { ne: string; en: string; cls: string }> = {
   open: { ne: 'खुला (हिस्सा लिँदै)', en: 'Open', cls: 'bg-[#E8F5EE] text-[#0F6B46] border-[#B8DEC8]' },
   filled: { ne: 'लक्ष्य पूरा भयो', en: 'Target Filled', cls: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]' },
-  closed: { ne: 'बन्द', en: 'Closed', cls: 'bg-[#F4F7F5] text-[#496257] border-[#D2DFD7]' },
+  closed: { ne: 'बन्द', en: 'Closed', cls: 'bg-[#FAFAFA] text-[#4B5563] border-[#E5E7EB]' },
   cancelled: { ne: 'रद्द', en: 'Cancelled', cls: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]' },
 };
 
@@ -95,7 +95,7 @@ const PLEDGE_STATUS_LABELS: Record<PledgeStatus, { ne: string; en: string; cls: 
   approved: { ne: 'स्वीकृत', en: 'Approved', cls: 'bg-[#E8F5EE] text-[#0F6B46] border-[#B8DEC8]' },
   backup: { ne: 'ब्याकअप', en: 'Backup', cls: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]' },
   rejected: { ne: 'अस्वीकृत', en: 'Rejected', cls: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]' },
-  withdrawn: { ne: 'फिर्ता', en: 'Withdrawn', cls: 'bg-[#F4F7F5] text-[#496257] border-[#D2DFD7]' },
+  withdrawn: { ne: 'फिर्ता', en: 'Withdrawn', cls: 'bg-[#FAFAFA] text-[#4B5563] border-[#E5E7EB]' },
 };
 
 const GRADE_LABELS: Record<QualityGrade, { ne: string; en: string }> = {
@@ -336,15 +336,15 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <div className="flex items-center gap-2 text-[#0C2A1E]">
+          <div className="flex items-center gap-2 text-[#18181B]">
             <Users className="w-5 h-5 text-[#0F6B46]" />
             <h3 className="font-semibold text-base">
               {lang === 'ne' ? 'सामूहिक माग बोर्ड (Group Order Pool)' : 'Group Demand Pool'}
             </h3>
           </div>
-          <p className="text-xs text-[#284035] leading-relaxed">
+          <p className="text-xs text-[#1F2937] leading-relaxed">
             {lang === 'ne'
               ? 'धेरै साना सहकारीले मिलेर एउटै ठूलो B2B माग पूरा गर्न सक्छन्। हिस्सा स्वीकृत हुनासाथ हरेक सहकारीका लागि छुट्टै थोक अर्डर स्वतः बन्छ ताकि बिल, डेलिभरी र संवाद सफा रहोस्।'
               : 'Multiple small cooperatives can team up to fulfill one large B2B demand. Approving a pledge automatically creates an individual Bulk Order per cooperative.'}
@@ -390,12 +390,12 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
           onSubmit={handleCreatePool}
           className="bg-white border border-[#0F6B46]/30 rounded-xl p-5 space-y-4 shadow-sm"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E8EFEA]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#F3F4F6]">
             <div>
-              <h4 className="text-sm font-semibold text-[#0C2A1E]">
+              <h4 className="text-sm font-semibold text-[#18181B]">
                 {lang === 'ne' ? 'नयाँ सामूहिक माग विवरण भर्नुहोस्' : 'Create a New Group Demand Pool'}
               </h4>
-              <p className="text-[11px] text-[#496257] mt-0.5 flex items-center gap-1">
+              <p className="text-[13px] text-[#4B5563] mt-0.5 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#0F6B46]" />
                 {lang === 'ne'
                   ? 'सम्पर्क नम्बर र पूरा ठेगाना स्वीकृत सहकारीलाई मात्र देखिन्छ।'
@@ -415,7 +415,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'आवश्यक वस्तुको नाम *' : 'Item Name *'}
               </label>
               <Input
@@ -426,7 +426,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'जम्मा परिमाण *' : 'Target Qty *'}
               </label>
               <Input
@@ -440,7 +440,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'एकाइ *' : 'Unit *'}
               </label>
               <Input
@@ -454,7 +454,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'अधिकतम दर (रु./एकाइ)' : 'Max Price (NPR/unit)'}
               </label>
               <Input
@@ -467,13 +467,13 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'गुणस्तर' : 'Quality Grade'}
               </label>
               <select
                 value={createForm.qualityGradeRequired}
                 onChange={(e) => setCreateForm({ ...createForm, qualityGradeRequired: e.target.value as QualityGrade })}
-                className="w-full h-9 rounded-md border border-[#D2DFD7] bg-white px-2.5 text-sm text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
+                className="w-full h-9 rounded-md border border-[#E5E7EB] bg-white px-2.5 text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
               >
                 {(Object.keys(GRADE_LABELS) as QualityGrade[]).map((g) => (
                   <option key={g} value={g}>
@@ -483,7 +483,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'अन्तिम मिति (आवेदन)' : 'Pledge Deadline'}
               </label>
               <Input
@@ -493,7 +493,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'चाहिने मिति (डेलिभरी)' : 'Expected Delivery'}
               </label>
               <Input
@@ -506,13 +506,13 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'प्रदेश *' : 'Province *'}
               </label>
               <select
                 value={createForm.deliveryProvince}
                 onChange={(e) => handleProvinceChange(e.target.value)}
-                className="w-full h-9 rounded-md border border-[#D2DFD7] bg-white px-2.5 text-sm text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
+                className="w-full h-9 rounded-md border border-[#E5E7EB] bg-white px-2.5 text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
               >
                 {PROVINCE_KEYS.map((prov) => (
                   <option key={prov} value={prov}>
@@ -522,13 +522,13 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'जिल्ला *' : 'District *'}
               </label>
               <select
                 value={createForm.deliveryDistrict}
                 onChange={(e) => setCreateForm({ ...createForm, deliveryDistrict: e.target.value })}
-                className="w-full h-9 rounded-md border border-[#D2DFD7] bg-white px-2.5 text-sm text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
+                className="w-full h-9 rounded-md border border-[#E5E7EB] bg-white px-2.5 text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]/30"
               >
                 {districtsForProvince.map((d) => (
                   <option key={d} value={d}>
@@ -538,7 +538,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'डेलिभरी ठेगाना *' : 'Delivery Address *'}
               </label>
               <Input
@@ -552,7 +552,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'खरिदकर्ता / संस्थाको नाम' : 'Buyer / Organization Name'}
               </label>
               <Input
@@ -562,7 +562,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'सम्पर्क फोन (गोप्य)' : 'Contact Phone (Private)'}
               </label>
               <Input
@@ -572,7 +572,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#284035]">
+              <label className="text-xs font-medium text-[#1F2937]">
                 {lang === 'ne' ? 'AMPIS कोड (ऐच्छिक)' : 'AMPIS Code (Optional)'}
               </label>
               <Input
@@ -584,7 +584,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#284035]">
+            <label className="text-xs font-medium text-[#1F2937]">
               {lang === 'ne' ? 'थप सर्त वा जानकारी (प्याकेजिङ, ताजापन आदि)' : 'Additional Notes (Packaging, freshness, etc.)'}
             </label>
             <Textarea
@@ -621,7 +621,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                 className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
                   statusFilter === st
                     ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                    : 'bg-white text-[#284035] border-[#D2DFD7] hover:border-[#0F6B46]'
+                    : 'bg-white text-[#1F2937] border-[#E5E7EB] hover:border-[#0F6B46]'
                 }`}
               >
                 {st === 'all'
@@ -637,14 +637,14 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
       {/* Pool List */}
       {loading ? (
-        <div className="h-40 rounded-xl bg-[#E8EFEA] animate-pulse" />
+        <div className="h-40 rounded-xl bg-[#F3F4F6] animate-pulse" />
       ) : filteredPools.length === 0 ? (
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-10 text-center space-y-2">
-          <Layers className="w-8 h-8 text-[#496257]/50 mx-auto" />
-          <p className="text-sm font-medium text-[#0C2A1E]">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-10 text-center space-y-2">
+          <Layers className="w-8 h-8 text-[#4B5563] mx-auto" />
+          <p className="text-sm font-medium text-[#18181B]">
             {lang === 'ne' ? 'अहिलेसम्म कुनै सामूहिक अर्डर माग छैन।' : 'No group demand pools yet.'}
           </p>
-          <p className="text-xs text-[#496257]">
+          <p className="text-xs text-[#4B5563]">
             {canCreatePool
               ? lang === 'ne'
                 ? 'माथिको "+ सामूहिक अर्डर माग राख्नुहोस्" बटन थिचेर पहिलो माग पोस्ट गर्नुहोस्।'
@@ -663,29 +663,29 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
             const remainingQty = Math.max(0, Number((pool.target_qty - pool.totals.approved_qty).toFixed(2)));
 
             return (
-              <div key={pool.id} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+              <div key={pool.id} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
                 {/* Top Summary */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono text-[#496257]">{pool.pool_number}</span>
-                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${stMeta.cls}`}>
+                      <span className="font-mono text-[#4B5563]">{pool.pool_number}</span>
+                      <span className={`px-2 py-0.5 rounded-full border text-[13px] font-semibold ${stMeta.cls}`}>
                         {lang === 'ne' ? stMeta.ne : stMeta.en}
                       </span>
                       {pool.ampis_code && (
-                        <span className="font-mono px-2 py-0.5 rounded bg-[#E8EFEA] text-[#0F6B46] text-[11px] font-semibold">
+                        <span className="font-mono px-2 py-0.5 rounded bg-[#F3F4F6] text-[#0F6B46] text-[13px] font-semibold">
                           {pool.ampis_code}
                         </span>
                       )}
-                      <span className="text-[#496257]">{formatDateBS(pool.created_at, lang)}</span>
+                      <span className="text-[#4B5563]">{formatDateBS(pool.created_at, lang)}</span>
                     </div>
 
-                    <h4 className="font-semibold text-base text-[#0C2A1E]">{pool.item_title}</h4>
+                    <h4 className="font-semibold text-base text-[#18181B]">{pool.item_title}</h4>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#284035] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#1F2937] tabular-nums">
                       <span>
                         {lang === 'ne' ? 'जम्मा माग:' : 'Target:'}{' '}
-                        <strong className="text-[#0C2A1E]">
+                        <strong className="text-[#18181B]">
                           {fmtNum(pool.target_qty)} {pool.unit_label}
                         </strong>
                       </span>
@@ -701,14 +701,14 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#496257]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4B5563]">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" />
                         {pool.delivery_address ? `${pool.delivery_address}, ` : ''}
                         {pool.delivery_district}, {pool.delivery_province}
                       </span>
                       {pool.buyer_contact_phone && (
-                        <span className="inline-flex items-center gap-1 text-[#0C2A1E] font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#18181B] font-medium">
                           <Phone className="w-3.5 h-3.5 text-[#0F6B46]" />
                           {pool.buyer_name} · {pool.buyer_contact_phone}
                         </span>
@@ -730,7 +730,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                     </div>
 
                     {pool.notes && (
-                      <p className="text-xs text-[#284035] bg-[#F4F7F5] rounded-lg px-3 py-2 border border-[#E8EFEA]">
+                      <p className="text-xs text-[#1F2937] bg-[#FAFAFA] rounded-lg px-3 py-2 border border-[#F3F4F6]">
                         {pool.notes}
                       </p>
                     )}
@@ -786,14 +786,14 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                 </div>
 
                 {/* Progress Bar */}
-                <div className="space-y-1.5 bg-[#F4F7F5] rounded-lg p-3 border border-[#E8EFEA]">
+                <div className="space-y-1.5 bg-[#FAFAFA] rounded-lg p-3 border border-[#F3F4F6]">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                    <span className="font-semibold text-[#0C2A1E]">
+                    <span className="font-semibold text-[#18181B]">
                       {lang === 'ne'
                         ? `${fmtNum(pool.totals.approved_qty)} / ${fmtNum(pool.target_qty)} ${pool.unit_label} पूरा (${fmtNum(pool.totals.progress_pct)}%)`
                         : `${pool.totals.approved_qty} / ${pool.target_qty} ${pool.unit_label} filled (${pool.totals.progress_pct}%)`}
                     </span>
-                    <span className="text-[#496257]">
+                    <span className="text-[#4B5563]">
                       {lang === 'ne'
                         ? `${fmtNum(pool.totals.approved_coop_count)} सहकारी स्वीकृत · बाँकी ${fmtNum(remainingQty)} ${pool.unit_label}`
                         : `${pool.totals.approved_coop_count} coops approved · ${remainingQty} ${pool.unit_label} left`}
@@ -806,7 +806,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                     />
                   </div>
                   {(pool.totals.pending_qty > 0 || pool.totals.backup_qty > 0) && (
-                    <div className="flex flex-wrap gap-3 text-[11px] text-[#496257] tabular-nums">
+                    <div className="flex flex-wrap gap-3 text-[13px] text-[#4B5563] tabular-nums">
                       {pool.totals.pending_qty > 0 && (
                         <span>
                           {lang === 'ne'
@@ -829,9 +829,9 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                 {scope === 'seller' && isPledging && (
                   <form
                     onSubmit={(e) => handleSubmitPledge(e, pool.id)}
-                    className="p-4 rounded-lg bg-[#F4F7F5] border border-[#0F6B46]/30 space-y-3"
+                    className="p-4 rounded-lg bg-[#FAFAFA] border border-[#0F6B46]/30 space-y-3"
                   >
-                    <p className="text-xs font-semibold text-[#0C2A1E]">
+                    <p className="text-xs font-semibold text-[#18181B]">
                       {lang === 'ne'
                         ? 'तपाईँको सहकारीले दिन सक्ने हिस्सा विवरण भर्नुहोस्'
                         : 'Enter your cooperative supply pledge'}
@@ -858,7 +858,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                       <select
                         value={pledgeForm.qualityGrade}
                         onChange={(e) => setPledgeForm({ ...pledgeForm, qualityGrade: e.target.value as QualityGrade })}
-                        className="w-full h-9 rounded-md border border-[#D2DFD7] bg-white px-2.5 text-sm text-[#0C2A1E]"
+                        className="w-full h-9 rounded-md border border-[#E5E7EB] bg-white px-2.5 text-sm text-[#18181B]"
                       >
                         {(Object.keys(GRADE_LABELS) as QualityGrade[])
                           .filter((g) => g !== 'any')
@@ -894,8 +894,8 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
 
                 {/* Pledges Section (Owner/Admin sees all; Seller sees own) */}
                 {pool.pledges.length > 0 && (
-                  <div className="border-t border-[#D2DFD7] pt-3 space-y-2">
-                    <p className="text-xs font-semibold text-[#0C2A1E]">
+                  <div className="border-t border-[#E5E7EB] pt-3 space-y-2">
+                    <p className="text-xs font-semibold text-[#18181B]">
                       {pool.can_manage
                         ? lang === 'ne'
                           ? `सहकारी प्रस्तावहरू (${fmtNum(pool.pledges.length)})`
@@ -911,7 +911,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                         return (
                           <div
                             key={pl.id}
-                            className="p-3 rounded-lg border border-[#E8EFEA] bg-[#FAFCFB] flex flex-wrap items-start justify-between gap-3"
+                            className="p-3 rounded-lg border border-[#F3F4F6] bg-[#FAFCFB] flex flex-wrap items-start justify-between gap-3"
                           >
                             <div className="space-y-1 text-xs min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
@@ -926,7 +926,7 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                                       )}`
                                     )
                                   }
-                                  className="font-semibold text-[#0C2A1E] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
+                                  className="font-semibold text-[#18181B] hover:text-[#0F6B46] hover:underline cursor-pointer text-left"
                                 >
                                   {lang === 'ne' ? pl.cooperative_name_ne : pl.cooperative_name_en}
                                 </button>
@@ -936,28 +936,28 @@ export function GroupOrdersPanel({ scope, onOrderCreated }: GroupOrdersPanelProp
                                     onClick={() =>
                                       navigate(`/cooperatives?q=${encodeURIComponent(pl.cooperative_district || '')}`)
                                     }
-                                    className="text-[#496257] hover:text-[#0F6B46] hover:underline cursor-pointer"
+                                    className="text-[#4B5563] hover:text-[#0F6B46] hover:underline cursor-pointer"
                                   >
                                     ({pl.cooperative_district})
                                   </button>
                                 )}
-                                <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${pMeta.cls}`}>
+                                <span className={`px-2 py-0.5 rounded-full border text-[13px] font-semibold ${pMeta.cls}`}>
                                   {lang === 'ne' ? pMeta.ne : pMeta.en}
                                 </span>
                                 {pl.bulk_order_number && (
-                                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#E8F5EE] text-[#0F6B46] border border-[#B8DEC8]">
+                                  <span className="font-mono text-[13px] px-2 py-0.5 rounded bg-[#E8F5EE] text-[#0F6B46] border border-[#B8DEC8]">
                                     {lang === 'ne' ? 'थोक अर्डर:' : 'Order:'} {pl.bulk_order_number}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[#284035] tabular-nums">
+                              <p className="text-[#1F2937] tabular-nums">
                                 {fmtNum(pl.offered_qty)} {pool.unit_label} × {formatNPR(pl.offered_unit_price_npr, lang)} ={' '}
-                                <strong className="text-[#0C2A1E]">{formatNPR(subtotal, lang)}</strong>
+                                <strong className="text-[#18181B]">{formatNPR(subtotal, lang)}</strong>
                                 {' · '}
                                 {lang === 'ne' ? GRADE_LABELS[pl.quality_grade].ne : GRADE_LABELS[pl.quality_grade].en}
                                 {pl.ready_date ? ` · ${lang === 'ne' ? 'तयार:' : 'Ready:'} ${formatDateBS(pl.ready_date, lang)}` : ''}
                               </p>
-                              {pl.note && <p className="text-[#496257]">{pl.note}</p>}
+                              {pl.note && <p className="text-[#4B5563]">{pl.note}</p>}
                             </div>
 
                             <div className="flex flex-wrap gap-1.5 shrink-0">

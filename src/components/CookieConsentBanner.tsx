@@ -76,11 +76,11 @@ export function CookieConsentBanner() {
       role="dialog"
       aria-live="polite"
       aria-label={lang === 'ne' ? 'कुकी तथा गोपनीयता सूचना' : 'Cookie and privacy notice'}
-      className="fixed bottom-[76px] md:bottom-4 inset-x-3 md:left-auto md:right-4 md:max-w-md z-40 rounded-xl border border-[#B6C8BE] bg-white/95 backdrop-blur shadow-lg p-4 text-[#0C2A1E]"
+      className="fixed bottom-[76px] md:bottom-4 inset-x-3 md:left-auto md:right-4 md:max-w-md z-40 rounded-xl border border-[#D1D5DB] bg-white/95 backdrop-blur shadow-lg p-4 text-[#18181B]"
     >
       <div className="flex items-start gap-2.5">
         <Cookie className="w-5 h-5 text-[#0F6B46] shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="space-y-2.5 text-xs sm:text-[13px] leading-relaxed text-[#284035]">
+        <div className="space-y-2.5 text-xs sm:text-[13px] leading-relaxed text-[#1F2937]">
           <p>
             {lang === 'ne'
               ? 'यो वेबसाइट सहज रूपमा चलाउन, कार्ट र भाषा सम्झिन अत्यावश्यक कुकी/स्टोरेज प्रयोग गर्छौं। '

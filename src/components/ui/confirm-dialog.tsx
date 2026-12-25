@@ -61,7 +61,7 @@ export function ConfirmDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md bg-white border border-[#D2DFD7] rounded-xl p-6 space-y-4 shadow-xl"
+        className="w-full max-w-md bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -74,15 +74,15 @@ export function ConfirmDialog({
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#0C2A1E]">{title}</h3>
-              <p className="text-xs text-[#284035] mt-1 leading-relaxed">{description}</p>
+              <h3 className="text-base font-bold text-[#18181B]">{title}</h3>
+              <p className="text-xs text-[#1F2937] mt-1 leading-relaxed">{description}</p>
             </div>
           </div>
           <button
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="text-[#496257] hover:text-[#0C2A1E] p-1 cursor-pointer"
+            className="text-[#4B5563] hover:text-[#18181B] p-1 cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -91,7 +91,7 @@ export function ConfirmDialog({
 
         {requireReason && (
           <div className="space-y-1.5">
-            {reasonLabel && <label className="block text-xs font-medium text-[#0C2A1E]">{reasonLabel}</label>}
+            {reasonLabel && <label className="block text-xs font-medium text-[#18181B]">{reasonLabel}</label>}
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}

@@ -257,8 +257,8 @@ export function RegisterCooperativePage() {
     const dashboardPath = user.role === 'super_admin' ? '/super-admin' : '/cooperative';
     return (
       <div className="max-w-xl mx-auto px-4 sm:px-6 py-16">
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2.5 text-[#0C2A1E]">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-4">
+          <div className="flex items-center gap-2.5 text-[#18181B]">
             <Info className="w-5 h-5 text-[#0F6B46] shrink-0" />
             <h1 className="font-display text-xl sm:text-2xl font-bold">
               {lang === 'ne'
@@ -266,7 +266,7 @@ export function RegisterCooperativePage() {
                 : 'Your Organization or Admin Account Is Already Active'}
             </h1>
           </div>
-          <p className="text-sm text-[#284035] leading-relaxed">
+          <p className="text-sm text-[#1F2937] leading-relaxed">
             {lang === 'ne'
               ? `तपाईं हाल ${user.email || user.phone} बाट लगइन हुनुहुन्छ। एउटै खाताबाट अर्को छुट्टै संस्था वा समूह दर्ता गर्न मिल्दैन। तपाईं सिधै आफ्नो ड्यासबोर्डमा जान सक्नुहुन्छ, वा अर्को नयाँ संस्था दर्ता गर्न पहिले बाहिर निस्कन सक्नुहुन्छ।`
               : `You are currently signed in as ${user.email || user.phone}. A single account cannot register a second organization. Open your dashboard below, or sign out first to register another organization.`}
@@ -290,16 +290,16 @@ export function RegisterCooperativePage() {
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
       {/* Header */}
-      <div className="space-y-1.5 border-b border-[#D2DFD7] pb-4">
+      <div className="space-y-1.5 border-b border-[#E5E7EB] pb-4">
         <p className="text-xs font-semibold text-[#0F6B46]">
           {lang === 'ne'
             ? 'सहकारी, समूह तथा घरैका उत्पादक अनबोर्डिङ'
             : 'Cooperatives, Groups & Home-Based Producers'}
         </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'नाम र मोबाइल OTP बाट तुरुन्त पसल खोल्नुहोस्' : 'Open Your Shop With Name & Mobile OTP'}
         </h1>
-        <p className="text-xs sm:text-sm text-[#284035]">
+        <p className="text-xs sm:text-sm text-[#1F2937]">
           {lang === 'ne'
             ? 'ठूलो सहकारी होस्, कृषक/महिला समूह होस् वा घरैबाट अचार, मह, कपडा वा साना सामग्री बनाउने उद्यमी — सिर्फ नाम र मोबाइल नम्बर प्रमाणित गरेर आजै सुरु गर्नुहोस्।'
             : 'Whether you run a cooperative, a community group, or make products from home — just enter your name and verify mobile OTP to start today.'}
@@ -317,7 +317,7 @@ export function RegisterCooperativePage() {
                 : 'Upgrade Signed-In Buyer Account to Organization Seller'}
             </span>
           </div>
-          <p className="text-xs text-[#2C4339] leading-relaxed">
+          <p className="text-xs text-[#1F2937] leading-relaxed">
             {lang === 'ne'
               ? `तपाईं हाल ${user.phone || user.email} बाट लगइन हुनुहुन्छ। संस्थाको नाम लेखी तल मोबाइल OTP प्रमाणित गर्नुभएमा यही खाता स्वतः संस्था प्रशासकमा स्तरोन्नति हुनेछ।`
               : `You are signed in as ${user.phone || user.email}. Enter your organization name and verify OTP below to upgrade immediately.`}
@@ -326,10 +326,10 @@ export function RegisterCooperativePage() {
       )}
 
       {/* Ultra-Fast Single Screen Form */}
-      <form onSubmit={handleSubmit} className="bg-white border border-[#D2DFD7] rounded-xl p-5 sm:p-7 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-7 space-y-6">
         {/* 0. Quick 3-option Seller Category Selector */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-[#0C2A1E]">
+          <p className="text-xs font-semibold text-[#18181B]">
             {lang === 'ne' ? 'तपाईं कसको रूपमा बेच्दै हुनुहुन्छ? (ऐच्छिक)' : 'Who are you selling as? (Optional)'}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -376,13 +376,13 @@ export function RegisterCooperativePage() {
                   className={`flex items-center sm:flex-col sm:text-center gap-2.5 sm:gap-1 p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#0C2E22] text-white border-[#0C2E22]'
-                      : 'bg-[#F8FAF8] text-[#0C2A1E] border-[#D2DFD7] hover:border-[#0F6B46]'
+                      : 'bg-[#FAFAFA] text-[#18181B] border-[#E5E7EB] hover:border-[#0F6B46]'
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#F0B44C]' : 'text-[#0F6B46]'}`} />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold leading-tight">{lang === 'ne' ? opt.ne : opt.en}</p>
-                    <p className={`text-[11px] leading-tight mt-0.5 ${active ? 'text-white/80' : 'text-[#496257]'}`}>
+                    <p className={`text-[13px] leading-tight mt-0.5 ${active ? 'text-white' : 'text-[#4B5563]'}`}>
                       {lang === 'ne' ? opt.hintNe : opt.hintEn}
                     </p>
                   </div>
@@ -391,7 +391,7 @@ export function RegisterCooperativePage() {
             })}
           </div>
           {form.cooperativeType === 'home_based_producer' && (
-            <p className="text-[11px] text-[#9A3412] bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-3 py-1.5">
+            <p className="text-[13px] text-[#9A3412] bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-3 py-1.5">
               {lang === 'ne'
                 ? 'घरैबाट सुरु गर्दा दर्ता नम्बर वा PAN अनिवार्य छैन — पछि व्यवसाय बढेपछि यही खाताबाट स्तरोन्नति गर्न सकिन्छ।'
                 : 'No registration or PAN is required to start from home — upgrade on the same account whenever your business grows.'}
@@ -401,7 +401,7 @@ export function RegisterCooperativePage() {
 
         {/* 1. Organization / Producer Name + Auto-Translation */}
         <div className="space-y-2">
-          <label className="block text-xs font-semibold text-[#0C2A1E]">
+          <label className="block text-xs font-semibold text-[#18181B]">
             {form.cooperativeType === 'home_based_producer'
               ? lang === 'ne'
                 ? '१. तपाईंको नाम वा घरेलु पसलको नाम *'
@@ -427,7 +427,7 @@ export function RegisterCooperativePage() {
           />
 
           {(translatingName || form.nameNe || form.nameEn) && (
-            <div className="rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] px-3 py-2.5 space-y-2">
+            <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   {translatingName ? (
@@ -435,7 +435,7 @@ export function RegisterCooperativePage() {
                   ) : (
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
                   )}
-                  <span className="text-[#284035] truncate">
+                  <span className="text-[#1F2937] truncate">
                     {translatingName
                       ? lang === 'ne'
                         ? 'नेपाली र English नाम स्वतः तयार हुँदैछ...'
@@ -448,7 +448,7 @@ export function RegisterCooperativePage() {
                 <button
                   type="button"
                   onClick={() => setShowEditNames((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0C2A1E] hover:text-[#0F6B46] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#18181B] hover:text-[#0F6B46] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" />
                   {showEditNames
@@ -462,9 +462,9 @@ export function RegisterCooperativePage() {
               </div>
 
               {showEditNames && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-[#D2DFD7]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-[#E5E7EB]">
                   <div>
-                    <label className="block text-xs text-[#284035] mb-1">
+                    <label className="block text-xs text-[#1F2937] mb-1">
                       {lang === 'ne' ? 'नेपाली नाम' : 'Nepali Name'}
                     </label>
                     <NepaliInput
@@ -479,7 +479,7 @@ export function RegisterCooperativePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-[#284035] mb-1">
+                    <label className="block text-xs text-[#1F2937] mb-1">
                       {lang === 'ne' ? 'English Name' : 'English Name'}
                     </label>
                     <Input
@@ -498,9 +498,9 @@ export function RegisterCooperativePage() {
         </div>
 
         {/* 2. Mobile Number + SMS OTP */}
-        <div className="p-4 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] space-y-3.5">
+        <div className="p-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#0C2A1E]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#18181B]">
               <ShieldCheck className="w-4 h-4 text-[#0F6B46]" />
               <span>
                 {lang === 'ne' ? '२. मोबाइल नम्बर र SMS OTP प्रमाणीकरण *' : '2. Mobile Number & SMS OTP Verification *'}
@@ -550,13 +550,13 @@ export function RegisterCooperativePage() {
           </div>
 
           {otpNotice && (
-            <p className="text-xs text-[#0F6B46] font-mono bg-white border border-[#D2DFD7] rounded-lg px-2.5 py-1.5">
+            <p className="text-xs text-[#0F6B46] font-mono bg-white border border-[#E5E7EB] rounded-lg px-2.5 py-1.5">
               {otpNotice}
             </p>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#0C2A1E] mb-1">
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
               {lang === 'ne' ? '६-अंकको OTP कोड प्रविष्ट गर्नुहोस् *' : 'Enter 6-Digit OTP Code *'}
             </label>
             <Input
@@ -608,8 +608,8 @@ export function RegisterCooperativePage() {
         )}
 
         {/* What happens next */}
-        <div className="rounded-lg border border-[#D2DFD7] bg-[#F4F7F5] px-3.5 py-2.5 text-xs text-[#284035] leading-relaxed">
-          <span className="font-semibold text-[#0C2A1E]">
+        <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#1F2937] leading-relaxed">
+          <span className="font-semibold text-[#18181B]">
             {lang === 'ne' ? 'ड्यासबोर्ड चेकलिस्टमा पूरा गर्ने:' : 'Complete next in Dashboard Checklist:'}
           </span>{' '}
           {lang === 'ne'
@@ -636,7 +636,7 @@ export function RegisterCooperativePage() {
             : 'Verify & Open Dashboard'}
         </Button>
 
-        <p className="text-center text-xs text-[#284035]">
+        <p className="text-center text-xs text-[#1F2937]">
           {lang === 'ne' ? 'पहिले नै संस्था खाता छ?' : 'Already have an organization account?'}{' '}
           <button
             type="button"

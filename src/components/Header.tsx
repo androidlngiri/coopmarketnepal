@@ -48,7 +48,7 @@ export function Header() {
   const isMarketplace = currentPath.split('?')[0] === '/marketplace';
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#D2DFD7]">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#E5E7EB]">
       <div className="h-[3px] w-full bg-gradient-to-r from-[#0F6B46] via-[#1D4E89] to-[#C27D0E]" aria-hidden="true" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Single-line Wordmark */}
@@ -64,7 +64,7 @@ export function Header() {
         </a>
 
         {/* Zone 2: Concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#284035] shrink-0">
+        <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#1F2937] shrink-0">
           {navItems.map((item) => {
             const active = currentPath.startsWith(item.path);
             return (
@@ -78,7 +78,7 @@ export function Header() {
                 className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                   active
                     ? 'border-[#0F6B46] text-[#0C2E22] font-semibold'
-                    : 'border-transparent hover:text-[#0F6B46] hover:border-[#B6C8BE]'
+                    : 'border-transparent hover:text-[#0F6B46] hover:border-[#D1D5DB]'
                 }`}
               >
                 {item.label}
@@ -102,7 +102,7 @@ export function Header() {
               className={`lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
                 mobileSearchOpen
                   ? 'border-[#0C2E22] bg-[#0C2E22] text-white'
-                  : 'border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA]'
+                  : 'border-[#E5E7EB] text-[#18181B] hover:bg-[#F3F4F6]'
               }`}
               aria-label={lang === 'ne' ? 'खोज पट्टी खोल्नुहोस्' : 'Toggle search'}
               aria-expanded={mobileSearchOpen}
@@ -114,7 +114,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setLang(lang === 'ne' ? 'en' : 'ne')}
-            className="h-9 px-2.5 text-xs font-medium rounded-lg border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA] hover:border-[#B6C8BE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-2.5 text-xs font-medium rounded-lg border border-[#E5E7EB] text-[#18181B] hover:bg-[#F3F4F6] hover:border-[#D1D5DB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             aria-label="Switch language"
           >
             {lang === 'ne' ? 'EN' : 'नेपाली'}
@@ -127,7 +127,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="relative h-9 px-3 rounded-lg border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA] hover:border-[#B6C8BE] transition-colors inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+            className="relative h-9 px-3 rounded-lg border border-[#E5E7EB] text-[#18181B] hover:bg-[#F3F4F6] hover:border-[#D1D5DB] transition-colors inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
             aria-label={t('cart', lang)}
           >
             <ShoppingBag className="w-4 h-4 text-[#0F6B46]" />
@@ -152,7 +152,7 @@ export function Header() {
                 onClick={logout}
                 title={lang === 'ne' ? 'बाहिर निस्कनुहोस् (Sign Out)' : 'Sign Out'}
                 aria-label={lang === 'ne' ? 'बाहिर निस्कनुहोस्' : 'Sign Out'}
-                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D2DFD7] text-[#284035] hover:text-[#DC2626] hover:bg-[#FEF2F2] hover:border-[#FECACA] transition-colors shrink-0 cursor-pointer"
+                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#1F2937] hover:text-[#DC2626] hover:bg-[#FEF2F2] hover:border-[#FECACA] transition-colors shrink-0 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -165,7 +165,7 @@ export function Header() {
                 className={`hidden sm:inline-flex h-9 px-3.5 rounded-lg border transition-colors items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   isLoginActive
                     ? 'border-[#0C2E22] bg-[#0C2E22] text-white'
-                    : 'border-[#B6C8BE] bg-white text-[#0C2A1E] hover:bg-[#E8EFEA]'
+                    : 'border-[#D1D5DB] bg-white text-[#18181B] hover:bg-[#F3F4F6]'
                 }`}
               >
                 <LogIn className="w-3.5 h-3.5" />
@@ -189,7 +189,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA] cursor-pointer"
+            className="md:hidden h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] text-[#18181B] hover:bg-[#F3F4F6] cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -199,14 +199,14 @@ export function Header() {
 
       {/* Mobile / Tablet Expandable Search Bar */}
       {mobileSearchOpen && (
-        <div className="lg:hidden border-t border-[#D2DFD7] bg-white px-4 py-2.5">
+        <div className="lg:hidden border-t border-[#E5E7EB] bg-white px-4 py-2.5">
           <HeaderSearch autoFocus onResultSelect={() => setMobileSearchOpen(false)} />
         </div>
       )}
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#D2DFD7] bg-white px-4 py-4 space-y-2">
+        <div className="md:hidden border-t border-[#E5E7EB] bg-white px-4 py-4 space-y-2">
           {navItems.map((item) => {
             const active = currentPath.startsWith(item.path);
             return (
@@ -215,7 +215,7 @@ export function Header() {
                 type="button"
                 onClick={() => handleNav(item.path)}
                 className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  active ? 'bg-[#E8F4EE] text-[#0F6B46] font-semibold' : 'text-[#0C2A1E] hover:bg-[#E8EFEA]'
+                  active ? 'bg-[#E8F4EE] text-[#0F6B46] font-semibold' : 'text-[#18181B] hover:bg-[#F3F4F6]'
                 }`}
               >
                 {item.label}
@@ -238,7 +238,7 @@ export function Header() {
                   setMobileMenuOpen(false);
                   logout();
                 }}
-                className="flex w-full items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium border border-[#D2DFD7] text-[#284035] hover:text-[#DC2626]"
+                className="flex w-full items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium border border-[#E5E7EB] text-[#1F2937] hover:text-[#DC2626]"
               >
                 <LogOut className="w-4 h-4" />
                 <span>{lang === 'ne' ? 'बाहिर निस्कनुहोस् (Sign Out)' : 'Sign Out'}</span>
@@ -249,7 +249,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => handleNav('/login')}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-semibold border border-[#B6C8BE] text-[#0C2A1E] bg-white"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-semibold border border-[#D1D5DB] text-[#18181B] bg-white"
               >
                 <LogIn className="w-4 h-4" />
                 <span>{lang === 'ne' ? 'साइन इन' : 'Sign In'}</span>

@@ -359,12 +359,12 @@ export function MarketplacePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 md:py-8 space-y-4 md:space-y-6 pb-24 overflow-x-clip">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 border-b border-[#D2DFD7] pb-3 md:pb-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 border-b border-[#E5E7EB] pb-3 md:pb-5">
         <div className="space-y-1 md:space-y-2 max-w-3xl min-w-0">
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-[#0C2A1E] leading-snug">
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-[#18181B] leading-snug">
             {dynamicHeading}
           </h1>
-          <p className="text-xs sm:text-sm text-[#284035] leading-relaxed line-clamp-2 md:line-clamp-none">
+          <p className="text-xs sm:text-sm text-[#1F2937] leading-relaxed line-clamp-2 md:line-clamp-none">
             {dynamicSubtitle}
           </p>
         </div>
@@ -372,14 +372,14 @@ export function MarketplacePage() {
           href={AMPIS_SOURCE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden md:inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] transition-colors shrink-0 max-w-xs"
+          className="hidden md:inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] hover:bg-[#F3F4F6] transition-colors shrink-0 max-w-xs"
         >
           <ExternalLink className="w-4 h-4 text-[#0F6B46] mt-0.5 shrink-0" />
           <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-[#0C2A1E]">
+            <p className="text-xs font-semibold text-[#18181B]">
               {lang === 'ne' ? 'आजको सरकारी बजारभाउ हेर्नुहोस् (AMPIS)' : 'Official Govt Wholesale Prices (AMPIS)'}
             </p>
-            <p className="text-[11px] text-[#496257] leading-snug">
+            <p className="text-[13px] text-[#4B5563] leading-snug">
               {lang === 'ne'
                 ? 'कृषि विभागको थोक सन्दर्भ मूल्य (खुद्रा/अर्ग्यानिक फरक हुन सक्छ)।'
                 : 'Dept. of Agriculture wholesale reference (retail/organic may vary).'}
@@ -394,13 +394,13 @@ export function MarketplacePage() {
           e.preventDefault();
           loadProducts();
         }}
-        className="space-y-2.5 md:space-y-3 md:bg-white md:p-4 md:border md:border-[#D2DFD7] md:rounded-xl"
+        className="space-y-2.5 md:space-y-3 md:bg-white md:p-4 md:border md:border-[#E5E7EB] md:rounded-xl"
       >
         {/* Mobile: Search bar + single horizontal scrollable chip row + compact AMPIS pill */}
         <div className="md:hidden space-y-2.5">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-[#496257] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -420,14 +420,14 @@ export function MarketplacePage() {
               className={`h-9 px-3 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 sheetFilterCount > 0
                   ? 'bg-[#0C2E22] text-white border-[#0C2E22]'
-                  : 'bg-white text-[#0C2A1E] border-[#B6C8BE]'
+                  : 'bg-white text-[#18181B] border-[#D1D5DB]'
               }`}
               aria-expanded={filterSheetOpen}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
               <span>{lang === 'ne' ? 'फिल्टर' : 'Filter'}</span>
               {sheetFilterCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#F0B44C] text-[#0C2E22] text-[10px] font-bold tabular-nums">
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#F0B44C] text-[#0C2E22] text-[13px] font-bold tabular-nums">
                   {lang === 'ne' ? toNepaliDigits(sheetFilterCount) : sheetFilterCount}
                 </span>
               )}
@@ -448,7 +448,7 @@ export function MarketplacePage() {
               type="button"
               onClick={() => setB2bOnly((v) => !v)}
               className={`h-9 px-3 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
-                b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2E22]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2E22]' : 'bg-white text-[#1F2937] border-[#E5E7EB]'
               }`}
             >
               {lang === 'ne' ? 'थोक / B2B' : 'B2B / Bulk'}
@@ -457,7 +457,7 @@ export function MarketplacePage() {
               type="button"
               onClick={() => setDiscounted((d) => !d)}
               className={`h-9 px-3 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
-                discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#1F2937] border-[#E5E7EB]'
               }`}
             >
               {lang === 'ne' ? 'छुट' : 'Discount'}
@@ -478,7 +478,7 @@ export function MarketplacePage() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="h-9 px-2.5 rounded-lg border border-[#D2DFD7] bg-white text-[#284035] inline-flex items-center gap-1 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-9 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[#1F2937] inline-flex items-center gap-1 text-xs whitespace-nowrap shrink-0 cursor-pointer"
                 aria-label={lang === 'ne' ? 'फिल्टर रिसेट' : 'Reset filters'}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -491,7 +491,7 @@ export function MarketplacePage() {
             href={AMPIS_SOURCE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] transition-colors"
+            className="inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#18181B] transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
             <span className="truncate">
@@ -504,7 +504,7 @@ export function MarketplacePage() {
         <div className="hidden md:block space-y-3">
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
             <div className="lg:col-span-2 relative">
-              <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-3" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -560,7 +560,7 @@ export function MarketplacePage() {
                 placeholder={lang === 'ne' ? 'न्यूनतम रु.' : 'Min NPR'}
                 aria-label={lang === 'ne' ? 'न्यूनतम मूल्य' : 'Minimum price'}
               />
-              <span className="text-xs text-[#496257]">–</span>
+              <span className="text-xs text-[#4B5563]">–</span>
               <Input
                 type="number"
                 min="0"
@@ -599,7 +599,7 @@ export function MarketplacePage() {
                 type="button"
                 onClick={() => setB2bOnly((v) => !v)}
                 className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
-                  b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2A1E]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                  b2bOnly ? 'bg-[#0C2E22] text-white border-[#18181B]' : 'bg-white text-[#1F2937] border-[#E5E7EB]'
                 }`}
               >
                 {lang === 'ne' ? 'थोक / B2B उपलब्ध मात्र' : 'B2B / Bulk Ready'}
@@ -608,7 +608,7 @@ export function MarketplacePage() {
                 type="button"
                 onClick={() => setDiscounted((d) => !d)}
                 className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
-                  discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                  discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#1F2937] border-[#E5E7EB]'
                 }`}
               >
                 {lang === 'ne' ? 'छुट मात्र' : 'Deals'}
@@ -621,7 +621,7 @@ export function MarketplacePage() {
                   type="button"
                   onClick={handleResetFilters}
                   title={lang === 'ne' ? 'फिल्टर रिसेट' : 'Reset Filters'}
-                  className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#D2DFD7] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#E8EFEA] shrink-0 cursor-pointer"
+                  className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] text-[#1F2937] hover:text-[#18181B] hover:bg-[#F3F4F6] shrink-0 cursor-pointer"
                   aria-label="Reset filters"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -643,19 +643,19 @@ export function MarketplacePage() {
             aria-modal="true"
             aria-label={lang === 'ne' ? 'फिल्टर र क्रम' : 'Filters & Sort'}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-h-[85vh] bg-white rounded-t-2xl border-t border-[#D2DFD7] flex flex-col overflow-hidden shadow-2xl"
+            className="w-full max-h-[85vh] bg-white rounded-t-2xl border-t border-[#E5E7EB] flex flex-col overflow-hidden shadow-2xl"
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
-              <div className="w-10 h-1 rounded-full bg-[#D2DFD7]" />
+              <div className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
             </div>
-            <div className="px-4 py-3 border-b border-[#E8EFEA] flex items-center justify-between shrink-0">
-              <h2 className="font-display text-lg font-bold text-[#0C2A1E]">
+            <div className="px-4 py-3 border-b border-[#F3F4F6] flex items-center justify-between shrink-0">
+              <h2 className="font-display text-lg font-bold text-[#18181B]">
                 {lang === 'ne' ? 'फिल्टर र क्रम' : 'Filters & Sort'}
               </h2>
               <button
                 type="button"
                 onClick={() => setFilterSheetOpen(false)}
-                className="h-9 w-9 rounded-lg hover:bg-[#E8EFEA] inline-flex items-center justify-center text-[#0C2A1E] cursor-pointer"
+                className="h-9 w-9 rounded-lg hover:bg-[#F3F4F6] inline-flex items-center justify-center text-[#18181B] cursor-pointer"
                 aria-label={lang === 'ne' ? 'बन्द गर्नुहोस्' : 'Close'}
               >
                 <X className="w-5 h-5" />
@@ -664,7 +664,7 @@ export function MarketplacePage() {
 
             <div className="p-4 overflow-y-auto space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'वर्ग' : 'Category'}
                 </label>
                 <Select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full h-11">
@@ -678,7 +678,7 @@ export function MarketplacePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'सूची किसिम' : 'Listing Type'}
                 </label>
                 <Select value={listingType} onChange={(e) => setListingType(e.target.value)} className="w-full h-11">
@@ -689,7 +689,7 @@ export function MarketplacePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'संस्था / समूह प्रकार' : 'Organization / Seller Type'}
                 </label>
                 <Select value={orgType} onChange={(e) => setOrgType(e.target.value)} className="w-full h-11">
@@ -703,7 +703,7 @@ export function MarketplacePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'क्रमबद्धता' : 'Sort By'}
                 </label>
                 <Select value={sort} onChange={(e) => setSort(e.target.value)} className="w-full h-11">
@@ -715,7 +715,7 @@ export function MarketplacePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'जिल्ला' : 'District'}
                 </label>
                 <Input
@@ -727,7 +727,7 @@ export function MarketplacePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#284035]">
+                <label className="block text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'मूल्य दायरा (रु.)' : 'Price Range (NPR)'}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -755,7 +755,7 @@ export function MarketplacePage() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#E8EFEA] bg-[#F4F7F5] grid grid-cols-2 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shrink-0">
+            <div className="p-4 border-t border-[#F3F4F6] bg-[#FAFAFA] grid grid-cols-2 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shrink-0">
               <Button
                 type="button"
                 variant="outline"
@@ -784,7 +784,7 @@ export function MarketplacePage() {
       )}
 
       {suggestion && q.trim() && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl text-sm text-[#1F2937]">
           <span>{lang === 'ne' ? 'के तपाईँले' : 'Did you mean'}</span>
           <button
             type="button"
@@ -792,7 +792,7 @@ export function MarketplacePage() {
               setQ(suggestion);
               loadProducts({ q: suggestion });
             }}
-            className="font-semibold text-[#0F6B46] underline hover:text-[#0C2A1E] cursor-pointer"
+            className="font-semibold text-[#0F6B46] underline hover:text-[#18181B] cursor-pointer"
           >
             &ldquo;{suggestion}&rdquo;
           </button>
@@ -803,12 +803,12 @@ export function MarketplacePage() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-            <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
+            <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
       ) : visibleProducts.length === 0 ? (
-        <div className="py-16 text-center bg-white border border-[#D2DFD7] rounded-xl space-y-3">
-          <p className="text-sm text-[#284035]">
+        <div className="py-16 text-center bg-white border border-[#E5E7EB] rounded-xl space-y-3">
+          <p className="text-sm text-[#1F2937]">
             {lang === 'ne' ? 'खोज अनुसार कुनै वस्तु वा सेवा फेला परेन।' : 'No matching products or services found.'}
           </p>
           <Button variant="outline" onClick={handleResetFilters}>
@@ -861,7 +861,7 @@ export function MarketplacePage() {
             <button
               type="button"
               onClick={() => setCompareList([])}
-              className="text-xs text-[#C8DBD2] hover:text-white px-2 py-1 cursor-pointer"
+              className="text-xs text-[#F3F4F6] hover:text-white px-2 py-1 cursor-pointer"
             >
               {lang === 'ne' ? 'खाली गर्नुहोस्' : 'Clear'}
             </button>
@@ -882,22 +882,22 @@ export function MarketplacePage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-5xl bg-white border border-[#D2DFD7] rounded-xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-5xl bg-white border border-[#E5E7EB] rounded-xl overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-[#D2DFD7] bg-[#F4F7F5] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#FAFAFA] flex items-center justify-between">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0C2A1E]">
+                <h2 className="font-display text-lg font-bold text-[#18181B]">
                   {lang === 'ne' ? 'उत्पादन तथा सप्लायर तुलना तालिका' : 'Product & Supplier Side-by-Side Comparison'}
                 </h2>
-                <p className="text-xs text-[#284035]">
+                <p className="text-xs text-[#1F2937]">
                   {lang === 'ne' ? 'दर, न्यूनतम अर्डर, क्षमता र डेलिभरी सर्त तुलना गर्नुहोस्।' : 'Compare unit rate, MOQ, supply capacity, and delivery terms.'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCompareOpen(false)}
-                className="h-8 w-8 rounded-lg hover:bg-[#D2DFD7]/60 inline-flex items-center justify-center cursor-pointer"
+                className="h-8 w-8 rounded-lg hover:bg-[#E5E7EB]/60 inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -905,15 +905,15 @@ export function MarketplacePage() {
 
             <div className="p-5 overflow-auto">
               {compareLoading ? (
-                <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#284035]">
+                <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#1F2937]">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{t('loading', lang)}</span>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
-                    <tr className="border-b border-[#D2DFD7]">
-                      <th className="py-3 pr-4 font-semibold text-[#284035] w-40">{lang === 'ne' ? 'विवरण' : 'Attribute'}</th>
+                    <tr className="border-b border-[#E5E7EB]">
+                      <th className="py-3 pr-4 font-semibold text-[#1F2937] w-40">{lang === 'ne' ? 'विवरण' : 'Attribute'}</th>
                       {compareItems.map((item) => (
                         <th key={item.id} className="py-3 px-3 min-w-[180px] align-top">
                           <div className="space-y-2">
@@ -923,7 +923,7 @@ export function MarketplacePage() {
                                 setCompareOpen(false);
                                 navigate(`/product/${item.slug}`);
                               }}
-                              className="h-24 w-full rounded-lg overflow-hidden bg-[#E8EFEA] border border-[#D2DFD7] block cursor-pointer hover:opacity-90 transition-opacity"
+                              className="h-24 w-full rounded-lg overflow-hidden bg-[#F3F4F6] border border-[#E5E7EB] block cursor-pointer hover:opacity-90 transition-opacity"
                             >
                               <SafeImage
                                 src={item.image_url}
@@ -940,7 +940,7 @@ export function MarketplacePage() {
                                 setCompareOpen(false);
                                 navigate(`/product/${item.slug}`);
                               }}
-                              className="font-semibold text-[#0C2A1E] hover:text-[#0F6B46] text-left cursor-pointer"
+                              className="font-semibold text-[#18181B] hover:text-[#0F6B46] text-left cursor-pointer"
                             >
                               {lang === 'ne' ? item.name_ne : item.name_en}
                             </button>
@@ -949,20 +949,20 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8EFEA] tabular-nums">
+                  <tbody className="divide-y divide-[#F3F4F6] tabular-nums">
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'प्रभावी मूल्य' : 'Effective Rate'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'प्रभावी मूल्य' : 'Effective Rate'}</td>
                       {compareItems.map((item) => {
                         const eff = item.discount_price_npr && item.discount_price_npr > 0 ? item.discount_price_npr : item.price_npr;
                         return (
-                          <td key={item.id} className="py-2.5 px-3 font-bold text-[#0C2A1E]">
+                          <td key={item.id} className="py-2.5 px-3 font-bold text-[#18181B]">
                             {formatNPR(eff, lang)} / {normalizeUnitLabel(lang === 'ne' ? item.unit_label_ne : item.unit_label_en, lang)}
                           </td>
                         );
                       })}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'किसिम' : 'Listing Type'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'किसिम' : 'Listing Type'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">
                           <button
@@ -981,7 +981,7 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">
                           {lang === 'ne' ? toNepaliDigits(item.min_order_qty || 1) : item.min_order_qty || 1} {normalizeUnitLabel(lang === 'ne' ? item.unit_label_ne : item.unit_label_en, lang)}
@@ -989,13 +989,13 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'उपलब्ध मौज्दात' : 'Available Stock'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'उपलब्ध मौज्दात' : 'Available Stock'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">{item.stock_quantity}</td>
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'आपूर्ति क्षमता' : 'Supply Capacity'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'आपूर्ति क्षमता' : 'Supply Capacity'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3 font-sans">
                           {item.supply_capacity || item.cooperative_capacity || '—'}
@@ -1003,7 +1003,7 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'उत्पादन स्थान' : 'Production Location'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3 font-sans">
                           {item.production_location || item.cooperative_district ? (
@@ -1031,7 +1031,7 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'उत्पादक / संस्था' : 'Supplier / Organization'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'उत्पादक / संस्था' : 'Supplier / Organization'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3 font-sans">
                           <button
@@ -1052,7 +1052,7 @@ export function MarketplacePage() {
                                 setCompareOpen(false);
                                 navigate(`/cooperatives?type=${encodeURIComponent(item.cooperative_type || '')}`);
                               }}
-                              className="text-xs text-[#496257] hover:text-[#0F6B46] hover:underline block cursor-pointer"
+                              className="text-xs text-[#4B5563] hover:text-[#0F6B46] hover:underline block cursor-pointer"
                             >
                               {labelFor(COOP_TYPES, item.cooperative_type, lang)}
                             </button>
@@ -1061,7 +1061,7 @@ export function MarketplacePage() {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'डेलिभरी शुल्क' : 'Delivery Fee'}</td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1F2937]">{lang === 'ne' ? 'डेलिभरी शुल्क' : 'Delivery Fee'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">
                           {item.deliveryConfig

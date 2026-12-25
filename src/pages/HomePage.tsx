@@ -127,7 +127,7 @@ export function HomePage() {
         )}
 
         {/* Section 1: Botanical Mist Cooperative Hero + 4-Column Proof Strip */}
-        <section className="bg-gradient-to-br from-[#EAF4EE] via-[#F4F7F5] to-[#EBF2FA] border-b border-[#D2DFD7]">
+        <section className="bg-gradient-to-br from-[#EAF4EE] via-[#FAFAFA] to-[#EBF2FA] border-b border-[#E5E7EB]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6 py-4">
@@ -136,22 +136,22 @@ export function HomePage() {
                   ? 'सहकारी, उत्पादक, किसान तथा समूहहरूको साझा डिजिटल प्लेटफर्म'
                   : 'National Digital Commerce & B2B Hub for Cooperatives, Producers, Farmers & Groups'}
               </p>
-              <h1 className="font-display text-[1.95rem] sm:text-4xl lg:text-[2.85rem] font-bold text-[#0C2A1E] leading-[1.24]">
+              <h1 className="font-display text-[1.95rem] sm:text-4xl lg:text-[2.85rem] font-bold text-[#18181B] leading-[1.24]">
                 {t('heroTitle', lang)}
               </h1>
-              <p className="text-[15px] sm:text-[17px] text-[#284035] leading-[1.68] max-w-xl">{t('heroSubtitle', lang)}</p>
+              <p className="text-[15px] sm:text-[17px] text-[#1F2937] leading-[1.68] max-w-xl">{t('heroSubtitle', lang)}</p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Button size="lg" onClick={() => navigate('/marketplace')} className="min-h-[48px]">
                   <ShoppingBag className="w-4 h-4" />
                   <span>{t('exploreMarketplace', lang)}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
-                <Button size="lg" variant="outline" className="bg-white/95 min-h-[48px] border-[#0F6B46]/50 text-[#0C2A1E]" onClick={() => navigate(coopCtaPath)}>
+                <Button size="lg" variant="outline" className="bg-white/95 min-h-[48px] border-[#0F6B46]/50 text-[#18181B]" onClick={() => navigate(coopCtaPath)}>
                   <Store className="w-4 h-4 text-[#0F6B46]" />
                   <span>{coopCtaLabel}</span>
                 </Button>
               </div>
-              <p className="text-xs sm:text-sm text-[#496257]">
+              <p className="text-xs sm:text-sm text-[#4B5563]">
                 {lang === 'ne' ? 'होटल, मार्ट वा थोक खरिदकर्ता हुनुहुन्छ? ' : 'Buying in bulk for a hotel or business? '}
                 <a
                   href="/business"
@@ -170,7 +170,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate('/marketplace')}
-                className="w-full h-full min-h-[260px] sm:min-h-[360px] rounded-xl overflow-hidden border border-[#D2DFD7] hover:border-[#0F6B46]/60 bg-[#E8EFEA] shadow-sm block cursor-pointer transition-colors"
+                className="w-full h-full min-h-[260px] sm:min-h-[360px] rounded-xl overflow-hidden border border-[#E5E7EB] hover:border-[#0F6B46]/60 bg-[#F3F4F6] shadow-sm block cursor-pointer transition-colors"
                 aria-label={t('exploreMarketplace', lang)}
               >
                 <SafeImage
@@ -185,11 +185,11 @@ export function HomePage() {
           {/* Prominent Homepage Search Bar (Query + District + Category) */}
           <form
             onSubmit={handleHeroSearch}
-            className="mt-8 bg-white border border-[#D2DFD7] rounded-xl p-3 sm:p-4 shadow-sm space-y-3"
+            className="mt-8 bg-white border border-[#E5E7EB] rounded-xl p-3 sm:p-4 shadow-sm space-y-3"
           >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <div className="md:col-span-5 relative">
-                <Search className="w-4 h-4 text-[#496257] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={heroQuery}
@@ -199,7 +199,7 @@ export function HomePage() {
                       ? 'मह, चिया, ढाका, अचार वा उत्पादक खोज्नुहोस्...'
                       : 'Search honey, tea, Dhaka, pickles, or farmer...'
                   }
-                  className="w-full min-h-[44px] pl-10 pr-3 rounded-lg border border-[#D2DFD7] text-sm sm:text-base text-[#0C2A1E] placeholder:text-[#6B7F75] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                  className="w-full min-h-[44px] pl-10 pr-3 rounded-lg border border-[#E5E7EB] text-sm sm:text-base text-[#18181B] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
                 />
               </div>
               <div className="md:col-span-3">
@@ -207,7 +207,7 @@ export function HomePage() {
                   value={heroDistrict}
                   onChange={(e) => setHeroDistrict(e.target.value)}
                   aria-label={lang === 'ne' ? 'जिल्ला छान्नुहोस्' : 'Select district'}
-                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#D2DFD7] bg-white text-sm sm:text-base text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm sm:text-base text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
                 >
                   <option value="">{lang === 'ne' ? 'सबै जिल्ला' : 'All Districts'}</option>
                   {(data?.activeDistricts || []).map((dist) => (
@@ -222,7 +222,7 @@ export function HomePage() {
                   value={heroCategory}
                   onChange={(e) => setHeroCategory(e.target.value)}
                   aria-label={lang === 'ne' ? 'वर्ग छान्नुहोस्' : 'Select category'}
-                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#D2DFD7] bg-white text-sm sm:text-base text-[#0C2A1E] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm sm:text-base text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#0F6B46]"
                 >
                   <option value="">{lang === 'ne' ? 'सबै वर्ग' : 'All Categories'}</option>
                   {(data?.categories || []).map((cat) => (
@@ -240,7 +240,7 @@ export function HomePage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[#496257] font-medium">{lang === 'ne' ? 'छिटो छनोट:' : 'Quick Filters:'}</span>
+              <span className="text-[#4B5563] font-medium">{lang === 'ne' ? 'छिटो छनोट:' : 'Quick Filters:'}</span>
               <button
                 type="button"
                 onClick={() => navigate('/marketplace?orgType=home_based_producer')}
@@ -260,7 +260,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate('/marketplace?discounted=1')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F4F7F5] border border-[#D2DFD7] text-[#284035] hover:bg-[#E8EFEA] font-medium cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FAFAFA] border border-[#E5E7EB] text-[#1F2937] hover:bg-[#F3F4F6] font-medium cursor-pointer"
               >
                 <span>{lang === 'ne' ? 'छुट भएका उत्पादन' : 'Deals'}</span>
               </button>
@@ -268,14 +268,14 @@ export function HomePage() {
           </form>
 
           {/* Full-Width 4-Column Quantitative Proof Row */}
-          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#D2DFD7] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#D2DFD7] shadow-xs overflow-hidden">
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 border border-[#E5E7EB] rounded-xl bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB] shadow-xs overflow-hidden">
             <button
               type="button"
               onClick={() => navigate('/cooperatives')}
-              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+              className="p-5 text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer group"
             >
-              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सूचीकृत संस्था तथा समूह' : 'Verified Organizations'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+              <p className="text-xs text-[#1F2937] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सूचीकृत संस्था तथा समूह' : 'Verified Organizations'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums inline-flex items-center gap-1.5">
                 <span>
                   {loading
                     ? '—'
@@ -283,16 +283,16 @@ export function HomePage() {
                     ? toNepaliDigits(data?.stats.approved_cooperatives ?? 0)
                     : data?.stats.approved_cooperatives ?? 0}
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-100 group-hover:translate-x-0.5 transition-transform" />
               </p>
             </button>
             <button
               type="button"
               onClick={() => navigate('/marketplace')}
-              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+              className="p-5 text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer group"
             >
-              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'उपलब्ध वस्तु तथा सेवा' : 'Products & Services'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+              <p className="text-xs text-[#1F2937] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'उपलब्ध वस्तु तथा सेवा' : 'Products & Services'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums inline-flex items-center gap-1.5">
                 <span>
                   {loading
                     ? '—'
@@ -300,16 +300,16 @@ export function HomePage() {
                     ? toNepaliDigits(data?.stats.published_products ?? 0)
                     : data?.stats.published_products ?? 0}
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-100 group-hover:translate-x-0.5 transition-transform" />
               </p>
             </button>
             <button
               type="button"
               onClick={() => navigate('/cooperatives')}
-              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+              className="p-5 text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer group"
             >
-              <p className="text-xs text-[#284035] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0C2A1E] tabular-nums inline-flex items-center gap-1.5">
+              <p className="text-xs text-[#1F2937] group-hover:text-[#0F6B46]">{lang === 'ne' ? 'सक्रिय जिल्ला' : 'Districts Covered'}</p>
+              <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums inline-flex items-center gap-1.5">
                 <span>
                   {loading
                     ? '—'
@@ -317,15 +317,15 @@ export function HomePage() {
                     ? toNepaliDigits(data?.stats.covered_districts ?? 0)
                     : data?.stats.covered_districts ?? 0}
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-60 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-[#0F6B46] opacity-100 group-hover:translate-x-0.5 transition-transform" />
               </p>
             </button>
             <button
               type="button"
               onClick={() => navigate('/marketplace?b2bOnly=1')}
-              className="p-5 text-left hover:bg-[#F4F7F5] transition-colors cursor-pointer group"
+              className="p-5 text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer group"
             >
-              <p className="text-xs text-[#284035] group-hover:text-[#1D4E89]">{lang === 'ne' ? 'कारोबार प्रणाली' : 'Trade Modes'}</p>
+              <p className="text-xs text-[#1F2937] group-hover:text-[#1D4E89]">{lang === 'ne' ? 'कारोबार प्रणाली' : 'Trade Modes'}</p>
               <p className="mt-1 text-base font-semibold text-[#1D4E89] group-hover:underline">
                 {lang === 'ne' ? 'खुद्रा, थोक अर्डर, कोटेशन र १:१ वार्ता' : 'Retail, Bulk B2B, RFQ & Live Chat'}
               </p>
@@ -338,10 +338,10 @@ export function HomePage() {
       {/* Visual 3-Step How It Works */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-1.5">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
             {lang === 'ne' ? 'कसरी काम गर्छ?' : 'How It Works'}
           </h2>
-          <p className="text-sm sm:text-base text-[#284035]">
+          <p className="text-sm sm:text-base text-[#1F2937]">
             {lang === 'ne' ? '३ सजिलो चरणमा ताजा स्थानीय उत्पादन तपाईंको घरदैलोमा।' : 'Three simple steps from Nepali farmers to your doorstep.'}
           </p>
         </div>
@@ -374,13 +374,13 @@ export function HomePage() {
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.stepEn} className="bg-white border border-[#D2DFD7] rounded-xl p-5 flex items-start gap-4">
+              <div key={item.stepEn} className="bg-white border border-[#E5E7EB] rounded-xl p-5 flex items-start gap-4">
                 <span className={`w-11 h-11 rounded-xl ${item.color} flex items-center justify-center shrink-0`}>
                   <Icon className="w-5 h-5" />
                 </span>
                 <div className="space-y-1">
-                  <h3 className="text-base sm:text-lg font-bold text-[#0C2A1E]">{lang === 'ne' ? item.stepNe : item.stepEn}</h3>
-                  <p className="text-sm text-[#284035] leading-relaxed">{lang === 'ne' ? item.descNe : item.descEn}</p>
+                  <h3 className="text-base sm:text-lg font-bold text-[#18181B]">{lang === 'ne' ? item.stepNe : item.stepEn}</h3>
+                  <p className="text-sm text-[#1F2937] leading-relaxed">{lang === 'ne' ? item.descNe : item.descEn}</p>
                 </div>
               </div>
             );
@@ -390,12 +390,12 @@ export function HomePage() {
 
       {/* Section 2: Featured Products with Interactive Category Segmented Filter */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E7EB] pb-4">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E] leading-snug">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] leading-snug">
               {t('featuredProducts', lang)}
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#284035] leading-relaxed mt-1">
+            <p className="text-sm sm:text-[15px] text-[#1F2937] leading-relaxed mt-1">
               {lang === 'ne'
                 ? 'विभिन्न सहकारी, किसान तथा उत्पादक पसलका ताजा र मौलिक उत्पादन एउटै कार्टमा जोड्नुहोस्।'
                 : 'Combine items from multiple cooperative, producer, and farmer storefronts in a single cart.'}
@@ -409,7 +409,7 @@ export function HomePage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 selectedCategory === 'all'
                   ? 'bg-[#0F6B46] text-white'
-                  : 'bg-[#E8EFEA] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#D2DFD7]'
+                  : 'bg-[#F3F4F6] text-[#1F2937] hover:text-[#18181B] hover:bg-[#E5E7EB]'
               }`}
             >
               {t('allCategories', lang)}
@@ -422,7 +422,7 @@ export function HomePage() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   selectedCategory === cat.slug
                     ? 'bg-[#0F6B46] text-white'
-                    : 'bg-[#E8EFEA] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#D2DFD7]'
+                    : 'bg-[#F3F4F6] text-[#1F2937] hover:text-[#18181B] hover:bg-[#E5E7EB]'
                 }`}
               >
                 {lang === 'ne' ? cat.name_ne : cat.name_en}
@@ -434,11 +434,11 @@ export function HomePage() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-80 rounded-xl bg-[#E8EFEA] animate-pulse" />
+              <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="py-12 text-center border border-[#D2DFD7] rounded-xl bg-white text-sm text-[#284035] space-y-3">
+          <div className="py-12 text-center border border-[#E5E7EB] rounded-xl bg-white text-sm text-[#1F2937] space-y-3">
             <p>{lang === 'ne' ? 'यस वर्गमा हाल उत्पादन उपलब्ध छैन।' : 'No products found in this category.'}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setSelectedCategory('all')}>
@@ -472,12 +472,12 @@ export function HomePage() {
 
       {/* Section 3: Verified Cooperative Storefronts + Deep Forest Craftsmanship Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-        <div className="flex items-end justify-between gap-4 border-b border-[#D2DFD7] pb-4">
+        <div className="flex items-end justify-between gap-4 border-b border-[#E5E7EB] pb-4">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
               {t('featuredCooperatives', lang)}
             </h2>
-            <p className="text-sm text-[#284035] mt-1">
+            <p className="text-sm text-[#1F2937] mt-1">
               {lang === 'ne'
                 ? 'प्रत्येक सूचीकृत सहकारी, उत्पादक समूह, किसान तथा उद्योगको आफ्नै स्वतन्त्र पसल, B2B कोटेशन र डेलिभरी व्यवस्थापन छ।'
                 : 'Every verified cooperative, producer group, farm, and enterprise operates an independent storefront with direct fulfillment and B2B negotiation.'}
@@ -495,17 +495,17 @@ export function HomePage() {
             <div
               key={coop.id}
               onClick={() => navigate(`/store/${coop.slug}`)}
-              className="group bg-white border border-[#D2DFD7] hover:border-[#0F6B46]/60 rounded-xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 cursor-pointer"
+              className="group bg-white border border-[#E5E7EB] hover:border-[#0F6B46]/60 rounded-xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 cursor-pointer"
             >
               <div>
-                <div className="aspect-[16/10] bg-[#E8EFEA] relative">
+                <div className="aspect-[16/10] bg-[#F3F4F6] relative">
                   <SafeImage
                     src={coop.banner_url || coop.logo_url}
                     alt={lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
                     className="w-full h-full object-cover"
                   />
                   <span
-                    className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold ${badge.className}`}
+                    className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[13px] font-semibold ${badge.className}`}
                   >
                     {badge.tier === 'home_producer' ? (
                       <Home className="w-3 h-3 shrink-0" />
@@ -529,7 +529,7 @@ export function HomePage() {
                 </div>
                 <div className="p-4 pt-7 space-y-2">
                   {(coop.district || coop.province) && (
-                    <div className="flex flex-wrap items-center gap-1 text-xs text-[#496257]">
+                    <div className="flex flex-wrap items-center gap-1 text-xs text-[#4B5563]">
                       <MapPin className="w-3.5 h-3.5 shrink-0 text-[#1D4E89]" />
                       {coop.district && (
                         <button
@@ -558,16 +558,16 @@ export function HomePage() {
                       )}
                     </div>
                   )}
-                  <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug group-hover:text-[#0F6B46] transition-colors">
+                  <h3 className="text-base font-semibold text-[#18181B] leading-snug group-hover:text-[#0F6B46] transition-colors">
                     {lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
                   </h3>
-                  <p className="text-xs text-[#284035] line-clamp-2">
+                  <p className="text-xs text-[#1F2937] line-clamp-2">
                     {lang === 'ne' ? coop.tagline_ne : coop.tagline_en}
                   </p>
                 </div>
               </div>
-              <div className="px-4 py-3 border-t border-[#E8EFEA] flex items-center justify-between text-xs">
-                <span className="text-[#284035] tabular-nums">
+              <div className="px-4 py-3 border-t border-[#F3F4F6] flex items-center justify-between text-xs">
+                <span className="text-[#1F2937] tabular-nums">
                   {lang === 'ne'
                     ? `${toNepaliDigits(coop.product_count)} उत्पादन`
                     : `${coop.product_count} products`}
@@ -647,7 +647,7 @@ export function HomePage() {
                     <Icon className="w-5 h-5" />
                   </span>
                   <h3 className="text-base font-bold text-white leading-snug">{lang === 'ne' ? card.titleNe : card.titleEn}</h3>
-                  <p className="text-xs sm:text-sm text-[#D8E6DF] leading-relaxed">{lang === 'ne' ? card.descNe : card.descEn}</p>
+                  <p className="text-xs sm:text-sm text-[#F3F4F6] leading-relaxed">{lang === 'ne' ? card.descNe : card.descEn}</p>
                 </div>
               );
             })}
@@ -658,12 +658,12 @@ export function HomePage() {
       {/* Real Partner Highlights (derived strictly from live approved cooperatives in DB) */}
       {data?.featuredCooperatives && data.featuredCooperatives.some((c) => c.tagline_ne || c.tagline_en) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
-          <div className="border-b border-[#D2DFD7] pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="border-b border-[#E5E7EB] pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
                 {lang === 'ne' ? 'हाम्रा सक्रिय साझेदारहरूको परिचय' : 'Active Partner Voices'}
               </h2>
-              <p className="text-sm text-[#284035] mt-1">
+              <p className="text-sm text-[#1F2937] mt-1">
                 {lang === 'ne'
                   ? 'सहकारी बजार नेपालमा जोडिएर वास्तविक रूपमा उत्पादन बिक्री गरिरहेका संस्था र उत्पादकहरू।'
                   : 'Real cooperatives, groups, and local producers currently selling on Sahakari Bazar Nepal.'}
@@ -690,21 +690,21 @@ export function HomePage() {
                   <article
                     key={`voice-${coop.id}`}
                     onClick={() => navigate(`/store/${coop.slug}`)}
-                    className="bg-white border border-[#D2DFD7] hover:border-[#0F6B46]/50 rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                    className="bg-white border border-[#E5E7EB] hover:border-[#0F6B46]/50 rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors"
                   >
-                    <p className="text-sm sm:text-base text-[#284035] leading-relaxed">
+                    <p className="text-sm sm:text-base text-[#1F2937] leading-relaxed">
                       “{lang === 'ne' ? coop.tagline_ne : coop.tagline_en}”
                     </p>
-                    <div className="pt-3 border-t border-[#E8EFEA] flex items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-[#F3F4F6] flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#0C2A1E] truncate">
+                        <p className="text-sm font-bold text-[#18181B] truncate">
                           {lang === 'ne' ? coop.store_name_ne : coop.store_name_en}
                         </p>
-                        <p className="text-xs text-[#496257] truncate">
+                        <p className="text-xs text-[#4B5563] truncate">
                           {coop.district}{coop.province ? ` · ${coop.province}` : ''}
                         </p>
                       </div>
-                      <span className={`px-2 py-0.5 rounded border text-[11px] font-semibold shrink-0 ${badge.className}`}>
+                      <span className={`px-2 py-0.5 rounded border text-[13px] font-semibold shrink-0 ${badge.className}`}>
                         {lang === 'ne' ? badge.shortNe : badge.shortEn}
                       </span>
                     </div>
@@ -718,13 +718,13 @@ export function HomePage() {
       {/* SEO-Friendly Discovery Links: Homemade, Active Districts & Categories */}
       {data && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8EFEA] pb-3">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F3F4F6] pb-3">
               <div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-[#0C2A1E]">
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#18181B]">
                   {lang === 'ne' ? 'जिल्ला, वर्ग र घरेलु उत्पादन अनुसार खोज्नुहोस्' : 'Explore by District, Category & Homemade'}
                 </h2>
-                <p className="text-xs text-[#496257] mt-0.5">
+                <p className="text-xs text-[#4B5563] mt-0.5">
                   {lang === 'ne'
                     ? 'आफ्नो नजिकको जिल्ला वा मनपर्ने वर्गका वास्तविक उत्पादनहरू सिधै हेर्नुहोस्।'
                     : 'Jump straight to authentic listings from real active districts and categories.'}
@@ -745,7 +745,7 @@ export function HomePage() {
 
             {data.activeDistricts && data.activeDistricts.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#284035]">
+                <p className="text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'सक्रिय जिल्लाहरू:' : 'Active Districts:'}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -759,7 +759,7 @@ export function HomePage() {
                           e.preventDefault();
                           navigate(href);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#D2DFD7] bg-[#F8FAF8] hover:border-[#0F6B46] hover:text-[#0F6B46] text-xs text-[#284035] transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#0F6B46] hover:text-[#0F6B46] text-xs text-[#1F2937] transition-colors"
                       >
                         <MapPin className="w-3 h-3 text-[#1D4E89] shrink-0" />
                         <span>{dist}</span>
@@ -772,7 +772,7 @@ export function HomePage() {
 
             {data.categories.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#284035]">
+                <p className="text-xs font-semibold text-[#1F2937]">
                   {lang === 'ne' ? 'लोकप्रिय वर्गहरू:' : 'Popular Categories:'}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -786,7 +786,7 @@ export function HomePage() {
                           e.preventDefault();
                           navigate(href);
                         }}
-                        className="px-2.5 py-1 rounded-md border border-[#D2DFD7] bg-white hover:border-[#0F6B46] hover:text-[#0F6B46] text-xs text-[#284035] transition-colors"
+                        className="px-2.5 py-1 rounded-md border border-[#E5E7EB] bg-white hover:border-[#0F6B46] hover:text-[#0F6B46] text-xs text-[#1F2937] transition-colors"
                       >
                         {lang === 'ne' ? cat.name_ne : cat.name_en}
                       </a>
@@ -802,11 +802,11 @@ export function HomePage() {
       {/* Section 4: Configurable SaaS Subscription Plans */}
       {data?.plans && data.plans.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="border-b border-[#D2DFD7] pb-4">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+          <div className="border-b border-[#E5E7EB] pb-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
               {lang === 'ne' ? 'संस्था तथा उत्पादक सदस्यता योजनाहरू' : 'Organization & Producer SaaS Plans'}
             </h2>
-            <p className="text-sm text-[#284035] mt-1">
+            <p className="text-sm text-[#1F2937] mt-1">
               {lang === 'ne'
                 ? 'प्रत्येक सहकारी, कृषक समूह, उत्पादक तथा उद्यमको आकार र आवश्यकता अनुसार लचिलो मासिक तथा वार्षिक योजना।'
                 : 'Flexible monthly and annual tiers configurable by platform administration.'}
@@ -842,12 +842,12 @@ export function HomePage() {
                       } ${
                         isHighlighted
                           ? 'bg-[#EAF4EE]/60 border-[#0F6B46] ring-1 ring-[#0F6B46]/25'
-                          : 'bg-white border-[#D2DFD7]'
+                          : 'bg-white border-[#E5E7EB]'
                       }`}
                     >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-[#0C2A1E]">
+                      <h3 className="text-base font-bold text-[#18181B]">
                         {lang === 'ne' ? plan.name_ne : plan.name_en}
                       </h3>
                       {isHighlighted && (
@@ -856,11 +856,11 @@ export function HomePage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#284035] min-h-[34px]">
+                    <p className="text-xs text-[#1F2937] min-h-[34px]">
                       {lang === 'ne' ? plan.description_ne : plan.description_en}
                     </p>
                     <div className="pt-2 tabular-nums">
-                      <span className={`text-xl font-bold ${isHighlighted ? 'text-[#0F6B46]' : 'text-[#0C2A1E]'}`}>
+                      <span className={`text-xl font-bold ${isHighlighted ? 'text-[#0F6B46]' : 'text-[#18181B]'}`}>
                         {plan.monthly_price_npr === 0
                           ? lang === 'ne'
                             ? 'निःशुल्क'
@@ -868,21 +868,21 @@ export function HomePage() {
                           : formatNPR(plan.monthly_price_npr, lang)}
                       </span>
                       {plan.monthly_price_npr > 0 && (
-                        <span className="text-xs text-[#496257]">/{lang === 'ne' ? 'महिना' : 'mo'}</span>
+                        <span className="text-xs text-[#4B5563]">/{lang === 'ne' ? 'महिना' : 'mo'}</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="space-y-2 pt-3 border-t border-[#D2DFD7]/70 text-xs text-[#284035] tabular-nums">
+                  <div className="space-y-2 pt-3 border-t border-[#E5E7EB]/70 text-xs text-[#1F2937] tabular-nums">
                     <div className="flex justify-between">
                       <span>{lang === 'ne' ? 'अधिकतम उत्पादन' : 'Max Products'}</span>
-                      <span className="font-semibold text-[#0C2A1E]">
+                      <span className="font-semibold text-[#18181B]">
                         {lang === 'ne' ? toNepaliDigits(plan.max_products) : plan.max_products}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>{lang === 'ne' ? 'कर्मचारी खाता' : 'Staff Seats'}</span>
-                      <span className="font-semibold text-[#0C2A1E]">
+                      <span className="font-semibold text-[#18181B]">
                         {lang === 'ne' ? toNepaliDigits(plan.max_staff) : plan.max_staff}
                       </span>
                     </div>
@@ -916,12 +916,12 @@ export function HomePage() {
 
       {/* Section 5: Frequently Asked Questions & Official References */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="border-b border-[#D2DFD7] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div className="border-b border-[#E5E7EB] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
               {lang === 'ne' ? 'बारम्बार सोधिने प्रश्नहरू' : 'Frequently Asked Questions'}
             </h2>
-            <p className="text-sm text-[#284035] mt-1">
+            <p className="text-sm text-[#1F2937] mt-1">
               {lang === 'ne'
                 ? 'खरिद, घरैबाट बिक्री सुरु गर्ने प्रक्रिया, थोक कोटेशन र प्रमाणीकरण बारे छोटो उत्तर।'
                 : 'Quick answers on buying, selling from home, B2B quotations, and verification.'}
@@ -941,9 +941,9 @@ export function HomePage() {
 
         <FaqSection compact showSearch={false} />
 
-        <div className="bg-[#F8FAF8] border border-[#D2DFD7] rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#496257]">
+        <div className="bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#4B5563]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-semibold text-[#284035]">
+            <span className="font-semibold text-[#1F2937]">
               {lang === 'ne' ? 'आधिकारिक सन्दर्भ:' : 'Official References:'}
             </span>
             <a

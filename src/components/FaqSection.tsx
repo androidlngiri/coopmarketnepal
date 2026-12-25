@@ -138,7 +138,7 @@ function renderQuestionWithBoldPrefix(question: string, lang: 'ne' | 'en') {
   const tail = words.slice(3).join(' ');
   return (
     <>
-      <strong className="font-bold text-[#0C2A1E]">{renderTextWithTerms(head, lang)}</strong>
+      <strong className="font-bold text-[#18181B]">{renderTextWithTerms(head, lang)}</strong>
       {tail ? <> {renderTextWithTerms(tail, lang)}</> : null}
     </>
   );
@@ -306,7 +306,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
     if (list.length === 0) return null;
     return (
       <section aria-labelledby={`faq-cat-${key}`} className="space-y-4">
-        <div className="flex items-center gap-3 pb-2 border-b border-[#D2DFD7]">
+        <div className="flex items-center gap-3 pb-2 border-b border-[#E5E7EB]">
           <span
             className={`w-10 h-10 rounded-xl ${iconBg} ${iconColor} flex items-center justify-center shrink-0`}
             aria-hidden="true"
@@ -316,11 +316,11 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
           <div>
             <h2
               id={`faq-cat-${key}`}
-              className="font-display text-xl sm:text-2xl font-bold text-[#0C2A1E] leading-snug"
+              className="font-display text-xl sm:text-2xl font-bold text-[#18181B] leading-snug"
             >
               {lang === 'ne' ? titleNe : titleEn}
             </h2>
-            <p className="text-xs sm:text-sm text-[#496257]">
+            <p className="text-xs sm:text-sm text-[#4B5563]">
               {lang === 'ne' ? subtitleNe : subtitleEn}
             </p>
           </div>
@@ -340,7 +340,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
               <div
                 key={item.id}
                 className={`rounded-xl border transition-colors bg-white ${
-                  isOpen ? 'border-[#0F6B46]/60 shadow-xs' : 'border-[#D2DFD7] hover:border-[#0F6B46]/40'
+                  isOpen ? 'border-[#0F6B46]/60 shadow-xs' : 'border-[#E5E7EB] hover:border-[#0F6B46]/40'
                 }`}
               >
                 <h3 className="m-0">
@@ -352,7 +352,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
                     onClick={() => setOpenId(isOpen ? null : item.id)}
                     className="w-full min-h-[56px] px-4 sm:px-5 py-3.5 flex items-start justify-between gap-3 text-left cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46]"
                   >
-                    <span className="flex items-start gap-2.5 text-base sm:text-lg leading-snug text-[#0C2A1E]">
+                    <span className="flex items-start gap-2.5 text-base sm:text-lg leading-snug text-[#18181B]">
                       <span className="sr-only">{lang === 'ne' ? 'प्रश्न: ' : 'Question: '}</span>
                       <span
                         aria-hidden="true"
@@ -376,9 +376,9 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
                     id={panelId}
                     role="region"
                     aria-labelledby={headerId}
-                    className="px-4 sm:px-5 pb-5 pt-1 border-t border-[#E8EFEA] space-y-4"
+                    className="px-4 sm:px-5 pb-5 pt-1 border-t border-[#F3F4F6] space-y-4"
                   >
-                    <div className="flex items-start gap-2.5 text-sm sm:text-[15px] text-[#284035] leading-relaxed">
+                    <div className="flex items-start gap-2.5 text-sm sm:text-[15px] text-[#1F2937] leading-relaxed">
                       <span className="sr-only">{lang === 'ne' ? 'उत्तर: ' : 'Answer: '}</span>
                       <span
                         aria-hidden="true"
@@ -412,14 +412,14 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
   return (
     <div className="space-y-8">
       {showSearch && (
-        <div className="sticky top-[68px] z-20 bg-[#F4F7F5]/95 backdrop-blur-sm py-2.5 -mx-2 px-2">
+        <div className="sticky top-[68px] z-20 bg-[#FAFAFA]/95 backdrop-blur-sm py-2.5 -mx-2 px-2">
           <label htmlFor="faq-search-input" className="sr-only">
             {lang === 'ne' ? 'प्रश्न खोज्नुहोस्' : 'Search frequently asked questions'}
           </label>
           <div className="relative">
             <Search
               aria-hidden="true"
-              className="w-4 h-4 text-[#496257] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             />
             <input
               id="faq-search-input"
@@ -444,21 +444,21 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
                   ? 'प्रश्न खोज्नुहोस् (जस्तै: अर्डर, OTP, घरमै, थोक)...'
                   : 'Search questions (e.g., order, OTP, homemade, wholesale)...'
               }
-              className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl bg-white border border-[#D2DFD7] text-sm sm:text-base text-[#0C2A1E] placeholder:text-[#6B7F75] focus:outline-none focus:ring-2 focus:ring-[#0F6B46] shadow-xs"
+              className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl bg-white border border-[#E5E7EB] text-sm sm:text-base text-[#18181B] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#0F6B46] shadow-xs"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={lang === 'ne' ? 'खोज मेटाउनुहोस्' : 'Clear search'}
-                className="w-9 h-9 flex items-center justify-center rounded-lg text-[#496257] hover:bg-[#E8EFEA] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F3F4F6] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
           {query && (
-            <p className="text-xs text-[#496257] mt-1.5 px-1" aria-live="polite">
+            <p className="text-xs text-[#4B5563] mt-1.5 px-1" aria-live="polite">
               {lang === 'ne'
                 ? `${filteredItems.length} वटा प्रश्न फेला परे`
                 : `${filteredItems.length} matching question${filteredItems.length === 1 ? '' : 's'}`}
@@ -468,9 +468,9 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
       )}
 
       {filteredItems.length === 0 ? (
-        <div className="bg-white border border-[#D2DFD7] rounded-xl p-8 text-center space-y-3">
-          <HelpCircle className="w-8 h-8 text-[#496257] mx-auto" aria-hidden="true" />
-          <p className="text-sm sm:text-base text-[#284035]">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-8 text-center space-y-3">
+          <HelpCircle className="w-8 h-8 text-[#4B5563] mx-auto" aria-hidden="true" />
+          <p className="text-sm sm:text-base text-[#1F2937]">
             {lang === 'ne'
               ? 'तपाईंले खोज्नुभएको शब्दसँग मिल्ने प्रश्न फेला परेन।'
               : 'No questions matched your search.'}
@@ -509,10 +509,10 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
       {/* Trust Layer Footer */}
       <div className="bg-[#EAF4EE]/70 border border-[#C6DCCE] rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="font-display text-lg font-bold text-[#0C2A1E]">
+          <p className="font-display text-lg font-bold text-[#18181B]">
             {lang === 'ne' ? 'थप सहयोग चाहिन्छ?' : 'Need more help?'}
           </p>
-          <p className="text-sm text-[#284035]">
+          <p className="text-sm text-[#1F2937]">
             {lang === 'ne'
               ? 'कुनै विक्रेतासँग सिधै कुरा गर्न वा प्लेटफर्मको बारेमा बुझ्न तलका विकल्प प्रयोग गर्नुहोस्।'
               : 'Reach out directly to a verified seller storefront or review our platform guide.'}
@@ -533,7 +533,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
           {phoneClean && (
             <a
               href={`tel:${phoneClean}`}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-white border border-[#0F6B46]/40 hover:bg-[#F4F7F5] text-[#0C2A1E] text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-white border border-[#0F6B46]/40 hover:bg-[#FAFAFA] text-[#18181B] text-sm font-semibold transition-colors"
             >
               <Phone className="w-4 h-4 text-[#0F6B46]" aria-hidden="true" />
               <span className="tabular-nums">{supportPhoneRaw}</span>

@@ -154,17 +154,17 @@ export function DashboardLaunchChecklist({
   const pct = Math.round((essentialDoneCount / essentialItems.length) * 100);
 
   return (
-    <div className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-4">
+    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-lg bg-[#0C2E22] text-white flex items-center justify-center shrink-0">
             <Rocket className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="font-semibold text-sm text-[#0C2A1E]">
+            <h2 className="font-semibold text-sm text-[#18181B]">
               {lang === 'ne' ? 'पसल सुरुवातका ३ मुख्य चरण' : '3 Essential Steps to Go Live'}
             </h2>
-            <p className="text-xs text-[#284035]">
+            <p className="text-xs text-[#1F2937]">
               {allEssentialDone
                 ? lang === 'ne'
                   ? 'मुख्य चरणहरू पूरा भयो! चाहेमा तलबाट पसललाई अझ राम्रो बनाउनुहोस्।'
@@ -176,31 +176,31 @@ export function DashboardLaunchChecklist({
           </div>
         </div>
         <div className="text-right tabular-nums">
-          <p className="text-xs font-bold text-[#0C2A1E]">
+          <p className="text-xs font-bold text-[#18181B]">
             {lang === 'ne'
               ? `${toNepaliDigits(essentialDoneCount)} / ${toNepaliDigits(essentialItems.length)} मुख्य पूरा`
               : `${essentialDoneCount} / ${essentialItems.length} Essential`}
           </p>
-          <div className="w-28 h-1.5 rounded-full bg-[#E8EFEA] overflow-hidden mt-1">
+          <div className="w-28 h-1.5 rounded-full bg-[#F3F4F6] overflow-hidden mt-1">
             <div className="h-full bg-[#0F6B46] transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
         </div>
       </div>
 
-      <div className="divide-y divide-[#E8EFEA] border-t border-[#E8EFEA]">
+      <div className="divide-y divide-[#F3F4F6] border-t border-[#F3F4F6]">
         {essentialItems.map((item) => (
           <div key={item.id} className="py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
               {item.done ? (
                 <CheckCircle2 className="w-4 h-4 text-[#0F6B46] shrink-0 mt-0.5" />
               ) : (
-                <Circle className="w-4 h-4 text-[#496257] shrink-0 mt-0.5" />
+                <Circle className="w-4 h-4 text-[#4B5563] shrink-0 mt-0.5" />
               )}
               <div className="min-w-0">
-                <p className={`text-xs font-semibold ${item.done ? 'text-[#284035] line-through' : 'text-[#0C2A1E]'}`}>
+                <p className={`text-xs font-semibold ${item.done ? 'text-[#1F2937] line-through' : 'text-[#18181B]'}`}>
                   {lang === 'ne' ? item.titleNe : item.titleEn}
                 </p>
-                <p className="text-xs text-[#496257] leading-relaxed">
+                <p className="text-xs text-[#4B5563] leading-relaxed">
                   {lang === 'ne' ? item.descNe : item.descEn}
                 </p>
               </div>
@@ -221,11 +221,11 @@ export function DashboardLaunchChecklist({
         ))}
       </div>
 
-      <div className="pt-2 border-t border-[#E8EFEA]">
+      <div className="pt-2 border-t border-[#F3F4F6]">
         <button
           type="button"
           onClick={() => setShowOptional((v) => !v)}
-          className="w-full flex items-center justify-between text-xs font-semibold text-[#284035] hover:text-[#0C2A1E] py-1 cursor-pointer"
+          className="w-full flex items-center justify-between text-xs font-semibold text-[#1F2937] hover:text-[#18181B] py-1 cursor-pointer"
         >
           <span>
             {lang === 'ne'
@@ -236,20 +236,20 @@ export function DashboardLaunchChecklist({
         </button>
 
         {showOptional && (
-          <div className="divide-y divide-[#E8EFEA] mt-2">
+          <div className="divide-y divide-[#F3F4F6] mt-2">
             {optionalItems.map((item) => (
               <div key={item.id} className="py-2 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   {item.done ? (
                     <CheckCircle2 className="w-4 h-4 text-[#0F6B46] shrink-0 mt-0.5" />
                   ) : (
-                    <Circle className="w-4 h-4 text-[#496257] shrink-0 mt-0.5" />
+                    <Circle className="w-4 h-4 text-[#4B5563] shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
-                    <p className={`text-xs font-medium ${item.done ? 'text-[#284035] line-through' : 'text-[#0C2A1E]'}`}>
+                    <p className={`text-xs font-medium ${item.done ? 'text-[#1F2937] line-through' : 'text-[#18181B]'}`}>
                       {lang === 'ne' ? item.titleNe : item.titleEn}
                     </p>
-                    <p className="text-[11px] text-[#496257]">{lang === 'ne' ? item.descNe : item.descEn}</p>
+                    <p className="text-[13px] text-[#4B5563]">{lang === 'ne' ? item.descNe : item.descEn}</p>
                   </div>
                 </div>
                 <Button
