@@ -1,8 +1,9 @@
 import { Check, Home, Scale, ShieldCheck, ShoppingBag, Users } from 'lucide-react';
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
-import { formatNPR, toNepaliDigits } from '../lib/bs-date';
+import { formatNPR, normalizeUnitLabel, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS, t } from '../lib/i18n';
+import { resolveStoreDisplayName } from '../lib/utils';
 import { SafeImage } from './SafeImage';
 import { toast } from 'sonner';
 
@@ -38,6 +39,7 @@ export interface ProductRecord {
   org_metadata_json?: Record<string, unknown> | null;
   store_name_ne: string;
   store_name_en: string;
+  display_name_ne?: string | null;
   cooperative_district?: string;
   name_ne: string;
   name_en: string;
@@ -81,8 +83,8 @@ export function ProductCard({
     product.discount_price_npr && product.discount_price_npr > 0 ? product.discount_price_npr : product.price_npr;
   const hasDiscount = Boolean(product.discount_price_npr && product.discount_price_npr < product.price_npr);
   const title = lang === 'ne' ? product.name_ne : product.name_en;
-  const storeName = lang === 'ne' ? product.store_name_ne : product.store_name_en;
-  const unitLabel = lang === 'ne' ? product.unit_label_ne : product.unit_label_en;
+  const storeName = resolveStoreDisplayName(product, lang);
+  const unitLabel = normalizeUnitLabel(lang === 'ne' ? product.unit_label_ne : product.unit_label_en, lang);
   const avail = product.availability_status || 'in_stock';
   const canBuy =
     avail !== 'out_of_stock' &&
@@ -183,9 +185,9 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs text-[#496257] truncate">
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3 min-w-0">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs text-[#496257] truncate min-w-0">
             {product.cooperative_slug ? (
               <button
                 type="button"
@@ -243,11 +245,11 @@ export function ProductCard({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#E8EFEA] flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="text-[15px] font-bold text-[#0C2A1E]">{formatNPR(effectivePrice, lang)}</span>
+        <div className="pt-2 border-t border-[#E8EFEA] flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-baseline gap-1.5 sm:gap-2 tabular-nums min-w-0 flex-wrap">
+            <span className="text-[15px] font-bold text-[#0C2A1E] whitespace-nowrap">{formatNPR(effectivePrice, lang)}</span>
             {hasDiscount && (
-              <span className="text-xs text-[#496257] line-through">{formatNPR(product.price_npr, lang)}</span>
+              <span className="text-xs text-[#496257] line-through whitespace-nowrap">{formatNPR(product.price_npr, lang)}</span>
             )}
           </div>
 

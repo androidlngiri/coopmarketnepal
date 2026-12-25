@@ -45,11 +45,12 @@ export function Header() {
 
   const isLoginActive = !user && currentPath.startsWith('/login');
   const isRegisterCoopActive = currentPath.startsWith('/register-cooperative');
+  const isMarketplace = currentPath.split('?')[0] === '/marketplace';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#D2DFD7]">
       <div className="h-[3px] w-full bg-gradient-to-r from-[#0F6B46] via-[#1D4E89] to-[#C27D0E]" aria-hidden="true" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Single-line Wordmark */}
         <a
           href="/"
@@ -89,24 +90,26 @@ export function Header() {
         {/* Desktop Live Search */}
         <HeaderSearch className="hidden lg:block flex-1 max-w-xs xl:max-w-sm min-w-[210px]" />
 
-        {/* Zone 3: Search toggle (<lg), Language toggle, Bell (when signed in), Cart trigger, Distinct Auth/Dashboard CTAs */}
+        {/* Zone 3: Search toggle (<lg, hidden on Marketplace where primary search is visible), Language toggle, Bell, Cart, Auth */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setMobileSearchOpen((v) => !v);
-            }}
-            className={`lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
-              mobileSearchOpen
-                ? 'border-[#0C2E22] bg-[#0C2E22] text-white'
-                : 'border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA]'
-            }`}
-            aria-label={lang === 'ne' ? 'खोज पट्टी खोल्नुहोस्' : 'Toggle search'}
-            aria-expanded={mobileSearchOpen}
-          >
-            {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
-          </button>
+          {!isMarketplace && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setMobileSearchOpen((v) => !v);
+              }}
+              className={`lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                mobileSearchOpen
+                  ? 'border-[#0C2E22] bg-[#0C2E22] text-white'
+                  : 'border-[#D2DFD7] text-[#0C2A1E] hover:bg-[#E8EFEA]'
+              }`}
+              aria-label={lang === 'ne' ? 'खोज पट्टी खोल्नुहोस्' : 'Toggle search'}
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+            </button>
+          )}
 
           <button
             type="button"

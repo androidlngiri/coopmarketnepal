@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Home, Leaf, Loader2, RotateCcw, Scale, Search, X } from 'lucide-react';
+import { ExternalLink, Home, Leaf, Loader2, RotateCcw, Scale, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { AMPIS_SOURCE_URL } from '../../shared/ampis-commodities';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../lib/utils';
-import { formatNPR, toNepaliDigits } from '../lib/bs-date';
+import { apiFetch, resolveStoreDisplayName } from '../lib/utils';
+import { formatNPR, normalizeUnitLabel, toNepaliDigits } from '../lib/bs-date';
 import { COOP_TYPES, labelFor, t } from '../lib/i18n';
 import { ProductCard, type ProductRecord } from '../components/ProductCard';
 import { SafeImage } from '../components/SafeImage';
@@ -44,6 +44,16 @@ export function MarketplacePage() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareLoading, setCompareLoading] = useState(false);
   const [compareItems, setCompareItems] = useState<ComparisonItem[]>([]);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!filterSheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [filterSheetOpen]);
 
   const loadProducts = async (overrides?: {
     q?: string;
@@ -191,7 +201,7 @@ export function MarketplacePage() {
     }
   };
 
-  const visibleProducts = products.filter((p) => {
+  const filteredProducts = products.filter((p) => {
     const activePrice =
       p.discount_price_npr && p.discount_price_npr > 0 ? p.discount_price_npr : p.price_npr;
     const minVal = minPrice.trim() ? Number(minPrice) : null;
@@ -206,6 +216,25 @@ export function MarketplacePage() {
     }
     return true;
   });
+
+  // De-prioritize text-only placeholder cards without real photos in default sort order
+  const visibleProducts =
+    sort === 'featured' || sort === 'newest'
+      ? [...filteredProducts].sort((a, b) => {
+          const aHasImg = Boolean((a.image_url || '').trim()) ? 1 : 0;
+          const bHasImg = Boolean((b.image_url || '').trim()) ? 1 : 0;
+          return bHasImg - aHasImg;
+        })
+      : filteredProducts;
+
+  const sheetFilterCount = [
+    Boolean(category),
+    Boolean(listingType),
+    Boolean(orgType && orgType !== 'home_based_producer'),
+    Boolean(district.trim()),
+    Boolean(minPrice.trim() || maxPrice.trim()),
+    sort !== 'featured',
+  ].filter(Boolean).length;
 
   const hasActiveFilter = Boolean(
     q.trim() ||
@@ -325,14 +354,17 @@ export function MarketplacePage() {
     };
   }, [dynamicHeading, dynamicSubtitle, district, category, orgType, products.length]);
 
+  const shortSearchPlaceholder =
+    lang === 'ne' ? 'उत्पादन, उत्पादक वा जिल्ला खोज्नुहोस्...' : 'Search products, shops, or district...';
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-24">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2DFD7] pb-5">
-        <div className="space-y-2 max-w-3xl">
-          <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 md:py-8 space-y-4 md:space-y-6 pb-24 overflow-x-clip">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 border-b border-[#D2DFD7] pb-3 md:pb-5">
+        <div className="space-y-1 md:space-y-2 max-w-3xl min-w-0">
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-[#0C2A1E] leading-snug">
             {dynamicHeading}
           </h1>
-          <p className="text-sm text-[#284035]">
+          <p className="text-xs sm:text-sm text-[#284035] leading-relaxed line-clamp-2 md:line-clamp-none">
             {dynamicSubtitle}
           </p>
         </div>
@@ -340,7 +372,7 @@ export function MarketplacePage() {
           href={AMPIS_SOURCE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] transition-colors shrink-0 max-w-xs"
+          className="hidden md:inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#D2DFD7] bg-[#F4F7F5] hover:bg-[#E8EFEA] transition-colors shrink-0 max-w-xs"
         >
           <ExternalLink className="w-4 h-4 text-[#0F6B46] mt-0.5 shrink-0" />
           <div className="space-y-0.5">
@@ -362,84 +394,51 @@ export function MarketplacePage() {
           e.preventDefault();
           loadProducts();
         }}
-        className="space-y-3 bg-white p-4 border border-[#D2DFD7] rounded-xl"
+        className="space-y-2.5 md:space-y-3 md:bg-white md:p-4 md:border md:border-[#D2DFD7] md:rounded-xl"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="lg:col-span-2 relative">
-            <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t('searchPlaceholder', lang)}
-              className="pl-9"
-            />
+        {/* Mobile: Search bar + single horizontal scrollable chip row + compact AMPIS pill */}
+        <div className="md:hidden space-y-2.5">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#496257] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={shortSearchPlaceholder}
+                className="pl-9 pr-3 h-11 bg-white"
+              />
+            </div>
+            <Button type="submit" disabled={loading} className="h-11 px-3.5 shrink-0">
+              {lang === 'ne' ? 'खोज्नुहोस्' : 'Search'}
+            </Button>
           </div>
 
-          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">{t('allCategories', lang)}</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {lang === 'ne' ? c.name_ne : c.name_en}
-              </option>
-            ))}
-          </Select>
-
-          <Select value={listingType} onChange={(e) => setListingType(e.target.value)}>
-            <option value="">{lang === 'ne' ? 'सबै (वस्तु र सेवा)' : 'All (Products & Services)'}</option>
-            <option value="product">{lang === 'ne' ? 'उत्पादन मात्र' : 'Products Only'}</option>
-            <option value="service">{lang === 'ne' ? 'सेवा मात्र' : 'Services Only'}</option>
-          </Select>
-
-          <Select value={orgType} onChange={(e) => setOrgType(e.target.value)}>
-            <option value="">{lang === 'ne' ? 'सबै संस्था/समूह प्रकार' : 'All Organization Types'}</option>
-            {PRIMARY_ORG_TYPES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {lang === 'ne' ? item.ne : item.en}
-              </option>
-            ))}
-          </Select>
-
-          <Select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="featured">{lang === 'ne' ? 'विशेष क्रम' : 'Featured'}</option>
-            <option value="newest">{lang === 'ne' ? 'नयाँ आगमन' : 'New Arrivals'}</option>
-            <option value="price_asc">{lang === 'ne' ? 'कम मूल्य पहिले' : 'Price: Low to High'}</option>
-            <option value="price_desc">{lang === 'ne' ? 'बढी मूल्य पहिले' : 'Price: High to Low'}</option>
-          </Select>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-center pt-1">
-          <Input
-            value={district}
-            onChange={(e) => setDistrict(e.target.value)}
-            placeholder={lang === 'ne' ? 'जिल्ला (जस्तै: इलाम, जुम्ला)' : 'District (e.g. Ilam, Jumla)'}
-          />
-          <div className="flex items-center gap-1.5">
-            <Input
-              type="number"
-              min="0"
-              value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
-              placeholder={lang === 'ne' ? 'न्यूनतम रु.' : 'Min NPR'}
-              aria-label={lang === 'ne' ? 'न्यूनतम मूल्य' : 'Minimum price'}
-            />
-            <span className="text-xs text-[#496257]">–</span>
-            <Input
-              type="number"
-              min="0"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder={lang === 'ne' ? 'अधिकतम रु.' : 'Max NPR'}
-              aria-label={lang === 'ne' ? 'अधिकतम मूल्य' : 'Maximum price'}
-            />
-          </div>
-          <div className="lg:col-span-4 flex flex-wrap items-center gap-2 justify-end">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 flex-nowrap">
+            <button
+              type="button"
+              onClick={() => setFilterSheetOpen(true)}
+              className={`h-9 px-3 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                sheetFilterCount > 0
+                  ? 'bg-[#0C2E22] text-white border-[#0C2E22]'
+                  : 'bg-white text-[#0C2A1E] border-[#B6C8BE]'
+              }`}
+              aria-expanded={filterSheetOpen}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'ne' ? 'फिल्टर' : 'Filter'}</span>
+              {sheetFilterCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#F0B44C] text-[#0C2E22] text-[10px] font-bold tabular-nums">
+                  {lang === 'ne' ? toNepaliDigits(sheetFilterCount) : sheetFilterCount}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setOrganicOnly((v) => !v)}
-              className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`h-9 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 organicOnly
                   ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                  : 'bg-[#EAF4EE] text-[#0F6B46] border-[#C6DCCE] hover:bg-[#DCECE2]'
+                  : 'bg-[#EAF4EE] text-[#0F6B46] border-[#C6DCCE]'
               }`}
             >
               <Leaf className="w-3.5 h-3.5 shrink-0" />
@@ -447,51 +446,342 @@ export function MarketplacePage() {
             </button>
             <button
               type="button"
-              onClick={() => setOrgType((prev) => (prev === 'home_based_producer' ? '' : 'home_based_producer'))}
-              className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                isHomemadeView
-                  ? 'bg-[#9A3412] text-white border-[#9A3412]'
-                  : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA] hover:bg-[#FFEDD5]'
-              }`}
-            >
-              <Home className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'ne' ? 'घरमै बनाइएका' : 'Homemade'}</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setB2bOnly((v) => !v)}
-              className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
-                b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2A1E]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+              className={`h-9 px-3 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
+                b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2E22]' : 'bg-white text-[#284035] border-[#D2DFD7]'
               }`}
             >
-              {lang === 'ne' ? 'थोक / B2B उपलब्ध मात्र' : 'B2B / Bulk Ready'}
+              {lang === 'ne' ? 'थोक / B2B' : 'B2B / Bulk'}
             </button>
             <button
               type="button"
               onClick={() => setDiscounted((d) => !d)}
-              className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
+              className={`h-9 px-3 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
                 discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#284035] border-[#D2DFD7]'
               }`}
             >
-              {lang === 'ne' ? 'छुट मात्र' : 'Deals'}
+              {lang === 'ne' ? 'छुट' : 'Discount'}
             </button>
-            <Button type="submit" disabled={loading}>
-              {loading ? t('loading', lang) : lang === 'ne' ? 'खोज्नुहोस्' : 'Apply Filter'}
-            </Button>
+            <button
+              type="button"
+              onClick={() => setOrgType((prev) => (prev === 'home_based_producer' ? '' : 'home_based_producer'))}
+              className={`h-9 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                isHomemadeView
+                  ? 'bg-[#9A3412] text-white border-[#9A3412]'
+                  : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]'
+              }`}
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'ne' ? 'घरमै' : 'Homemade'}</span>
+            </button>
             {hasActiveFilter && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                title={lang === 'ne' ? 'फिल्टर रिसेट' : 'Reset Filters'}
-                className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#D2DFD7] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#E8EFEA] shrink-0 cursor-pointer"
-                aria-label="Reset filters"
+                className="h-9 px-2.5 rounded-lg border border-[#D2DFD7] bg-white text-[#284035] inline-flex items-center gap-1 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={lang === 'ne' ? 'फिल्टर रिसेट' : 'Reset filters'}
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{lang === 'ne' ? 'रिसेट' : 'Reset'}</span>
               </button>
             )}
           </div>
+
+          <a
+            href={AMPIS_SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-lg border border-[#D2DFD7] bg-white hover:bg-[#E8EFEA] text-xs font-medium text-[#0C2A1E] transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
+            <span className="truncate">
+              {lang === 'ne' ? 'सरकारी बजारभाउ (AMPIS)' : 'Govt Wholesale Prices (AMPIS)'}
+            </span>
+          </a>
+        </div>
+
+        {/* Desktop: Full Filter Grid */}
+        <div className="hidden md:block space-y-3">
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div className="lg:col-span-2 relative">
+              <Search className="w-4 h-4 text-[#496257] absolute left-3 top-3" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={shortSearchPlaceholder}
+                className="pl-9"
+              />
+            </div>
+
+            <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">{t('allCategories', lang)}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {lang === 'ne' ? c.name_ne : c.name_en}
+                </option>
+              ))}
+            </Select>
+
+            <Select value={listingType} onChange={(e) => setListingType(e.target.value)}>
+              <option value="">{lang === 'ne' ? 'सबै (वस्तु र सेवा)' : 'All (Products & Services)'}</option>
+              <option value="product">{lang === 'ne' ? 'उत्पादन मात्र' : 'Products Only'}</option>
+              <option value="service">{lang === 'ne' ? 'सेवा मात्र' : 'Services Only'}</option>
+            </Select>
+
+            <Select value={orgType} onChange={(e) => setOrgType(e.target.value)}>
+              <option value="">{lang === 'ne' ? 'सबै संस्था/समूह प्रकार' : 'All Organization Types'}</option>
+              {PRIMARY_ORG_TYPES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {lang === 'ne' ? item.ne : item.en}
+                </option>
+              ))}
+            </Select>
+
+            <Select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="featured">{lang === 'ne' ? 'विशेष क्रम' : 'Featured'}</option>
+              <option value="newest">{lang === 'ne' ? 'नयाँ आगमन' : 'New Arrivals'}</option>
+              <option value="price_asc">{lang === 'ne' ? 'कम मूल्य पहिले' : 'Price: Low to High'}</option>
+              <option value="price_desc">{lang === 'ne' ? 'बढी मूल्य पहिले' : 'Price: High to Low'}</option>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-center pt-1">
+            <Input
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder={lang === 'ne' ? 'जिल्ला (जस्तै: इलाम, जुम्ला)' : 'District (e.g. Ilam, Jumla)'}
+            />
+            <div className="flex items-center gap-1.5">
+              <Input
+                type="number"
+                min="0"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                placeholder={lang === 'ne' ? 'न्यूनतम रु.' : 'Min NPR'}
+                aria-label={lang === 'ne' ? 'न्यूनतम मूल्य' : 'Minimum price'}
+              />
+              <span className="text-xs text-[#496257]">–</span>
+              <Input
+                type="number"
+                min="0"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder={lang === 'ne' ? 'अधिकतम रु.' : 'Max NPR'}
+                aria-label={lang === 'ne' ? 'अधिकतम मूल्य' : 'Maximum price'}
+              />
+            </div>
+            <div className="lg:col-span-4 flex flex-wrap items-center gap-2 justify-end">
+              <button
+                type="button"
+                onClick={() => setOrganicOnly((v) => !v)}
+                className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  organicOnly
+                    ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                    : 'bg-[#EAF4EE] text-[#0F6B46] border-[#C6DCCE] hover:bg-[#DCECE2]'
+                }`}
+              >
+                <Leaf className="w-3.5 h-3.5 shrink-0" />
+                <span>{lang === 'ne' ? 'अर्गानिक' : 'Organic'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrgType((prev) => (prev === 'home_based_producer' ? '' : 'home_based_producer'))}
+                className={`h-10 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  isHomemadeView
+                    ? 'bg-[#9A3412] text-white border-[#9A3412]'
+                    : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA] hover:bg-[#FFEDD5]'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span>{lang === 'ne' ? 'घरमै बनाइएका' : 'Homemade'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setB2bOnly((v) => !v)}
+                className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
+                  b2bOnly ? 'bg-[#0C2E22] text-white border-[#0C2A1E]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                }`}
+              >
+                {lang === 'ne' ? 'थोक / B2B उपलब्ध मात्र' : 'B2B / Bulk Ready'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiscounted((d) => !d)}
+                className={`h-10 px-3 rounded-lg text-xs font-medium border whitespace-nowrap cursor-pointer ${
+                  discounted ? 'bg-[#0F6B46] text-white border-[#0F6B46]' : 'bg-white text-[#284035] border-[#D2DFD7]'
+                }`}
+              >
+                {lang === 'ne' ? 'छुट मात्र' : 'Deals'}
+              </button>
+              <Button type="submit" disabled={loading}>
+                {loading ? t('loading', lang) : lang === 'ne' ? 'खोज्नुहोस्' : 'Apply Filter'}
+              </Button>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  title={lang === 'ne' ? 'फिल्टर रिसेट' : 'Reset Filters'}
+                  className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#D2DFD7] text-[#284035] hover:text-[#0C2A1E] hover:bg-[#E8EFEA] shrink-0 cursor-pointer"
+                  aria-label="Reset filters"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </form>
+
+      {/* Mobile Slide-Up Filter Bottom Sheet */}
+      {filterSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden bg-black/50 flex items-end"
+          onClick={() => setFilterSheetOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'ne' ? 'फिल्टर र क्रम' : 'Filters & Sort'}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-h-[85vh] bg-white rounded-t-2xl border-t border-[#D2DFD7] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+              <div className="w-10 h-1 rounded-full bg-[#D2DFD7]" />
+            </div>
+            <div className="px-4 py-3 border-b border-[#E8EFEA] flex items-center justify-between shrink-0">
+              <h2 className="font-display text-lg font-bold text-[#0C2A1E]">
+                {lang === 'ne' ? 'फिल्टर र क्रम' : 'Filters & Sort'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="h-9 w-9 rounded-lg hover:bg-[#E8EFEA] inline-flex items-center justify-center text-[#0C2A1E] cursor-pointer"
+                aria-label={lang === 'ne' ? 'बन्द गर्नुहोस्' : 'Close'}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'वर्ग' : 'Category'}
+                </label>
+                <Select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full h-11">
+                  <option value="">{t('allCategories', lang)}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.slug}>
+                      {lang === 'ne' ? c.name_ne : c.name_en}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'सूची किसिम' : 'Listing Type'}
+                </label>
+                <Select value={listingType} onChange={(e) => setListingType(e.target.value)} className="w-full h-11">
+                  <option value="">{lang === 'ne' ? 'सबै (वस्तु र सेवा)' : 'All (Products & Services)'}</option>
+                  <option value="product">{lang === 'ne' ? 'उत्पादन मात्र' : 'Products Only'}</option>
+                  <option value="service">{lang === 'ne' ? 'सेवा मात्र' : 'Services Only'}</option>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'संस्था / समूह प्रकार' : 'Organization / Seller Type'}
+                </label>
+                <Select value={orgType} onChange={(e) => setOrgType(e.target.value)} className="w-full h-11">
+                  <option value="">{lang === 'ne' ? 'सबै संस्था/समूह प्रकार' : 'All Organization Types'}</option>
+                  {PRIMARY_ORG_TYPES.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {lang === 'ne' ? item.ne : item.en}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'क्रमबद्धता' : 'Sort By'}
+                </label>
+                <Select value={sort} onChange={(e) => setSort(e.target.value)} className="w-full h-11">
+                  <option value="featured">{lang === 'ne' ? 'विशेष क्रम' : 'Featured'}</option>
+                  <option value="newest">{lang === 'ne' ? 'नयाँ आगमन' : 'New Arrivals'}</option>
+                  <option value="price_asc">{lang === 'ne' ? 'कम मूल्य पहिले' : 'Price: Low to High'}</option>
+                  <option value="price_desc">{lang === 'ne' ? 'बढी मूल्य पहिले' : 'Price: High to Low'}</option>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'जिल्ला' : 'District'}
+                </label>
+                <Input
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder={lang === 'ne' ? 'जस्तै: इलाम, जुम्ला, पाल्पा' : 'e.g. Ilam, Jumla, Palpa'}
+                  className="w-full h-11"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#284035]">
+                  {lang === 'ne' ? 'मूल्य दायरा (रु.)' : 'Price Range (NPR)'}
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder={lang === 'ne' ? 'न्यूनतम रु.' : 'Min NPR'}
+                    aria-label={lang === 'ne' ? 'न्यूनतम मूल्य' : 'Minimum price'}
+                    className="h-11"
+                  />
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder={lang === 'ne' ? 'अधिकतम रु.' : 'Max NPR'}
+                    aria-label={lang === 'ne' ? 'अधिकतम मूल्य' : 'Maximum price'}
+                    className="h-11"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[#E8EFEA] bg-[#F4F7F5] grid grid-cols-2 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 bg-white"
+                onClick={() => {
+                  handleResetFilters();
+                  setFilterSheetOpen(false);
+                }}
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{lang === 'ne' ? 'रिसेट' : 'Reset'}</span>
+              </Button>
+              <Button
+                type="button"
+                className="h-11"
+                onClick={() => {
+                  setFilterSheetOpen(false);
+                  loadProducts();
+                }}
+              >
+                {lang === 'ne' ? 'लागू गर्नुहोस्' : 'Apply Filters'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {suggestion && q.trim() && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#F4F7F5] border border-[#D2DFD7] rounded-xl text-sm text-[#284035]">
@@ -666,7 +956,7 @@ export function MarketplacePage() {
                         const eff = item.discount_price_npr && item.discount_price_npr > 0 ? item.discount_price_npr : item.price_npr;
                         return (
                           <td key={item.id} className="py-2.5 px-3 font-bold text-[#0C2A1E]">
-                            {formatNPR(eff, lang)} / {lang === 'ne' ? item.unit_label_ne : item.unit_label_en}
+                            {formatNPR(eff, lang)} / {normalizeUnitLabel(lang === 'ne' ? item.unit_label_ne : item.unit_label_en, lang)}
                           </td>
                         );
                       })}
@@ -694,7 +984,7 @@ export function MarketplacePage() {
                       <td className="py-2.5 pr-4 font-medium text-[#284035]">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty (MOQ)'}</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="py-2.5 px-3">
-                          {item.min_order_qty || 1} {lang === 'ne' ? item.unit_label_ne : item.unit_label_en}
+                          {lang === 'ne' ? toNepaliDigits(item.min_order_qty || 1) : item.min_order_qty || 1} {normalizeUnitLabel(lang === 'ne' ? item.unit_label_ne : item.unit_label_en, lang)}
                         </td>
                       ))}
                     </tr>
@@ -752,7 +1042,7 @@ export function MarketplacePage() {
                             }}
                             className="text-[#0F6B46] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <span>{lang === 'ne' ? item.store_name_ne : item.store_name_en}</span>
+                            <span>{resolveStoreDisplayName(item, lang)}</span>
                             <ExternalLink className="w-3 h-3" />
                           </button>
                           {item.cooperative_type && (

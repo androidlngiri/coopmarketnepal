@@ -27,8 +27,8 @@ import {
 } from 'lucide-react';
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../lib/utils';
-import { formatNPR, toNepaliDigits } from '../lib/bs-date';
+import { apiFetch, resolveStoreDisplayName } from '../lib/utils';
+import { formatNPR, normalizeUnitLabel, toNepaliDigits } from '../lib/bs-date';
 import { COOP_TYPES, labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductAiDetails, type ProductRecord } from '../components/ProductCard';
@@ -315,7 +315,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
   const handleShareWhatsApp = async () => {
     const url = window.location.href;
-    const storeLabel = lang === 'ne' ? product.store_name_ne : product.store_name_en;
+    const storeLabel = resolveStoreDisplayName(product, lang);
     const text =
       lang === 'ne'
         ? `${title} — ${formatNPR(effectivePrice, 'ne')} (${storeLabel})\nसहकारी बजार नेपालमा हेर्नुहोस्:\n${url}`
@@ -394,7 +394,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             onClick={() => navigate(`/store/${product.cooperative_slug}`)}
             className="hover:text-[#0F6B46] hover:underline cursor-pointer truncate max-w-[160px]"
           >
-            {lang === 'ne' ? product.store_name_ne : product.store_name_en}
+            {resolveStoreDisplayName(product, lang)}
           </button>
           <span>/</span>
           <span className="text-[#0C2A1E] font-medium truncate max-w-[180px]">{title}</span>
@@ -450,7 +450,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 className="inline-flex items-center gap-1.5 font-medium text-[#0F6B46] hover:underline cursor-pointer"
               >
                 <Store className="w-3.5 h-3.5" />
-                <span>{lang === 'ne' ? product.store_name_ne : product.store_name_en}</span>
+                <span>{resolveStoreDisplayName(product, lang)}</span>
               </button>
               {(() => {
                 const badge = getTrustBadge(product);
@@ -517,7 +517,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             {hasDiscount && (
               <span className="text-sm text-[#496257] line-through">{formatNPR(product.price_npr, lang)}</span>
             )}
-            <span className="text-xs text-[#284035]">/ {lang === 'ne' ? product.unit_label_ne : product.unit_label_en}</span>
+            <span className="text-xs text-[#284035]">/ {normalizeUnitLabel(lang === 'ne' ? product.unit_label_ne : product.unit_label_en, lang)}</span>
           </div>
 
           {shortDesc ? (
@@ -623,7 +623,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 <span className="text-[#496257] block">{lang === 'ne' ? 'न्यूनतम अर्डर (MOQ)' : 'Min Order Qty'}</span>
                 <span className="font-medium text-[#0C2A1E]">
                   {lang === 'ne' ? toNepaliDigits(product.min_order_qty || 1) : product.min_order_qty || 1}{' '}
-                  {lang === 'ne' ? product.unit_label_ne : product.unit_label_en}
+                  {normalizeUnitLabel(lang === 'ne' ? product.unit_label_ne : product.unit_label_en, lang)}
                 </span>
               </div>
               {product.supply_capacity && (

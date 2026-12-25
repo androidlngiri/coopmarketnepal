@@ -85,19 +85,14 @@ export function SafeImage({
             }}
           />
 
-          <div className="relative z-10 flex flex-col items-center max-w-[88%]">
+          <div className="relative z-10 flex flex-col items-center max-w-[90%] gap-1.5">
             <BrandedCrestMark />
-            <p className="mt-2 font-display text-sm sm:text-base font-bold tracking-tight text-[#0C2E22] leading-tight">
+            <p className="font-display text-sm sm:text-base font-bold tracking-tight text-[#0C2E22] leading-snug">
               {lang === 'ne' ? 'सहकारी बजार नेपाल' : 'Sahakari Bazar Nepal'}
             </p>
-            <p className="mt-0.5 text-xs font-semibold tracking-wider text-[#0F6B46]">
-              {lang === 'ne' ? 'सहकारी, उत्पादक तथा किसान उत्पादन' : 'Verified Producer & Cooperative Goods'}
-            </p>
-            {fallbackLabel && (
-              <p className="mt-2 px-2.5 py-0.5 rounded bg-white/90 border border-[#D2DFD7] text-xs font-medium text-[#284035] line-clamp-1">
-                {fallbackLabel}
-              </p>
-            )}
+            <span className="px-2 py-0.5 rounded bg-white/95 border border-[#D2DFD7] text-[11px] font-medium text-[#496257]">
+              {lang === 'ne' ? 'फोटो उपलब्ध छैन' : 'Photo pending'}
+            </span>
           </div>
         </div>
       );

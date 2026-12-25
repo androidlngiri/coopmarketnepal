@@ -128,6 +128,16 @@ export function formatNPR(amount: number, lang: 'ne' | 'en' = 'ne'): string {
   return lang === 'ne' ? `रु. ${toNepaliDigits(formatted)}` : `NPR ${formatted}`;
 }
 
+export function normalizeUnitLabel(rawLabel: string | null | undefined, lang: 'ne' | 'en' = 'ne'): string {
+  const cleaned = String(rawLabel || '').normalize('NFC').trim();
+  if (!cleaned) return '';
+  // Preserve labels that already begin with an ASCII or Devanagari numeral (e.g., '५०० ग्राम', '1 kg pack')
+  if (/^[0-9०-९]/.test(cleaned)) {
+    return cleaned;
+  }
+  return lang === 'ne' ? `१ ${cleaned}` : `1 ${cleaned}`;
+}
+
 export function adToBs(dateInput: string | Date): { year: number; month: number; day: number } | null {
   let targetUtc: number;
   if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
