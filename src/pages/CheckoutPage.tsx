@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Copy, MapPin, Printer, ShieldCheck, Truck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
@@ -86,6 +86,7 @@ export function CheckoutPage() {
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpNotice, setOtpNotice] = useState('');
   const [placing, setPlacing] = useState(false);
+  const submittingRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; address?: string }>({});
   const [confirmedOrders, setConfirmedOrders] = useState<CreatedOrderSummary[] | null>(null);
 
@@ -292,58 +293,64 @@ export function CheckoutPage() {
       );
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPlacing(true);
-    const res = await apiFetch<{ orders: CreatedOrderSummary[]; phoneVerifiedUpdated?: boolean }>(
-      '/api/checkout/place-order',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          items: cart.map((c) => ({ productId: c.productId, quantity: c.quantity })),
-          coopOptions,
-          customerName,
-          customerPhone,
-          customerEmail,
-          deliveryProvince: province,
-          deliveryDistrict: district,
-          deliveryMunicipality: municipality,
-          deliveryWard: ward,
-          deliveryAddress: address,
-          deliveryNote: note,
-          paymentMethod,
-          paymentReference,
-          otpCode: needsOtp ? otpCode.trim() : undefined,
-          idempotencyKey,
-        }),
-      }
-    );
-    setPlacing(false);
-    if (!res.ok) {
-      toast.error(res.error || 'अर्डर पेश गर्न सकिएन।');
-      return;
-    }
-    if (res.data.phoneVerifiedUpdated) {
-      refreshSession().catch(() => undefined);
-    }
     try {
-      window.localStorage.setItem(
-        'guest_checkout_address_v1',
-        JSON.stringify({
-          customerName,
-          customerPhone,
-          customerEmail,
-          province,
-          district,
-          municipality,
-          ward,
-          address,
-        })
+      const res = await apiFetch<{ orders: CreatedOrderSummary[]; phoneVerifiedUpdated?: boolean }>(
+        '/api/checkout/place-order',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            items: cart.map((c) => ({ productId: c.productId, quantity: c.quantity })),
+            coopOptions,
+            customerName: customerName.trim().normalize('NFC'),
+            customerPhone: cleanPhone,
+            customerEmail: customerEmail.trim(),
+            deliveryProvince: province,
+            deliveryDistrict: district.trim().normalize('NFC'),
+            deliveryMunicipality: municipality,
+            deliveryWard: ward.trim(),
+            deliveryAddress: address.trim().normalize('NFC'),
+            deliveryNote: note.trim().normalize('NFC'),
+            paymentMethod,
+            paymentReference: paymentReference.trim(),
+            otpCode: needsOtp ? otpCode.trim() : undefined,
+            idempotencyKey,
+          }),
+        }
       );
-    } catch {
-      // Ignore storage errors
+      if (!res.ok) {
+        toast.error(res.error || 'अर्डर पेश गर्न सकिएन।');
+        return;
+      }
+      if (res.data.phoneVerifiedUpdated) {
+        refreshSession().catch(() => undefined);
+      }
+      try {
+        window.localStorage.setItem(
+          'guest_checkout_address_v1',
+          JSON.stringify({
+            customerName,
+            customerPhone: cleanPhone,
+            customerEmail,
+            province,
+            district,
+            municipality,
+            ward,
+            address,
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      setConfirmedOrders(res.data.orders);
+      clearCart();
+      toast.success(lang === 'ne' ? 'अर्डर सफलतापूर्वक पुष्टि भयो!' : 'Orders confirmed!');
+    } finally {
+      submittingRef.current = false;
+      setPlacing(false);
     }
-    setConfirmedOrders(res.data.orders);
-    clearCart();
-    toast.success(lang === 'ne' ? 'अर्डर सफलतापूर्वक पुष्टि भयो!' : 'Orders confirmed!');
   };
 
   if (confirmedOrders) {
@@ -554,6 +561,7 @@ export function CheckoutPage() {
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'पूरा नाम *' : 'Full Name *'}</label>
                 <Input
                   required
+                  autoComplete="name"
                   value={customerName}
                   onChange={(e) => {
                     setCustomerName(e.target.value);
@@ -568,6 +576,10 @@ export function CheckoutPage() {
                 </label>
                 <Input
                   required
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={14}
                   value={customerPhone}
                   onChange={(e) => {
                     setCustomerPhone(e.target.value);
@@ -644,11 +656,11 @@ export function CheckoutPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'वडा नं.' : 'Ward'}</label>
-                <Input value={ward} onChange={(e) => setWard(e.target.value)} />
+                <Input inputMode="numeric" value={ward} onChange={(e) => setWard(e.target.value)} />
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'इमेल (ऐच्छिक)' : 'Email (Optional)'}</label>
-                <Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
+                <Input type="email" autoComplete="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
               </div>
             </div>
 
@@ -658,6 +670,7 @@ export function CheckoutPage() {
               </label>
               <Input
                 required
+                autoComplete="street-address"
                 value={address}
                 onChange={(e) => {
                   setAddress(e.target.value);

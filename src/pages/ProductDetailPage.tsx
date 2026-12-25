@@ -108,6 +108,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       if (res.ok) {
         setData(res.data);
         setActiveImage(res.data.images[0]?.image_url || '');
+        const pStock = Math.max(1, Math.floor(Number(res.data.product.stock_quantity || 1)));
+        const pMoq = Math.max(1, Math.floor(Number(res.data.product.min_order_qty || 1)));
+        setQty(Math.min(pStock, pMoq));
       } else {
         setError(res.error || 'उत्पादन फेला परेन।');
       }
@@ -148,29 +151,57 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     const rawPrice = Number(p.discount_price_npr || p.price_npr || 0);
     const primaryImg = data.images?.[0]?.image_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
     const absImg = primaryImg.startsWith('http') ? primaryImg : `${window.location.origin}${primaryImg.startsWith('/') ? '' : '/'}${primaryImg}`;
+    const prodName = lang === 'ne' ? p.name_ne || p.name_en : p.name_en || p.name_ne;
     const schema = {
       '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: lang === 'ne' ? p.name_ne || p.name_en : p.name_en || p.name_ne,
-      description: seoDesc.slice(0, 300),
-      image: [absImg],
-      url: `${window.location.origin}/product/${p.slug}`,
-      ...(p.cooperative_name_ne || p.cooperative_name_en
-        ? {
-            brand: {
-              '@type': 'Organization',
-              name: lang === 'ne' ? p.cooperative_name_ne || p.cooperative_name_en : p.cooperative_name_en || p.cooperative_name_ne,
+      '@graph': [
+        {
+          '@type': 'Product',
+          name: prodName,
+          description: seoDesc.slice(0, 300),
+          image: [absImg],
+          url: `${window.location.origin}/product/${p.slug}`,
+          ...(p.cooperative_name_ne || p.cooperative_name_en
+            ? {
+                brand: {
+                  '@type': 'Organization',
+                  name: lang === 'ne' ? p.cooperative_name_ne || p.cooperative_name_en : p.cooperative_name_en || p.cooperative_name_ne,
+                },
+              }
+            : {}),
+          offers: {
+            '@type': 'Offer',
+            url: `${window.location.origin}/product/${p.slug}`,
+            priceCurrency: 'NPR',
+            price: rawPrice > 0 ? String(rawPrice) : undefined,
+            availability: Number(p.stock_quantity ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: lang === 'ne' ? 'गृहपृष्ठ' : 'Home',
+              item: `${window.location.origin}/`,
             },
-          }
-        : {}),
-      offers: {
-        '@type': 'Offer',
-        url: `${window.location.origin}/product/${p.slug}`,
-        priceCurrency: 'NPR',
-        price: rawPrice > 0 ? String(rawPrice) : undefined,
-        availability: Number(p.stock_quantity ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-        itemCondition: 'https://schema.org/NewCondition',
-      },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: lang === 'ne' ? 'बजार' : 'Marketplace',
+              item: `${window.location.origin}/marketplace`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: prodName,
+              item: `${window.location.origin}/product/${p.slug}`,
+            },
+          ],
+        },
+      ],
     };
     script.textContent = JSON.stringify(schema);
     document.head.appendChild(script);
@@ -248,6 +279,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         unitLabelEn: product.unit_label_en,
         imageUrl: activeImage,
         stockQuantity: product.stock_quantity,
+        minOrderQty: Math.max(1, Math.floor(Number(product.min_order_qty || 1))),
       },
       qty
     );
@@ -619,10 +651,17 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             <div className="inline-flex items-center border border-[#D2DFD7] rounded-lg h-11">
               <button
                 type="button"
-                disabled={!canBuy || qty <= 1}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                disabled={!canBuy || qty <= Math.min(Math.max(1, product.stock_quantity), Math.max(1, Number(product.min_order_qty || 1)))}
+                onClick={() =>
+                  setQty((q) =>
+                    Math.max(
+                      Math.min(Math.max(1, product.stock_quantity), Math.max(1, Number(product.min_order_qty || 1))),
+                      q - 1
+                    )
+                  )
+                }
                 className="w-10 h-full inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 cursor-pointer"
-                aria-label="Decrease quantity"
+                aria-label={lang === 'ne' ? 'परिमाण घटाउनुहोस्' : 'Decrease quantity'}
               >
                 <Minus className="w-4 h-4" />
               </button>

@@ -96,22 +96,26 @@ export function ProductCard({
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!canBuy) return;
-    addToCart({
-      productId: product.id,
-      slug: product.slug,
-      cooperativeId: product.cooperative_id,
-      cooperativeSlug: product.cooperative_slug,
-      storeNameNe: product.store_name_ne,
-      storeNameEn: product.store_name_en,
-      nameNe: product.name_ne,
-      nameEn: product.name_en,
-      priceNpr: product.price_npr,
-      discountPriceNpr: product.discount_price_npr,
-      unitLabelNe: product.unit_label_ne,
-      unitLabelEn: product.unit_label_en,
-      imageUrl: product.image_url || '',
-      stockQuantity: product.stock_quantity,
-    });
+    addToCart(
+      {
+        productId: product.id,
+        slug: product.slug,
+        cooperativeId: product.cooperative_id,
+        cooperativeSlug: product.cooperative_slug,
+        storeNameNe: product.store_name_ne,
+        storeNameEn: product.store_name_en,
+        nameNe: product.name_ne,
+        nameEn: product.name_en,
+        priceNpr: product.price_npr,
+        discountPriceNpr: product.discount_price_npr,
+        unitLabelNe: product.unit_label_ne,
+        unitLabelEn: product.unit_label_en,
+        imageUrl: product.image_url || '',
+        stockQuantity: product.stock_quantity,
+        minOrderQty: moq,
+      },
+      moq
+    );
     toast.success(lang === 'ne' ? `${title} कार्टमा थपियो` : `${title} added to cart`);
   };
 

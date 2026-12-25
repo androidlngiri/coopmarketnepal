@@ -99,7 +99,7 @@ export function MobileBottomNav() {
                 <Icon className="w-[19px] h-[19px]" strokeWidth={tab.active ? 2.4 : 1.9} />
               </div>
               <span
-                className={`text-[12px] leading-none whitespace-nowrap truncate max-w-full ${
+                className={`text-[12px] leading-snug py-0.5 whitespace-nowrap truncate max-w-full ${
                   tab.active ? 'font-bold' : 'font-medium'
                 }`}
               >

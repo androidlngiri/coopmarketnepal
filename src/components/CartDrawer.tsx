@@ -180,21 +180,24 @@ export function CartDrawer() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        {minOrder > 0 && coopSubtotal < minOrder && (
-                          <p className="text-xs text-[#9A6008]">
-                            {lang === 'ne'
-                              ? `न्यूनतम अर्डर रकम: ${formatNPR(minOrder, lang)}`
-                              : `Minimum order: ${formatNPR(minOrder, lang)}`}
-                          </p>
-                        )}
                       </div>
+                    )}
+
+                    {deliv && minOrder > 0 && coopSubtotal < minOrder && (
+                      <p className="text-xs text-[#9A6008] bg-[#FDF5E4] border border-[#F3D7A0] rounded-lg px-2.5 py-1.5">
+                        {lang === 'ne'
+                          ? `न्यूनतम अर्डर रकम: ${formatNPR(minOrder, lang)} (थप ${formatNPR(minOrder - coopSubtotal, lang)})`
+                          : `Minimum order: ${formatNPR(minOrder, lang)} (add ${formatNPR(minOrder - coopSubtotal, lang)})`}
+                      </p>
                     )}
 
                     {items.map((item) => {
                       const unitPrice =
                         item.discountPriceNpr && item.discountPriceNpr > 0 ? item.discountPriceNpr : item.priceNpr;
-                      const maxStock = Math.max(1, item.stockQuantity || 99);
+                      const maxStock = Math.max(1, Math.floor(Number(item.stockQuantity || 1)));
+                      const itemMoq = Math.min(maxStock, Math.max(1, Math.floor(Number(item.minOrderQty || 1))));
                       const atStockMax = item.quantity >= maxStock;
+                      const atMoqMin = item.quantity <= itemMoq;
                       const openProduct = () => {
                         if (!item.slug) return;
                         setCartOpen(false);
@@ -222,14 +225,16 @@ export function CartDrawer() {
                             </button>
                             <p className="text-xs text-[#284035] tabular-nums">
                               {formatNPR(unitPrice, lang)} · {lang === 'ne' ? item.unitLabelNe : item.unitLabelEn}
+                              {itemMoq > 1 ? (lang === 'ne' ? ` · न्यूनतम: ${toNepaliDigits(itemMoq)}` : ` · MOQ: ${itemMoq}`) : ''}
                             </p>
-                            <div className="mt-2 flex items-center justify-between">
+                            <div className="mt-2 flex items-center justify-between gap-2">
                               <div className="inline-flex items-center border border-[#D2DFD7] rounded-lg">
                                 <button
                                   type="button"
+                                  disabled={itemMoq > 1 && atMoqMin}
                                   onClick={() => updateCartQty(item.productId, item.quantity - 1)}
-                                  className="h-7 w-7 inline-flex items-center justify-center hover:bg-[#E8EFEA] cursor-pointer"
-                                  aria-label="Decrease quantity"
+                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                  aria-label={lang === 'ne' ? 'परिमाण घटाउनुहोस्' : 'Decrease quantity'}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
@@ -240,20 +245,27 @@ export function CartDrawer() {
                                   type="button"
                                   disabled={atStockMax}
                                   onClick={() => updateCartQty(item.productId, item.quantity + 1)}
-                                  className="h-7 w-7 inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                                  aria-label="Increase quantity"
+                                  className="h-8 w-8 inline-flex items-center justify-center hover:bg-[#E8EFEA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                  aria-label={lang === 'ne' ? 'परिमाण बढाउनुहोस्' : 'Increase quantity'}
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                 </button>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => removeFromCart(item.productId)}
-                                className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
-                                aria-label="Remove item"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="flex items-center gap-2">
+                                {atStockMax && (
+                                  <span className="text-[11px] text-[#9A6008]">
+                                    {lang === 'ne' ? 'अधिकतम स्टक' : 'Max stock'}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFromCart(item.productId)}
+                                  className="text-[#496257] hover:text-[#DC2626] p-1 cursor-pointer"
+                                  aria-label={lang === 'ne' ? 'वस्तु हटाउनुहोस्' : 'Remove item'}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         </div>

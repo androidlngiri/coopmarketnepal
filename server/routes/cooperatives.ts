@@ -129,7 +129,8 @@ cooperativesRouter.post('/ai-document-ocr', rateLimit('coop_ai_ocr', 10, 10 * 60
 });
 
 function slugify(input: string): string {
-  return input
+  return String(input || '')
+    .normalize('NFC')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

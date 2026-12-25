@@ -43,6 +43,7 @@ export interface CartItem {
   imageUrl: string;
   quantity: number;
   stockQuantity: number;
+  minOrderQty?: number;
 }
 
 interface AppContextValue {
@@ -90,6 +91,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return [];
     }
   });
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -152,27 +157,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [navigate]);
 
   const addToCart = useCallback((item: Omit<CartItem, 'quantity'>, qty = 1) => {
+    const safeStock = Math.max(0, Math.floor(Number(item.stockQuantity || 0)));
+    if (safeStock <= 0) return;
+    const rawMoq = Math.max(1, Math.floor(Number(item.minOrderQty || 1)));
+    const effectiveMoq = Math.min(safeStock, rawMoq);
+    const safeAddQty = Math.max(1, Math.floor(Number(qty || 1)));
+
     setCart((prev) => {
       const existing = prev.find((c) => c.productId === item.productId);
       if (existing) {
+        const nextQty = Math.min(safeStock, Math.max(effectiveMoq, existing.quantity + safeAddQty));
         return prev.map((c) =>
           c.productId === item.productId
-            ? { ...c, quantity: Math.min(item.stockQuantity, c.quantity + qty) }
+            ? { ...c, stockQuantity: safeStock, minOrderQty: rawMoq, quantity: nextQty }
             : c
         );
       }
-      return [...prev, { ...item, quantity: Math.min(item.stockQuantity, Math.max(1, qty)) }];
+      const initialQty = Math.min(safeStock, Math.max(effectiveMoq, safeAddQty));
+      return [...prev, { ...item, stockQuantity: safeStock, minOrderQty: rawMoq, quantity: initialQty }];
     });
     setCartOpen(true);
   }, []);
 
   const updateCartQty = useCallback((productId: string, qty: number) => {
-    if (qty <= 0) {
+    const safeQty = Math.floor(Number(qty));
+    if (!Number.isFinite(safeQty) || safeQty <= 0) {
       setCart((prev) => prev.filter((c) => c.productId !== productId));
       return;
     }
     setCart((prev) =>
-      prev.map((c) => (c.productId === productId ? { ...c, quantity: Math.min(c.stockQuantity, qty) } : c))
+      prev.map((c) => {
+        if (c.productId !== productId) return c;
+        const safeStock = Math.max(1, Math.floor(Number(c.stockQuantity || 1)));
+        const effectiveMoq = Math.min(safeStock, Math.max(1, Math.floor(Number(c.minOrderQty || 1))));
+        const clamped = Math.min(safeStock, Math.max(effectiveMoq, safeQty));
+        return { ...c, quantity: clamped };
+      })
     );
   }, []);
 

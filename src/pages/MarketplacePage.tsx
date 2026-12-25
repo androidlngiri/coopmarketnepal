@@ -199,7 +199,9 @@ export function MarketplacePage() {
     if (minVal !== null && Number.isFinite(minVal) && activePrice < minVal) return false;
     if (maxVal !== null && Number.isFinite(maxVal) && activePrice > maxVal) return false;
     if (organicOnly) {
-      const hay = `${p.name_ne || ''} ${p.name_en || ''} ${p.short_description_ne || ''} ${p.short_description_en || ''}`.toLowerCase();
+      const hay = `${p.name_ne || ''} ${p.name_en || ''} ${p.short_description_ne || ''} ${p.short_description_en || ''}`
+        .normalize('NFC')
+        .toLowerCase();
       if (!/(अर्गानिक|अर्ग्यानिक|जैविक|organic)/i.test(hay)) return false;
     }
     return true;

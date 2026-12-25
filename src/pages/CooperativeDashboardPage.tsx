@@ -4007,8 +4007,8 @@ export function CooperativeDashboardPage() {
                 {[
                   { labelNe: '१०% छुट', labelEn: '10% OFF', code: 'SAVE10', titleNe: 'विशेष १०% छुट', type: 'percentage', val: '10' },
                   { labelNe: '१५% छुट', labelEn: '15% OFF', code: 'SAVE15', titleNe: 'बम्पर १५% छुट', type: 'percentage', val: '15' },
-                  { labelNe: 'रु. १०० छुट', labelEn: 'Rs. 100 OFF', code: 'FLAT100', titleNe: 'रु. १०० सिधा छुट', type: 'flat', val: '100' },
-                  { labelNe: 'रु. २५० छुट', labelEn: 'Rs. 250 OFF', code: 'FLAT250', titleNe: 'रु. २५० विशेष छुट', type: 'flat', val: '250' },
+                  { labelNe: 'रु. १०० छुट', labelEn: 'NPR 100 OFF', code: 'FLAT100', titleNe: 'रु. १०० सिधा छुट', type: 'flat', val: '100' },
+                  { labelNe: 'रु. २५० छुट', labelEn: 'NPR 250 OFF', code: 'FLAT250', titleNe: 'रु. २५० विशेष छुट', type: 'flat', val: '250' },
                 ].map((preset) => (
                   <button
                     key={preset.code}

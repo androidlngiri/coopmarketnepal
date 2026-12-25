@@ -267,7 +267,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
 
   const filteredItems = useMemo(() => {
     const base = compact ? items.filter((i) => i.featured) : items;
-    const q = query.trim().toLowerCase();
+    const q = query.trim().normalize('NFC').toLowerCase();
     if (!q) return base;
     return items.filter((item) => {
       const hay = [
@@ -278,6 +278,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
         ...item.keywords,
       ]
         .join(' ')
+        .normalize('NFC')
         .toLowerCase();
       return hay.includes(q);
     });
@@ -427,11 +428,13 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
               onChange={(e) => {
                 setQuery(e.target.value);
                 if (e.target.value.trim()) {
+                  const needle = e.target.value.trim().normalize('NFC').toLowerCase();
                   const first = items.find((i) =>
                     [i.questionNe, i.answerNe, i.questionEn, i.answerEn, ...i.keywords]
                       .join(' ')
+                      .normalize('NFC')
                       .toLowerCase()
-                      .includes(e.target.value.trim().toLowerCase())
+                      .includes(needle)
                   );
                   if (first) setOpenId(first.id);
                 }
