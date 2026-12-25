@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
+import { DEFAULT_FAQ_ITEMS, FaqSection } from '../components/FaqSection';
 
 interface LegalDocContent {
   titleNe: string;
@@ -87,22 +88,14 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
     const scriptId = 'ld-json-faq';
     document.getElementById(scriptId)?.remove();
     if (doc !== 'faq') return;
-    const paragraphs = lang === 'ne' ? bodyNe : bodyEn;
-    const mainEntity = paragraphs
-      .map((para) => {
-        const parts = para.split(/\s*[—–]\s*(?:उ:|A:)\s*/);
-        if (parts.length < 2) return null;
-        const q = parts[0].replace(/^(?:प्र:|Q:)\s*/, '').trim();
-        const a = parts.slice(1).join(' ').trim();
-        if (!q || !a) return null;
-        return {
-          '@type': 'Question',
-          name: q,
-          acceptedAnswer: { '@type': 'Answer', text: a },
-        };
-      })
-      .filter(Boolean);
-    if (mainEntity.length === 0) return;
+    const mainEntity = DEFAULT_FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: lang === 'ne' ? item.questionNe : item.questionEn,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: lang === 'ne' ? item.answerNe : item.answerEn,
+      },
+    }));
     const script = document.createElement('script');
     script.id = scriptId;
     script.type = 'application/ld+json';
@@ -115,18 +108,41 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
     return () => {
       document.getElementById(scriptId)?.remove();
     };
-  }, [doc, lang, bodyNe, bodyEn]);
+  }, [doc, lang]);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-      <h1 className="font-display text-3xl font-bold text-[#0C2A1E] border-b border-[#D2DFD7] pb-4">
-        {lang === 'ne' ? titleNe : titleEn}
-      </h1>
-      <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
-        {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
-          <p key={idx}>{para}</p>
-        ))}
-      </div>
+    <div className={`${doc === 'faq' ? 'max-w-4xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-6`}>
+      <header className="border-b border-[#D2DFD7] pb-4 space-y-1.5">
+        <h1 className="font-display text-3xl font-bold text-[#0C2A1E]">
+          {lang === 'ne' ? titleNe : titleEn}
+        </h1>
+        {doc === 'faq' && (
+          <p className="text-sm sm:text-base text-[#284035]">
+            {lang === 'ne'
+              ? 'ग्राहक र किसान/विक्रेताका लागि सरल भाषामा तयार पारिएका मुख्य प्रश्न र तिनका तुरुन्त उत्तर।'
+              : 'Plain-language answers organized for shoppers, farmers, cooperatives, and home-based sellers.'}
+          </p>
+        )}
+      </header>
+
+      {doc === 'faq' ? (
+        <div className="space-y-8">
+          <FaqSection showSearch />
+          {customContent && (lang === 'ne' ? customContent.bodyNe : customContent.bodyEn)?.length ? (
+            <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
+              {(lang === 'ne' ? customContent.bodyNe || [] : customContent.bodyEn || []).map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="bg-white border border-[#D2DFD7] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#284035] leading-relaxed">
+          {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
+            <p key={idx}>{para}</p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
