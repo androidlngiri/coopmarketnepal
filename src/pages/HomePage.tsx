@@ -625,6 +625,99 @@ export function HomePage() {
           })()}
         </section>
       )}
+
+      {/* Section 5: Frequently Asked Questions & Official References */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="border-b border-[#D2DFD7] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0C2A1E]">
+              {lang === 'ne' ? 'बारम्बार सोधिने प्रश्नहरू' : 'Frequently Asked Questions'}
+            </h2>
+            <p className="text-sm text-[#284035] mt-1">
+              {lang === 'ne'
+                ? 'खरिद, घरैबाट बिक्री सुरु गर्ने प्रक्रिया, थोक कोटेशन र प्रमाणीकरण बारे छोटो उत्तर।'
+                : 'Quick answers on buying, selling from home, B2B quotations, and verification.'}
+            </p>
+          </div>
+          <a
+            href="/faq"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/faq');
+            }}
+            className="text-xs font-semibold text-[#0F6B46] hover:underline whitespace-nowrap"
+          >
+            {lang === 'ne' ? 'सबै प्रश्न हेर्नुहोस् →' : 'View all FAQs →'}
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            {
+              qNe: 'के खाता नखोली सामान किन्न सकिन्छ?',
+              aNe: 'हो, अतिथि चेकआउट (Guest Checkout) बाट खाता नबनाई नै खुद्रा अर्डर गर्न र सुरक्षा टोकन प्रयोग गरी अर्डर ट्र्याक गर्न सकिन्छ।',
+              qEn: 'Can I buy without creating an account?',
+              aEn: 'Yes. Guest checkout lets you place retail orders without registering and track them with a secure token.',
+            },
+            {
+              qNe: 'के घरमै उत्पादन गर्ने व्यक्ति वा सानो उद्यमीले पनि पसल खोल्न सक्छन्?',
+              aNe: 'हो, दर्ता भएका सहकारी मात्र होइन, कृषक समूह, महिला उद्यमी समूह, घरेलु उद्योग र घरमै उत्पादन गर्ने व्यक्तिगत उत्पादकहरूले पनि मोबाइल OTP बाट छिटो पसल खोल्न सक्छन्।',
+              qEn: 'Can home-based or individual producers open a shop?',
+              aEn: 'Yes. Beyond registered cooperatives, farmer groups, women producer groups, cottage industries, and home-based producers can launch quickly with mobile OTP.',
+            },
+            {
+              qNe: 'थोक अर्डर, कोटेशन (RFQ) वा प्रत्यक्ष मोलमोलाइ कसरी गर्ने?',
+              aNe: 'लगइन गरी कुनै पनि उत्पादन वा संस्थाको पसल पृष्ठबाट सिधै कोटेशन माग (RFQ), थोक अर्डर, दरभाउ वार्ता वा १:१ प्रत्यक्ष संवाद सुरु गर्न सकिन्छ।',
+              qEn: 'How do bulk orders, RFQs, or direct negotiations work?',
+              aEn: 'Sign in and request a quotation (RFQ), place bulk orders, negotiate terms, or start a 1:1 chat directly from any product or storefront page.',
+            },
+            {
+              qNe: 'उत्पादनको वास्तविक बजार मूल्य र विवरण कसरी जाँच्ने?',
+              aNe: 'प्लेटफर्मले कृषि बजार सूचना प्रणाली (AMPIS Nepal) को आधिकारिक सन्दर्भ लिङ्क प्रदान गर्छ र प्रत्येक पसलको प्रमाणीकरण स्तर स्पष्ट रूपमा देखाउँछ।',
+              qEn: 'How can buyers verify reference prices and seller trust?',
+              aEn: 'We reference Nepal’s official Agricultural Market Information System (AMPIS Nepal) and display clear verification tiers on every storefront.',
+            },
+          ].map((item) => (
+            <article key={item.qEn} className="bg-white border border-[#D2DFD7] rounded-xl p-5 space-y-2">
+              <h3 className="text-base font-semibold text-[#0C2A1E] leading-snug">
+                {lang === 'ne' ? item.qNe : item.qEn}
+              </h3>
+              <p className="text-sm text-[#284035] leading-relaxed">
+                {lang === 'ne' ? item.aNe : item.aEn}
+              </p>
+            </article>
+          ))}
+        </div>
+
+        <div className="bg-[#F8FAF8] border border-[#D2DFD7] rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#496257]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold text-[#284035]">
+              {lang === 'ne' ? 'आधिकारिक सन्दर्भ:' : 'Official References:'}
+            </span>
+            <a
+              href="https://ampis.gov.np"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#0F6B46] hover:underline"
+            >
+              AMPIS Nepal (ampis.gov.np)
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://deoc.gov.np"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#0F6B46] hover:underline"
+            >
+              {lang === 'ne' ? 'सहकारी विभाग नेपाल (deoc.gov.np)' : 'Department of Cooperatives (deoc.gov.np)'}
+            </a>
+          </div>
+          <span className="shrink-0 tabular-nums">
+            {lang === 'ne' ? 'पछिल्लो अद्यावधिक: ' : 'Last updated: '}
+            <time dateTime="2026-12-24">{lang === 'ne' ? '२०२६-१२-२४' : '2026-12-24'}</time>
+          </span>
+        </div>
+      </section>
     </div>
   );
 }
