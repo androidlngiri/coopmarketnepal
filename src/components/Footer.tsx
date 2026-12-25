@@ -29,7 +29,7 @@ export function Footer() {
               : "Sahakari Bazar Nepal connects cooperatives, agricultural producers, farmers, women's producer groups, marketing organizations, and cottage industries with retail and B2B digital commerce."}
           </p>
           <p className="text-xs sm:text-sm text-[#A9C2B6] tabular-nums">
-            {lang === 'ne' ? `आजको मिति: ${todayBs}` : `Date: ${todayBs}`}
+            {lang === 'ne' ? `आज मिति: ${todayBs}` : `Date: ${todayBs}`}
           </p>
           <div className="pt-1">
             <PWAInstallButton variant="footer" />
