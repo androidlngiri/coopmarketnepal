@@ -24,6 +24,9 @@ export function BusinessBuyersPage() {
       titleEn: 'Formal Quotations (RFQ)',
       descNe: 'आवश्यक परिमाण, डेलिभरी स्थान र समयसीमा खुलाएर एक वा बढी सहकारीसँग मूल्य प्रस्ताव माग्नुहोस्।',
       descEn: 'Request structured quotes specifying volume, delivery location, and schedule from verified cooperatives.',
+      ctaNe: 'कोटेशन सुरु गर्नुहोस्',
+      ctaEn: 'Start RFQ',
+      href: b2bTarget,
     },
     {
       icon: PackageCheck,
@@ -31,6 +34,9 @@ export function BusinessBuyersPage() {
       titleEn: 'Bulk Orders & Capacity',
       descNe: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि न्यूनतम अर्डर परिमाण (MOQ) र नियमित आपूर्ति क्षमता तुलना गर्नुहोस्।',
       descEn: 'Compare MOQ and recurring supply capacity tailored for hotels, marts, distributors, and institutions.',
+      ctaNe: 'थोक सूची हेर्नुहोस्',
+      ctaEn: 'Browse Wholesale',
+      href: '/marketplace?b2bOnly=1',
     },
     {
       icon: Handshake,
@@ -38,6 +44,9 @@ export function BusinessBuyersPage() {
       titleEn: 'Direct Price Negotiation',
       descNe: 'बिचौलिया बिना उत्पादक संस्थासँग सिधै दरभाउ, प्याकेजिङ र भुक्तानी सर्तमा सहमति गर्नुहोस्।',
       descEn: 'Negotiate rates, packaging, and delivery terms directly with producers without intermediaries.',
+      ctaNe: 'वार्ता प्यानल खोल्नुहोस्',
+      ctaEn: 'Open Negotiations',
+      href: b2bTarget,
     },
     {
       icon: Users,
@@ -45,6 +54,9 @@ export function BusinessBuyersPage() {
       titleEn: 'Collaborative Group Orders',
       descNe: 'ठूलो परिमाण पूरा गर्न धेरै सहकारी वा कृषक समूहको उत्पादन एकै ठाउँमा जोडेर खरिद गर्नुहोस्।',
       descEn: 'Pool supply across multiple cooperatives or producer groups to fulfill large wholesale orders.',
+      ctaNe: 'सामूहिक अर्डर हेर्नुहोस्',
+      ctaEn: 'View Group Orders',
+      href: b2bTarget,
     },
   ];
 
@@ -104,13 +116,29 @@ export function BusinessBuyersPage() {
           {capabilities.map((cap) => {
             const Icon = cap.icon;
             return (
-              <article key={cap.titleEn} className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
-                <span className="w-10 h-10 rounded-xl bg-[#EBF2FA] text-[#1D4E89] flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
+              <a
+                key={cap.titleEn}
+                href={cap.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(cap.href);
+                }}
+                className="group bg-white border border-[#E5E7EB] hover:border-[#1D4E89]/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89] rounded-xl p-5 flex flex-col justify-between gap-4 transition-all duration-150 cursor-pointer"
+              >
+                <div className="space-y-3">
+                  <span className="w-10 h-10 rounded-xl bg-[#EBF2FA] text-[#1D4E89] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <h3 className="text-base sm:text-lg font-bold text-[#18181B] group-hover:text-[#1D4E89] transition-colors">
+                    {lang === 'ne' ? cap.titleNe : cap.titleEn}
+                  </h3>
+                  <p className="text-sm text-[#1F2937] leading-relaxed">{lang === 'ne' ? cap.descNe : cap.descEn}</p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4E89] group-hover:underline">
+                  <span>{lang === 'ne' ? cap.ctaNe : cap.ctaEn}</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#18181B]">{lang === 'ne' ? cap.titleNe : cap.titleEn}</h3>
-                <p className="text-sm text-[#1F2937] leading-relaxed">{lang === 'ne' ? cap.descNe : cap.descEn}</p>
-              </article>
+              </a>
             );
           })}
         </div>

@@ -72,7 +72,7 @@ interface MarketplacePayload {
 }
 
 export function HomePage() {
-  const { lang, navigate, user } = useApp();
+  const { lang, navigate, user, cart } = useApp();
   const isCoopUser = Boolean(user && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff'));
   const isSuperAdmin = user?.role === 'super_admin';
   const coopCtaPath = isSuperAdmin ? '/super-admin' : isCoopUser ? '/cooperative' : '/register-cooperative';
@@ -353,6 +353,9 @@ export function HomePage() {
               stepEn: '1. Choose Local Goods',
               descNe: 'जिल्ला वा वर्ग अनुसार शुद्ध मह, चिया, ढाका, अचार जस्ता वस्तु छान्नुहोस्।',
               descEn: 'Browse fresh honey, tea, Dhaka, pickles, and farm goods by district.',
+              ctaNe: 'बजार हेर्नुहोस्',
+              ctaEn: 'Browse Marketplace',
+              href: '/marketplace',
               color: 'bg-[#EBF2FA] text-[#1D4E89]',
             },
             {
@@ -361,6 +364,9 @@ export function HomePage() {
               stepEn: '2. Order Without Account',
               descNe: 'खाता नखोली नै Guest Checkout बाट सुरक्षित रूपमा अर्डर पुष्टि गर्नुहोस्।',
               descEn: 'Place your order fast via Guest Checkout with COD, QR, or bank transfer.',
+              ctaNe: cart.length > 0 ? 'चेकआउटमा जानुहोस्' : 'वस्तु छानेर अर्डर गर्नुहोस्',
+              ctaEn: cart.length > 0 ? 'Go to Checkout' : 'Pick & Order Now',
+              href: cart.length > 0 ? '/checkout' : '/marketplace',
               color: 'bg-[#EAF4EE] text-[#0F6B46]',
             },
             {
@@ -369,20 +375,37 @@ export function HomePage() {
               stepEn: '3. Receive & Track',
               descNe: 'सुरक्षित कोडबाट अर्डरको स्थिति हेर्नुहोस् र सिधै उत्पादकबाट सामान पाउनुहोस्।',
               descEn: 'Track delivery with your code and receive goods straight from the producer.',
+              ctaNe: 'अर्डर ट्र्याक गर्नुहोस्',
+              ctaEn: 'Track Order',
+              href: '/track-order',
               color: 'bg-[#FFF7ED] text-[#9A3412]',
             },
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.stepEn} className="bg-white border border-[#E5E7EB] rounded-xl p-5 flex items-start gap-4">
+              <a
+                key={item.stepEn}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.href);
+                }}
+                className="group bg-white border border-[#E5E7EB] hover:border-[#0F6B46]/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6B46] rounded-xl p-5 flex items-start gap-4 transition-all duration-150 cursor-pointer"
+              >
                 <span className={`w-11 h-11 rounded-xl ${item.color} flex items-center justify-center shrink-0`}>
                   <Icon className="w-5 h-5" />
                 </span>
-                <div className="space-y-1">
-                  <h3 className="text-base sm:text-lg font-bold text-[#18181B]">{lang === 'ne' ? item.stepNe : item.stepEn}</h3>
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <h3 className="text-base sm:text-lg font-bold text-[#18181B] group-hover:text-[#0F6B46] transition-colors">
+                    {lang === 'ne' ? item.stepNe : item.stepEn}
+                  </h3>
                   <p className="text-sm text-[#1F2937] leading-relaxed">{lang === 'ne' ? item.descNe : item.descEn}</p>
+                  <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-semibold text-[#0F6B46] group-hover:underline">
+                    <span>{lang === 'ne' ? item.ctaNe : item.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
                 </div>
-              </div>
+              </a>
             );
           })}
         </div>
@@ -617,6 +640,9 @@ export function HomePage() {
                 titleEn: 'Fast Mobile OTP Setup',
                 descNe: 'झन्झट बिना मोबाइल नम्बर प्रमाणित गरी केही मिनेटमै अनलाइन पसल खोल्नुहोस्।',
                 descEn: 'Verify your phone via OTP and launch your digital store in minutes.',
+                ctaNe: isCoopUser ? 'ड्यासबोर्ड खोल्नुहोस्' : 'अहिले दर्ता गर्नुहोस्',
+                ctaEn: isCoopUser ? 'Open Dashboard' : 'Register Now',
+                href: coopCtaPath,
               },
               {
                 icon: QrCode,
@@ -624,6 +650,9 @@ export function HomePage() {
                 titleEn: 'Own Storefront & QR Poster',
                 descNe: 'तपाईंको पसलको लिंक र QR कोड WhatsApp र Facebook मा एक क्लिकमै सेयर गर्नुहोस्।',
                 descEn: 'Share your storefront link and printable QR poster on WhatsApp & Facebook.',
+                ctaNe: isCoopUser ? 'पसल लिंक / QR' : 'पसलहरू हेर्नुहोस्',
+                ctaEn: isCoopUser ? 'Store Link & QR' : 'View Storefronts',
+                href: isCoopUser ? '/cooperative?tab=store_builder' : '/cooperatives',
               },
               {
                 icon: ShieldCheck,
@@ -631,6 +660,9 @@ export function HomePage() {
                 titleEn: 'Clear Verification Badge',
                 descNe: 'प्रमाणित संस्था, सक्रिय समूह वा फोन-प्रमाणित घरैको उत्पादक भन्ने स्पष्ट पहिचान।',
                 descEn: 'Display verified organization, community group, or phone-verified badges.',
+                ctaNe: 'संस्था निर्देशिका',
+                ctaEn: 'Explore Directory',
+                href: '/cooperatives',
               },
               {
                 icon: PackageCheck,
@@ -638,17 +670,36 @@ export function HomePage() {
                 titleEn: 'Direct Profit & Bulk Orders',
                 descNe: 'खुद्रा मात्र होइन, होटल र मार्टबाट सिधै थोक अर्डर र कोटेशन पाउनुहोस्।',
                 descEn: 'Keep fair margins on retail orders and unlock direct wholesale inquiries.',
+                ctaNe: 'थोक B2B हेर्नुहोस्',
+                ctaEn: 'Explore B2B',
+                href: '/business',
               },
             ].map((card) => {
               const Icon = card.icon;
               return (
-                <div key={card.titleEn} className="rounded-xl bg-white/10 border border-white/15 p-4 space-y-2">
-                  <span className="w-9 h-9 rounded-lg bg-[#F0B44C]/20 text-[#F0B44C] flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
+                <a
+                  key={card.titleEn}
+                  href={card.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(card.href);
+                  }}
+                  className="group rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F0B44C]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0B44C] p-4 flex flex-col justify-between gap-3 transition-all duration-150 cursor-pointer"
+                >
+                  <div className="space-y-2">
+                    <span className="w-9 h-9 rounded-lg bg-[#F0B44C]/20 text-[#F0B44C] flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <h3 className="text-base font-bold text-white leading-snug group-hover:text-[#F0B44C] transition-colors">
+                      {lang === 'ne' ? card.titleNe : card.titleEn}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#F3F4F6] leading-relaxed">{lang === 'ne' ? card.descNe : card.descEn}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#F0B44C] group-hover:underline">
+                    <span>{lang === 'ne' ? card.ctaNe : card.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </span>
-                  <h3 className="text-base font-bold text-white leading-snug">{lang === 'ne' ? card.titleNe : card.titleEn}</h3>
-                  <p className="text-xs sm:text-sm text-[#F3F4F6] leading-relaxed">{lang === 'ne' ? card.descNe : card.descEn}</p>
-                </div>
+                </a>
               );
             })}
           </div>
