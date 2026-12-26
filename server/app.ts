@@ -224,7 +224,18 @@ export function createExpressApp() {
         ? 'https://sahakaribazar.com'
         : baseUrl;
     res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /cooperative\nDisallow: /super-admin\nDisallow: /api/\nSitemap: ${canonicalBase}/sitemap.xml\n`
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Allow: /cooperatives',
+        'Disallow: /cooperative$',
+        'Disallow: /cooperative/',
+        'Disallow: /super-admin$',
+        'Disallow: /super-admin/',
+        'Disallow: /api/',
+        `Sitemap: ${canonicalBase}/sitemap.xml`,
+        '',
+      ].join('\n')
     );
   });
 
