@@ -29,12 +29,12 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
       titleNe: 'सहकारी बजार नेपालको बारेमा',
       titleEn: 'About Sahakari Bazar Nepal',
       bodyNe: [
-        'सहकारी बजार नेपाल (sahakaribazar.com) नेपालभरका उत्पादक/बजारीकरण/कृषि/बहुउद्देश्यीय सहकारी, कृषक समूह, महिला उत्पादक तथा उद्यमी समूह, बीउ/दुग्ध/फलफूल उत्पादक समूह, घरेलु उद्योग, कृषि फर्म र स्थानीय उत्पादकहरूलाई एउटै डिजिटल व्यापार प्रणालीमा जोड्ने साझा प्लेटफर्म हो।',
-        'यहाँ खुद्रा खरिद मात्र नभई B2B थोक अर्डर, कोटेशन (RFQ), प्रत्यक्ष दरभाउ तथा सर्त वार्ता, र क्रेता–विक्रेता १:१ प्रत्यक्ष संवाद (कागजात तथा छवि आदानप्रदान सहित) को सम्पूर्ण सुविधा उपलब्ध छ।',
+        'सहकारी बजार नेपाल (sahakaribazar.com) नेपालभरका उत्पादक/बजारीकरण/कृषि/बहुउद्देश्यीय सहकारी, सहकारी सदस्य (coop members), कृषक समूह, महिला उत्पादक तथा उद्यमी समूह, बीउ/दुग्ध/फलफूल उत्पादक समूह, घरेलु उद्योग, कृषि फर्म र घरमै उत्पादन गर्ने उद्यमी (home producers) हरूलाई एउटै डिजिटल व्यापार प्रणालीमा जोड्ने साझा प्लेटफर्म हो।',
+        'Sahakari Bazar लाई प्रयोगकर्ताहरूले Sahakari Bajar, Coop Market वा Coop Bazar Nepal का नामले पनि चिन्छन्। यहाँ खुद्रा खरिद मात्र नभई B2B थोक अर्डर, कोटेशन (RFQ), प्रत्यक्ष दरभाउ तथा सर्त वार्ता, र क्रेता–विक्रेता १:१ प्रत्यक्ष संवाद (कागजात तथा छवि आदानप्रदान सहित) को सम्पूर्ण सुविधा उपलब्ध छ।',
       ],
       bodyEn: [
-        'Sahakari Bazar Nepal (sahakaribazar.com) unites Nepal’s cooperatives, farmers’ groups, women’s producer and entrepreneur groups, seed/dairy/vegetable producer groups, cottage and small industries, agro farms, and local manufacturers on a unified digital trading platform.',
-        'In addition to multi-vendor retail checkout, the platform provides national B2B bulk ordering, formal quotations (RFQ), direct commercial-term negotiations, and real-time 1:1 buyer-seller chat with document sharing.',
+        'Sahakari Bazar Nepal (sahakaribazar.com), also searched as Sahakari Bajar, Coop Market, or Coop Bazar Nepal, unites Nepal’s cooperatives, coop members, farmers’ groups, women’s producer and entrepreneur groups, seed/dairy/vegetable producer groups, cottage and small industries, agro farms, and home producers on a unified cooperative platform.',
+        'In addition to multi-vendor retail checkout for local products, the platform provides national B2B bulk ordering, formal quotations (RFQ), direct commercial-term negotiations, and real-time 1:1 buyer-seller chat with document sharing.',
       ],
     },
     faq: {

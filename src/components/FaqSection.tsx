@@ -189,7 +189,7 @@ export const DEFAULT_FAQ_ITEMS: FaqItem[] = [
     ctaLabelNe: 'घरमै बनाइएका वस्तु हेर्नुहोस्',
     ctaLabelEn: 'Browse Homemade Goods',
     ctaHref: '/marketplace?orgType=home_based_producer',
-    keywords: ['homemade', 'local', 'achar', 'honey', 'घरमै', 'घरेलु', 'अचार', 'मह', 'शुद्ध'],
+    keywords: ['homemade', 'home producer', 'local', 'product', 'achar', 'honey', 'घरमै', 'घरेलु', 'उत्पादन', 'अचार', 'मह', 'शुद्ध'],
   },
   {
     id: 'verify-prices',
@@ -219,7 +219,7 @@ export const DEFAULT_FAQ_ITEMS: FaqItem[] = [
     ctaLabelNe: 'किसान / उत्पादक दर्ता गर्नुहोस्',
     ctaLabelEn: 'Register as Farmer / Seller',
     ctaHref: '/register-cooperative',
-    keywords: ['register', 'farmer', 'home', 'otp', 'sell', 'दर्ता', 'किसान', 'घरमै', 'पसल'],
+    keywords: ['register', 'farmer', 'home', 'home producer', 'coop member', 'coop platform', 'coop market', 'bajar', 'bajaar', 'bazar', 'otp', 'sell', 'दर्ता', 'किसान', 'सदस्य', 'घरमै', 'पसल'],
   },
   {
     id: 'b2b-wholesale',
