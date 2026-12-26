@@ -39,6 +39,7 @@ export function MarketplacePage() {
   const [sort, setSort] = useState(initialParams.get('sort') || 'featured');
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
 
   const [compareList, setCompareList] = useState<ProductRecord[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -67,6 +68,7 @@ export function MarketplacePage() {
     sort?: string;
   }) => {
     setLoading(true);
+    setFetchError('');
     const nextQ = overrides?.q !== undefined ? overrides.q : q;
     const nextCat = overrides?.category !== undefined ? overrides.category : category;
     const nextDist = overrides?.district !== undefined ? overrides.district : district;
@@ -94,6 +96,10 @@ export function MarketplacePage() {
     if (res.ok) {
       setProducts(res.data.products);
       setSuggestion(res.data.suggestion || null);
+    } else {
+      setFetchError(
+        res.error || (lang === 'ne' ? 'उत्पादनहरू लोड गर्न सकिएन।' : 'Failed to load marketplace listings.')
+      );
     }
     setLoading(false);
   };
@@ -806,14 +812,31 @@ export function MarketplacePage() {
             <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
+      ) : fetchError ? (
+        <div className="py-16 text-center bg-white border border-red-200 rounded-xl space-y-3">
+          <p className="text-sm text-[#B91C1C]">{fetchError}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => loadProducts()}>
+              {lang === 'ne' ? 'पुनः प्रयास गर्नुहोस्' : 'Retry'}
+            </Button>
+            <Button variant="outline" onClick={() => navigate('/cooperatives')}>
+              {lang === 'ne' ? 'संस्था निर्देशिका' : 'Directory'}
+            </Button>
+          </div>
+        </div>
       ) : visibleProducts.length === 0 ? (
         <div className="py-16 text-center bg-white border border-[#E5E7EB] rounded-xl space-y-3">
           <p className="text-sm text-[#1F2937]">
             {lang === 'ne' ? 'खोज अनुसार कुनै वस्तु वा सेवा फेला परेन।' : 'No matching products or services found.'}
           </p>
-          <Button variant="outline" onClick={handleResetFilters}>
-            {lang === 'ne' ? 'फिल्टर रिसेट गर्नुहोस्' : 'Reset Filters'}
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" onClick={handleResetFilters}>
+              {lang === 'ne' ? 'फिल्टर रिसेट गर्नुहोस्' : 'Reset Filters'}
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/cooperatives')}>
+              {lang === 'ne' ? 'संस्था निर्देशिका' : 'Browse Cooperatives'}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

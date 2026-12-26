@@ -13,6 +13,7 @@
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical && window.location) {
       var cleanPath = window.location.pathname || '/';
+      if (cleanPath.length > 1) cleanPath = cleanPath.replace(/\/+$/, '') || '/';
       canonical.setAttribute('href', window.location.origin + cleanPath);
     }
   } catch (e) {}

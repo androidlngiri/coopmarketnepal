@@ -3,7 +3,19 @@ import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui/button';
 
 export function BusinessBuyersPage() {
-  const { lang, navigate } = useApp();
+  const { lang, navigate, user } = useApp();
+  const b2bTarget = !user
+    ? `/login?redirect=${encodeURIComponent('/account?tab=b2b')}`
+    : user.role === 'cooperative_admin' || user.role === 'cooperative_staff'
+    ? '/cooperative?tab=b2b'
+    : '/account?tab=b2b';
+  const accountTarget = !user
+    ? `/login?redirect=${encodeURIComponent('/account')}`
+    : user.role === 'super_admin'
+    ? '/super-admin'
+    : user.role === 'cooperative_admin' || user.role === 'cooperative_staff'
+    ? '/cooperative'
+    : '/account';
 
   const capabilities = [
     {
@@ -67,7 +79,7 @@ export function BusinessBuyersPage() {
               size="lg"
               variant="outline"
               className="bg-white/10 hover:bg-white/20 text-white border-white/30"
-              onClick={() => navigate('/account')}
+              onClick={() => navigate(b2bTarget)}
             >
               <MessageSquare className="w-4 h-4" />
               <span>{lang === 'ne' ? 'मेरो कोटेशन र वार्ता' : 'My RFQs & Negotiations'}</span>
@@ -124,8 +136,14 @@ export function BusinessBuyersPage() {
             <Button size="lg" onClick={() => navigate('/cooperatives')}>
               {lang === 'ne' ? 'साझेदार निर्देशिका' : 'Supplier Directory'}
             </Button>
-            <Button size="lg" variant="outline" className="bg-white" onClick={() => navigate('/login')}>
-              {lang === 'ne' ? 'प्रवेश / खाता' : 'Sign In'}
+            <Button size="lg" variant="outline" className="bg-white" onClick={() => navigate(accountTarget)}>
+              {user
+                ? lang === 'ne'
+                  ? 'मेरो खाता / ड्यासबोर्ड'
+                  : 'My Dashboard'
+                : lang === 'ne'
+                ? 'प्रवेश / खाता'
+                : 'Sign In'}
             </Button>
           </div>
         </div>

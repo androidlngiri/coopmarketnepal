@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { toNepalWhatsAppUrl } from '../lib/utils';
 import { Button } from './ui/button';
 
 export interface FaqItem {
@@ -289,7 +290,7 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
 
   const supportWhatsappRaw = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined) || '';
   const supportPhoneRaw = (import.meta.env.VITE_SUPPORT_PHONE as string | undefined) || '';
-  const whatsappDigits = supportWhatsappRaw.replace(/[^0-9]/g, '');
+  const whatsappUrl = toNepalWhatsAppUrl(supportWhatsappRaw);
   const phoneClean = supportPhoneRaw.replace(/[^0-9+]/g, '');
 
   const renderCategory = (
@@ -519,9 +520,9 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {whatsappDigits && (
+          {whatsappUrl && (
             <a
-              href={`https://wa.me/${whatsappDigits}`}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#0F6B46] hover:bg-[#0C5738] text-white text-sm font-semibold transition-colors"

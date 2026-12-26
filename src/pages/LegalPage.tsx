@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { DEFAULT_FAQ_ITEMS, FaqSection } from '../components/FaqSection';
+import { Button } from '../components/ui/button';
 
 interface LegalDocContent {
   titleNe: string;
@@ -11,7 +12,7 @@ interface LegalDocContent {
 }
 
 export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' }) {
-  const { lang } = useApp();
+  const { lang, navigate } = useApp();
   const [customContent, setCustomContent] = useState<Partial<LegalDocContent> | null>(null);
 
   useEffect(() => {
@@ -137,10 +138,31 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
           ) : null}
         </div>
       ) : (
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#1F2937] leading-relaxed">
-          {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
+        <div className="space-y-6">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 sm:p-8 space-y-4 text-sm text-[#1F2937] leading-relaxed">
+            {(lang === 'ne' ? bodyNe : bodyEn).map((para, idx) => (
+              <p key={idx}>{para}</p>
+            ))}
+          </div>
+          <div className="bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-sm font-medium text-[#1F2937]">
+              {lang === 'ne' ? 'सहकारी बजार नेपालमा अर्को चरण:' : 'Continue exploring Sahakari Bazar Nepal:'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => navigate('/marketplace')}>
+                {lang === 'ne' ? 'बजार हेर्नुहोस्' : 'Marketplace'}
+              </Button>
+              <Button size="sm" variant="outline" className="bg-white" onClick={() => navigate('/cooperatives')}>
+                {lang === 'ne' ? 'संस्था निर्देशिका' : 'Directory'}
+              </Button>
+              <Button size="sm" variant="outline" className="bg-white" onClick={() => navigate('/faq')}>
+                {lang === 'ne' ? 'प्रश्नोत्तर (FAQ)' : 'FAQ'}
+              </Button>
+              <Button size="sm" variant="outline" className="bg-white" onClick={() => navigate('/register-cooperative')}>
+                {lang === 'ne' ? 'संस्था दर्ता' : 'Register'}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

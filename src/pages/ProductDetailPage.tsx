@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
-import { apiFetch, resolveStoreDisplayName } from '../lib/utils';
+import { apiFetch, resolveStoreDisplayName, safeExternalUrl, toNepalViberUrl, toNepalWhatsAppUrl } from '../lib/utils';
 import { formatNPR, normalizeUnitLabel, toNepaliDigits } from '../lib/bs-date';
 import { COOP_TYPES, labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -35,18 +35,6 @@ import { ProductCard, type ProductAiDetails, type ProductRecord } from '../compo
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
-
-function safeUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    const u = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
 interface ProductDetailResponse {
   product: ProductRecord & {
@@ -215,7 +203,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
         <p className="text-lg font-semibold text-[#18181B]">{error}</p>
         <div className="flex justify-center gap-3">
-          <Button variant="outline" onClick={() => window.history.back()}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (window.history.length > 1) window.history.back();
+              else navigate('/cooperatives');
+            }}
+          >
             {lang === 'ne' ? 'पछाडि फर्कनुहोस्' : 'Go Back'}
           </Button>
           <Button onClick={() => navigate('/marketplace')}>
@@ -288,7 +282,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
   const handleWishlist = async () => {
     if (!user) {
-      navigate('/login');
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       return;
     }
     setWishlistBusy(true);
@@ -726,26 +720,32 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
           {(product.cooperative_whatsapp || product.cooperative_phone) && (
             <div className="flex flex-wrap gap-2">
-              {product.cooperative_whatsapp && (
-                <a
-                  href={`https://wa.me/${product.cooperative_whatsapp.replace(/[^\d]/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0F6B46] hover:bg-[#0C5738] text-white text-xs font-semibold transition-colors"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{lang === 'ne' ? 'WhatsApp मा सिधै कुरा गर्नुहोस्' : 'Chat on WhatsApp'}</span>
-                </a>
-              )}
-              {product.cooperative_phone && (
-                <a
-                  href={`viber://chat?number=%2B977${product.cooperative_phone.replace(/[^\d]/g, '').replace(/^977/, '')}`}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-[#59267C] hover:bg-[#491F66] text-white text-xs font-semibold transition-colors"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{lang === 'ne' ? 'Viber मा सम्पर्क' : 'Viber Seller'}</span>
-                </a>
-              )}
+              {(() => {
+                const waHref = toNepalWhatsAppUrl(product.cooperative_whatsapp);
+                return waHref ? (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0F6B46] hover:bg-[#0C5738] text-white text-xs font-semibold transition-colors"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>{lang === 'ne' ? 'WhatsApp मा सिधै कुरा गर्नुहोस्' : 'Chat on WhatsApp'}</span>
+                  </a>
+                ) : null;
+              })()}
+              {(() => {
+                const viberHref = toNepalViberUrl(product.cooperative_phone);
+                return viberHref ? (
+                  <a
+                    href={viberHref}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-[#59267C] hover:bg-[#491F66] text-white text-xs font-semibold transition-colors"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>{lang === 'ne' ? 'Viber मा सम्पर्क' : 'Viber Seller'}</span>
+                  </a>
+                ) : null;
+              })()}
               {product.cooperative_phone && (
                 <a
                   href={`tel:${product.cooperative_phone}`}
@@ -781,10 +781,10 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                   {lang === 'ne' ? '१:१ च्याट' : '1:1 Chat'}
                 </Button>
               </div>
-              {safeUrl(product.cooperative_website) && (
+              {safeExternalUrl(product.cooperative_website) && (
                 <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#1F2937]">
                   <a
-                    href={safeUrl(product.cooperative_website)!}
+                    href={safeExternalUrl(product.cooperative_website)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#18181B] hover:underline"

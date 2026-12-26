@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { getTrustBadge, PRIMARY_ORG_TYPES } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../lib/utils';
+import { apiFetch, safeExternalUrl, toNepalWhatsAppUrl } from '../lib/utils';
 import { NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { COOP_TYPES, labelFor, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -54,14 +54,6 @@ interface DirectoryCoop {
   product_count: number;
 }
 
-function toWhatsAppLink(phone?: string | null): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, '');
-  if (!digits) return null;
-  const intl = digits.startsWith('977') ? digits : `977${digits}`;
-  return `https://wa.me/${intl}`;
-}
-
 export function CooperativesPage() {
   const { lang, navigate, user, currentPath } = useApp();
   const isCoopUser = Boolean(user && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff'));
@@ -73,9 +65,11 @@ export function CooperativesPage() {
   const [type, setType] = useState(initialParams.get('type') || '');
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
 
   const fetchDirectory = async (overrides?: { q?: string; province?: string; type?: string }) => {
     setLoading(true);
+    setFetchError('');
     const nextQ = overrides?.q !== undefined ? overrides.q : q;
     const nextProv = overrides?.province !== undefined ? overrides.province : province;
     const nextType = overrides?.type !== undefined ? overrides.type : type;
@@ -90,6 +84,10 @@ export function CooperativesPage() {
     if (res.ok) {
       setCoops(res.data.cooperatives);
       setSuggestion(res.data.suggestion || null);
+    } else {
+      setFetchError(
+        res.error || (lang === 'ne' ? 'संस्था निर्देशिका लोड गर्न सकिएन।' : 'Failed to load directory.')
+      );
     }
     setLoading(false);
   };
@@ -222,19 +220,38 @@ export function CooperativesPage() {
             <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
+      ) : fetchError ? (
+        <div className="py-14 text-center bg-white border border-red-200 rounded-xl space-y-3">
+          <p className="text-sm text-[#B91C1C]">{fetchError}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => fetchDirectory()}>
+              {lang === 'ne' ? 'पुनः प्रयास गर्नुहोस्' : 'Retry'}
+            </Button>
+            <Button variant="outline" onClick={() => navigate('/marketplace')}>
+              {lang === 'ne' ? 'बजार हेर्नुहोस्' : 'Browse Marketplace'}
+            </Button>
+          </div>
+        </div>
       ) : coops.length === 0 ? (
         <div className="py-14 text-center bg-white border border-[#E5E7EB] rounded-xl space-y-3">
           <p className="text-sm text-[#1F2937]">
             {lang === 'ne' ? 'कुनै संस्था वा समूह फेला परेन।' : 'No organizations or groups matched your search.'}
           </p>
-          <Button variant="outline" onClick={handleReset}>
-            {lang === 'ne' ? 'फिल्टर रिसेट गर्नुहोस्' : 'Reset Filters'}
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" onClick={handleReset}>
+              {lang === 'ne' ? 'फिल्टर रिसेट गर्नुहोस्' : 'Reset Filters'}
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/marketplace')}>
+              {lang === 'ne' ? 'बजारमा जानुहोस्' : 'Browse Marketplace'}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {coops.map((c) => {
-            const waUrl = toWhatsAppLink(c.whatsapp_number || c.contact_phone);
+            const waUrl = toNepalWhatsAppUrl(c.whatsapp_number || c.contact_phone);
+            const cleanFacebook = safeExternalUrl(c.facebook_url);
+            const cleanWebsite = safeExternalUrl(c.website_url);
             const trust = getTrustBadge(c);
             const storyLine = lang === 'ne' ? c.tagline_ne || c.tagline_en : c.tagline_en || c.tagline_ne;
             return (
@@ -396,9 +413,9 @@ export function CooperativesPage() {
                           <span>WhatsApp</span>
                         </a>
                       )}
-                      {c.facebook_url && (
+                      {cleanFacebook && (
                         <a
-                          href={c.facebook_url}
+                          href={cleanFacebook}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"
@@ -407,9 +424,9 @@ export function CooperativesPage() {
                           <span>Facebook</span>
                         </a>
                       )}
-                      {c.website_url && (
+                      {cleanWebsite && (
                         <a
-                          href={c.website_url}
+                          href={cleanWebsite}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#E5E7EB] text-[#18181B] hover:bg-[#FAFAFA]"

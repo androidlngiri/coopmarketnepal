@@ -52,7 +52,13 @@ export function AuthPage() {
   }, [otpCooldown]);
 
   const redirectParam = new URLSearchParams(window.location.search).get('redirect') || '';
-  const safeRedirect = redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
+  const safeRedirect =
+    redirectParam.startsWith('/') &&
+    !redirectParam.startsWith('//') &&
+    !redirectParam.startsWith('/\\') &&
+    !redirectParam.startsWith('/login')
+      ? redirectParam
+      : null;
 
   if (user) {
     const dashboardPath =
@@ -276,7 +282,7 @@ export function AuthPage() {
     }
     await refreshSession();
     toast.success(lang === 'ne' ? 'क्रेता खाता सिर्जना भयो!' : 'Buyer account created!');
-    navigate('/account');
+    navigate(safeRedirect || '/account');
   };
 
   const handleProvisionAdmin = async (e: React.FormEvent) => {

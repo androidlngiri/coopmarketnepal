@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../lib/utils';
+import { apiFetch, safeExternalUrl, toNepalWhatsAppUrl } from '../lib/utils';
 import { formatNPR } from '../lib/bs-date';
 import { COOP_TYPES, labelFor } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -27,18 +27,6 @@ import { ProductCard, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { Button } from '../components/ui/button';
-
-function safeUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    const u = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
 interface StorePayload {
   cooperative: {
@@ -170,9 +158,17 @@ export function StorefrontPage({ slug }: { slug: string }) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
         <h1 className="font-display text-2xl font-bold text-[#18181B]">{error}</h1>
-        <Button onClick={() => navigate('/cooperatives')}>
-          {lang === 'ne' ? 'संस्था तथा समूह निर्देशिकामा फर्कनुहोस्' : 'Back to Directory'}
-        </Button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button onClick={() => navigate('/cooperatives')}>
+            {lang === 'ne' ? 'संस्था तथा समूह निर्देशिका' : 'Back to Directory'}
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/marketplace')}>
+            {lang === 'ne' ? 'बजार हेर्नुहोस्' : 'Browse Marketplace'}
+          </Button>
+          <Button variant="ghost" onClick={() => navigate('/')}>
+            {lang === 'ne' ? 'गृहपृष्ठ' : 'Home'}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -256,9 +252,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
           { id: 'about', type: 'about', visible: true, title_ne: 'हाम्रो परिचय', title_en: 'About' },
         ];
 
-  const cleanWebsite = safeUrl(cooperative.website_url);
-  const cleanFacebook = safeUrl(cooperative.facebook_url);
-  const cleanWaDigits = cooperative.whatsapp_number ? cooperative.whatsapp_number.replace(/[^\d]/g, '') : '';
+  const cleanWebsite = safeExternalUrl(cooperative.website_url);
+  const cleanFacebook = safeExternalUrl(cooperative.facebook_url);
+  const waHref = toNepalWhatsAppUrl(cooperative.whatsapp_number);
   const regParts = [cooperative.registration_number, cooperative.registration_authority].filter(Boolean);
   const footerText = lang === 'ne' ? store.footer_text_ne || store.footer_text_en : store.footer_text_en || store.footer_text_ne;
   const trustBadge = getTrustBadge(cooperative);
@@ -402,9 +398,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       {cooperative.contact_email}
                     </a>
                   )}
-                  {cleanWaDigits && (
+                  {waHref && (
                     <a
-                      href={`https://wa.me/${cleanWaDigits}`}
+                      href={waHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 hover:underline"
@@ -553,8 +549,32 @@ export function StorefrontPage({ slug }: { slug: string }) {
               )}
 
               {filteredProducts.length === 0 ? (
-                <div className={`p-12 text-center bg-white border ${activeTheme.cardBorder} rounded-xl text-sm text-[#1F2937]`}>
-                  {lang === 'ne' ? 'यस पसलमा हाल प्रकाशित वस्तु वा सेवा छैनन्।' : 'No published listings yet.'}
+                <div className={`p-10 text-center bg-white border ${activeTheme.cardBorder} rounded-xl space-y-3`}>
+                  <p className="text-sm text-[#1F2937]">
+                    {selectedCat !== 'all'
+                      ? lang === 'ne'
+                        ? 'यस वर्गमा हाल कुनै उत्पादन भेटिएन।'
+                        : 'No listings found in this category.'
+                      : lang === 'ne'
+                      ? 'यस पसलमा हाल प्रकाशित वस्तु वा सेवा छैनन्।'
+                      : 'No published listings yet.'}
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {selectedCat !== 'all' ? (
+                      <Button size="sm" variant="outline" onClick={() => setSelectedCat('all')}>
+                        {lang === 'ne' ? 'सबै उत्पादन देखाउनुहोस्' : 'Show All Listings'}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button size="sm" onClick={() => setB2bMode('quotation')}>
+                          {lang === 'ne' ? 'कोटेशन / जानकारी माग्नुहोस्' : 'Send Inquiry / RFQ'}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => navigate('/marketplace')}>
+                          {lang === 'ne' ? 'अन्य उत्पादन हेर्नुहोस्' : 'Browse Marketplace'}
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

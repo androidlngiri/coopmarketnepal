@@ -477,9 +477,14 @@ export function CheckoutPage() {
         <h1 className="font-display text-2xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'तपाईंको कार्ट खाली छ' : 'Your Cart is Empty'}
         </h1>
-        <Button onClick={() => navigate('/marketplace')}>
-          {lang === 'ne' ? 'उत्पादनहरू हेर्नुहोस्' : 'Explore Marketplace'}
-        </Button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button onClick={() => navigate('/marketplace')}>
+            {lang === 'ne' ? 'उत्पादनहरू हेर्नुहोस्' : 'Explore Marketplace'}
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/track-order')}>
+            {lang === 'ne' ? 'अर्डर ट्र्याक गर्नुहोस्' : 'Track an Order'}
+          </Button>
+        </div>
       </div>
     );
   }

@@ -262,7 +262,9 @@ export function SuperAdminDashboardPage() {
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {!user ? (
-            <Button onClick={() => navigate('/login')}>{lang === 'ne' ? 'सुपर एडमिन लगइन' : 'Sign In'}</Button>
+            <Button onClick={() => navigate(`/login?redirect=${encodeURIComponent(currentPath || '/super-admin')}`)}>
+              {lang === 'ne' ? 'सुपर एडमिन लगइन' : 'Sign In'}
+            </Button>
           ) : (
             <>
               <Button

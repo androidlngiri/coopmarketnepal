@@ -513,7 +513,9 @@ export function CooperativeDashboardPage() {
         <div className="flex flex-wrap justify-center gap-3">
           {!user ? (
             <>
-              <Button onClick={() => navigate('/login')}>{lang === 'ne' ? 'लगइन' : 'Sign In'}</Button>
+              <Button onClick={() => navigate(`/login?redirect=${encodeURIComponent(currentPath || '/cooperative')}`)}>
+                {lang === 'ne' ? 'लगइन' : 'Sign In'}
+              </Button>
               <Button variant="outline" onClick={() => navigate('/register-cooperative')}>
                 {lang === 'ne' ? 'संस्था / समूह दर्ता' : 'Register Organization'}
               </Button>

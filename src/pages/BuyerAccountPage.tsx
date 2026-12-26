@@ -124,7 +124,14 @@ export function BuyerAccountPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
         <p className="text-sm text-[#1F2937]">{lang === 'ne' ? 'कृपया पहिले लगइन गर्नुहोस्।' : 'Please sign in first.'}</p>
-        <Button onClick={() => navigate('/login')}>{lang === 'ne' ? 'लगइन' : 'Sign In'}</Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button onClick={() => navigate(`/login?redirect=${encodeURIComponent(currentPath || '/account')}`)}>
+            {lang === 'ne' ? 'लगइन' : 'Sign In'}
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/marketplace')}>
+            {lang === 'ne' ? 'बजार हेर्नुहोस्' : 'Browse Marketplace'}
+          </Button>
+        </div>
       </div>
     );
   }

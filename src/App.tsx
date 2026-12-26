@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { AppProvider, useApp } from './context/AppContext';
+import { safeDecodeSlug } from './lib/utils';
 import { Header } from './components/Header';
 import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
@@ -51,7 +52,8 @@ function setMetaTag(attr: 'name' | 'property', key: string, content: string) {
 
 function RouterView() {
   const { currentPath } = useApp();
-  const pathname = currentPath.split('?')[0];
+  const rawPathname = currentPath.split('?')[0] || '/';
+  const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') || '/' : '/';
 
   useEffect(() => {
     const brandSuffix = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
@@ -141,11 +143,15 @@ function RouterView() {
   if (pathname === '/marketplace') return <MarketplacePage />;
   if (pathname === '/cooperatives') return <CooperativesPage />;
   if (pathname.startsWith('/store/')) {
-    const slug = decodeURIComponent(pathname.replace('/store/', '').split('/')[0]);
+    const rawSlug = pathname.replace('/store/', '').split('/')[0];
+    const slug = safeDecodeSlug(rawSlug);
+    if (!slug) return <NotFoundPage />;
     return <StorefrontPage slug={slug} />;
   }
   if (pathname.startsWith('/product/')) {
-    const slug = decodeURIComponent(pathname.replace('/product/', '').split('/')[0]);
+    const rawSlug = pathname.replace('/product/', '').split('/')[0];
+    const slug = safeDecodeSlug(rawSlug);
+    if (!slug) return <NotFoundPage />;
     return <ProductDetailPage slug={slug} />;
   }
   if (pathname === '/register-cooperative') return <RegisterCooperativePage />;

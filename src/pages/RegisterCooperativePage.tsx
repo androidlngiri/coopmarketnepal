@@ -640,7 +640,7 @@ export function RegisterCooperativePage() {
           {lang === 'ne' ? 'पहिले नै संस्था खाता छ?' : 'Already have an organization account?'}{' '}
           <button
             type="button"
-            onClick={() => navigate('/login')}
+            onClick={() => navigate('/login?redirect=/register-cooperative')}
             className="font-semibold text-[#0F6B46] hover:underline cursor-pointer"
           >
             {lang === 'ne' ? 'मोबाइल OTP बाट लगइन गर्नुहोस्' : 'Sign in with Mobile OTP'}

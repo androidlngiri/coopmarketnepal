@@ -132,7 +132,19 @@ export function TrackOrderPage() {
         </div>
       </form>
 
-      {error && <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-[#B91C1C]">{error}</div>}
+      {error && (
+        <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-[#B91C1C] space-y-3">
+          <p>{error}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="bg-white text-[#18181B]" onClick={() => navigate('/marketplace')}>
+              {lang === 'ne' ? 'बजार हेर्नुहोस्' : 'Browse Marketplace'}
+            </Button>
+            <Button size="sm" variant="outline" className="bg-white text-[#18181B]" onClick={() => navigate('/cooperatives')}>
+              {lang === 'ne' ? 'विक्रेता सम्पर्क' : 'Contact Sellers'}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {data && (
         <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-6">

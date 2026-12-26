@@ -32,6 +32,56 @@ export function resolveStoreDisplayName(
   return enStore || neStore;
 }
 
+export function safeExternalUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const u = new URL(candidate);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeNepalPhoneDigits(raw?: string | null): string {
+  if (!raw) return '';
+  let digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00977')) digits = digits.slice(5);
+  else if (digits.startsWith('977') && digits.length > 10) digits = digits.slice(3);
+  if (digits.startsWith('0') && digits.length >= 9 && digits.length <= 11) {
+    digits = digits.slice(1);
+  }
+  return digits;
+}
+
+export function toNepalWhatsAppUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('00977')) return `https://wa.me/${digits.slice(2)}`;
+  if (digits.startsWith('977') && digits.length >= 11) return `https://wa.me/${digits}`;
+  const local = normalizeNepalPhoneDigits(raw);
+  if (!local || local.length < 7) return null;
+  return `https://wa.me/977${local}`;
+}
+
+export function toNepalViberUrl(raw?: string | null): string | null {
+  const local = normalizeNepalPhoneDigits(raw);
+  if (!local || local.length < 7) return null;
+  return `viber://chat?number=%2B977${local}`;
+}
+
+export function safeDecodeSlug(raw: string): string {
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw.trim();
+  }
+}
+
 export async function apiFetch<T = unknown>(
   url: string,
   options: RequestInit = {}
