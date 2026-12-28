@@ -15,6 +15,8 @@ export interface CoopMemberPrivate {
   bio_en: string | null;
   photo_url: string | null;
   is_active: boolean;
+  user_id?: string | null; // PRIVATE: linked account for self-upload portal
+  account_status?: 'none' | 'pending' | 'active' | 'rejected'; // PRIVATE
   created_at: string;
   updated_at: string;
 }
@@ -35,10 +37,63 @@ export interface ProductProducerMeta {
   member_id: string | null;
 }
 
+export interface MemberSubmissionMeta {
+  status: 'pending_approval' | 'approved' | 'rejected';
+  submitted_by_user_id: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  rejection_reason: string | null;
+}
+
+export interface MemberInviteConfig {
+  cooperative_id: string;
+  code: string;
+  code_hash: string;
+  enabled: boolean;
+  require_join_approval: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemberLinkEntry {
+  cooperative_id: string;
+  member_id: string;
+  status: 'pending' | 'active' | 'rejected';
+  joined_at: string;
+  updated_at: string;
+}
+
 const KEY_PREFIX = 'coop_members:';
+const INVITE_PREFIX = 'member_invite:';
+const INVITE_TOKEN_PREFIX = 'member_invite_tok:';
+const USER_LINKS_PREFIX = 'member_links:';
 
 export function membersSettingKey(cooperativeId: string): string {
   return `${KEY_PREFIX}${cooperativeId}`;
+}
+
+export function memberInviteKey(cooperativeId: string): string {
+  return `${INVITE_PREFIX}${cooperativeId}`;
+}
+
+export function hashInviteCode(code: string): string {
+  return crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
+}
+
+export function memberInviteTokenKey(codeHash: string): string {
+  return `${INVITE_TOKEN_PREFIX}${codeHash}`;
+}
+
+export function userMemberLinksKey(userId: string): string {
+  return `${USER_LINKS_PREFIX}${userId}`;
+}
+
+export function timingSafeEqualStr(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
 }
 
 export function isSafeMemberPhotoUrl(val: string | null | undefined): boolean {
@@ -52,7 +107,7 @@ export function isSafeMemberPhotoUrl(val: string | null | undefined): boolean {
 }
 
 /**
- * Strips ALL private member attributes (phone, member_code, internal flags)
+ * Strips ALL private member attributes (phone, member_code, user_id, account_status)
  * before sending producer info to public storefront or product pages.
  */
 export function toPublicMember(m: CoopMemberPrivate | null | undefined): CoopMemberPublic | null {
@@ -78,6 +133,22 @@ export function extractProducerMeta(aiDetailsJson: unknown): ProductProducerMeta
   return { type: 'cooperative', member_id: null };
 }
 
+export function extractMemberSubmission(aiDetailsJson: unknown): MemberSubmissionMeta | null {
+  const obj = (parseJsonField(aiDetailsJson, {}) || {}) as Record<string, unknown>;
+  const sub = obj.member_submission as Record<string, unknown> | undefined;
+  if (!sub || typeof sub !== 'object') return null;
+  const status = String(sub.status || '');
+  if (status !== 'pending_approval' && status !== 'approved' && status !== 'rejected') return null;
+  return {
+    status,
+    submitted_by_user_id: sub.submitted_by_user_id ? String(sub.submitted_by_user_id) : null,
+    submitted_at: sub.submitted_at ? String(sub.submitted_at) : null,
+    reviewed_at: sub.reviewed_at ? String(sub.reviewed_at) : null,
+    reviewed_by: sub.reviewed_by ? String(sub.reviewed_by) : null,
+    rejection_reason: sub.rejection_reason ? String(sub.rejection_reason).slice(0, 400) : null,
+  };
+}
+
 export async function listCoopMembers(
   sb: SupabaseClient,
   cooperativeId: string
@@ -93,22 +164,29 @@ export async function listCoopMembers(
   const rawList = Array.isArray(parsed?.members) ? parsed.members : [];
   return rawList
     .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object' && (x as Record<string, unknown>).id))
-    .map((m) => ({
-      id: String(m.id),
-      cooperative_id: cooperativeId,
-      member_code: m.member_code ? String(m.member_code).trim() : null,
-      name_ne: String(m.name_ne || m.name_en || '').trim(),
-      name_en: String(m.name_en || m.name_ne || '').trim(),
-      ward_or_village: m.ward_or_village ? String(m.ward_or_village).trim() : null,
-      district: m.district ? String(m.district).trim() : null,
-      phone: m.phone ? String(m.phone).trim() : null,
-      bio_ne: m.bio_ne ? String(m.bio_ne).trim() : null,
-      bio_en: m.bio_en ? String(m.bio_en).trim() : null,
-      photo_url: m.photo_url ? String(m.photo_url).trim() : null,
-      is_active: m.is_active === undefined ? true : Boolean(m.is_active),
-      created_at: String(m.created_at || new Date().toISOString()),
-      updated_at: String(m.updated_at || new Date().toISOString()),
-    }))
+    .map((m) => {
+      const rawAcc = String(m.account_status || 'none');
+      const account_status: 'none' | 'pending' | 'active' | 'rejected' =
+        rawAcc === 'pending' || rawAcc === 'active' || rawAcc === 'rejected' ? rawAcc : 'none';
+      return {
+        id: String(m.id),
+        cooperative_id: cooperativeId,
+        member_code: m.member_code ? String(m.member_code).trim() : null,
+        name_ne: String(m.name_ne || m.name_en || '').trim(),
+        name_en: String(m.name_en || m.name_ne || '').trim(),
+        ward_or_village: m.ward_or_village ? String(m.ward_or_village).trim() : null,
+        district: m.district ? String(m.district).trim() : null,
+        phone: m.phone ? String(m.phone).trim() : null,
+        bio_ne: m.bio_ne ? String(m.bio_ne).trim() : null,
+        bio_en: m.bio_en ? String(m.bio_en).trim() : null,
+        photo_url: m.photo_url ? String(m.photo_url).trim() : null,
+        is_active: m.is_active === undefined ? true : Boolean(m.is_active),
+        user_id: m.user_id ? String(m.user_id).trim() : null,
+        account_status,
+        created_at: String(m.created_at || new Date().toISOString()),
+        updated_at: String(m.updated_at || new Date().toISOString()),
+      };
+    })
     .filter((m) => Boolean(m.name_ne || m.name_en));
 }
 
@@ -129,6 +207,134 @@ export async function saveCoopMembers(
   if (error) {
     throw new Error(error.message || 'सदस्य विवरण सुरक्षित गर्न सकिएन।');
   }
+}
+
+export async function getMemberInvite(
+  sb: SupabaseClient,
+  cooperativeId: string
+): Promise<MemberInviteConfig | null> {
+  const { data } = await sb
+    .from('platform_settings')
+    .select('value_json')
+    .eq('key', memberInviteKey(cooperativeId))
+    .maybeSingle();
+  if (!data?.value_json) return null;
+  const parsed = parseJsonField<Partial<MemberInviteConfig>>(data.value_json, {});
+  if (!parsed?.code || !parsed?.code_hash) return null;
+  return {
+    cooperative_id: cooperativeId,
+    code: String(parsed.code),
+    code_hash: String(parsed.code_hash),
+    enabled: parsed.enabled !== false,
+    require_join_approval: parsed.require_join_approval !== false,
+    created_at: String(parsed.created_at || new Date().toISOString()),
+    updated_at: String(parsed.updated_at || new Date().toISOString()),
+  };
+}
+
+export async function rotateMemberInvite(
+  sb: SupabaseClient,
+  cooperativeId: string,
+  options?: { enabled?: boolean; requireJoinApproval?: boolean }
+): Promise<MemberInviteConfig> {
+  const existing = await getMemberInvite(sb, cooperativeId);
+  if (existing?.code_hash) {
+    await sb.from('platform_settings').delete().eq('key', memberInviteTokenKey(existing.code_hash));
+  }
+  const code = crypto.randomBytes(20).toString('base64url');
+  const code_hash = hashInviteCode(code);
+  const now = new Date().toISOString();
+  const next: MemberInviteConfig = {
+    cooperative_id: cooperativeId,
+    code,
+    code_hash,
+    enabled: options?.enabled ?? existing?.enabled ?? true,
+    require_join_approval: options?.requireJoinApproval ?? existing?.require_join_approval ?? true,
+    created_at: existing?.created_at || now,
+    updated_at: now,
+  };
+  await sb.from('platform_settings').upsert(
+    [
+      { key: memberInviteKey(cooperativeId), value_json: next, updated_at: now },
+      { key: memberInviteTokenKey(code_hash), value_json: { cooperative_id: cooperativeId, created_at: now }, updated_at: now },
+    ],
+    { onConflict: 'key' }
+  );
+  return next;
+}
+
+export async function resolveCoopIdByInviteCode(
+  sb: SupabaseClient,
+  code: string
+): Promise<{ cooperativeId: string; invite: MemberInviteConfig } | null> {
+  const trimmed = String(code || '').trim();
+  if (!trimmed || trimmed.length < 12 || trimmed.length > 80) return null;
+  const codeHash = hashInviteCode(trimmed);
+  const { data } = await sb
+    .from('platform_settings')
+    .select('value_json')
+    .eq('key', memberInviteTokenKey(codeHash))
+    .maybeSingle();
+  const parsed = data?.value_json ? parseJsonField<{ cooperative_id?: string }>(data.value_json, {}) : {};
+  const coopId = parsed?.cooperative_id ? String(parsed.cooperative_id) : '';
+  if (!coopId) return null;
+  const invite = await getMemberInvite(sb, coopId);
+  if (!invite || !invite.enabled || !timingSafeEqualStr(invite.code_hash, codeHash)) {
+    return null;
+  }
+  return { cooperativeId: coopId, invite };
+}
+
+export async function listUserMemberLinks(
+  sb: SupabaseClient,
+  userId: string
+): Promise<MemberLinkEntry[]> {
+  const { data } = await sb
+    .from('platform_settings')
+    .select('value_json')
+    .eq('key', userMemberLinksKey(userId))
+    .maybeSingle();
+  if (!data?.value_json) return [];
+  const parsed = parseJsonField<{ memberships?: MemberLinkEntry[] }>(data.value_json, {});
+  return Array.isArray(parsed?.memberships)
+    ? parsed.memberships.filter((x) => x && x.cooperative_id && x.member_id)
+    : [];
+}
+
+export async function upsertUserMemberLink(
+  sb: SupabaseClient,
+  userId: string,
+  entry: MemberLinkEntry
+): Promise<void> {
+  const links = await listUserMemberLinks(sb, userId);
+  const idx = links.findIndex((l) => l.cooperative_id === entry.cooperative_id);
+  if (idx >= 0) links[idx] = entry;
+  else links.push(entry);
+  await sb.from('platform_settings').upsert(
+    {
+      key: userMemberLinksKey(userId),
+      value_json: { memberships: links, updated_at: new Date().toISOString() },
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'key' }
+  );
+}
+
+export async function removeUserMemberLink(
+  sb: SupabaseClient,
+  userId: string,
+  cooperativeId: string
+): Promise<void> {
+  const links = await listUserMemberLinks(sb, userId);
+  const next = links.filter((l) => l.cooperative_id !== cooperativeId);
+  await sb.from('platform_settings').upsert(
+    {
+      key: userMemberLinksKey(userId),
+      value_json: { memberships: next, updated_at: new Date().toISOString() },
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'key' }
+  );
 }
 
 export function buildMemberRecord(
@@ -156,6 +362,11 @@ export function buildMemberRecord(
     bio_en: bioEn,
     photo_url: isSafeMemberPhotoUrl(rawPhoto) ? rawPhoto : null,
     is_active: input.isActive === undefined ? true : Boolean(input.isActive),
+    user_id: input.user_id ? String(input.user_id).trim() : null,
+    account_status:
+      input.account_status === 'pending' || input.account_status === 'active' || input.account_status === 'rejected'
+        ? input.account_status
+        : 'none',
     created_at: now,
     updated_at: now,
   };

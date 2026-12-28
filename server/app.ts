@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { b2bRouter } from './routes/b2b.ts';
 import { paymentsRouter } from './routes/payments.ts';
+import { coopMemberPortalAdminRouter, memberPortalRouter } from './routes/member-portal.ts';
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 
 export function createExpressApp() {
@@ -80,7 +81,9 @@ export function createExpressApp() {
   app.use('/api/checkout', checkoutRouter);
   app.use('/api/buyer', buyerRouter);
   app.use('/api/orders', checkoutRouter);
+  app.use('/api/coop-dashboard', coopMemberPortalAdminRouter);
   app.use('/api/coop-dashboard', coopDashboardRouter);
+  app.use('/api/member-portal', memberPortalRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/b2b', b2bRouter);

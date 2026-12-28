@@ -4419,6 +4419,7 @@ export function CooperativeDashboardPage() {
             lang={lang}
             members={members}
             defaultDistrict={String(coop?.district || '')}
+            coopSlug={String(coop?.slug || '')}
             onRefresh={loadMembers}
           />
         )}

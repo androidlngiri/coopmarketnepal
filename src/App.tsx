@@ -25,6 +25,8 @@ const CooperativeDashboardPage = lazy(() => import('./pages/CooperativeDashboard
 const SuperAdminDashboardPage = lazy(() => import('./pages/SuperAdminDashboardPage').then((m) => ({ default: m.SuperAdminDashboardPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const BusinessBuyersPage = lazy(() => import('./pages/BusinessBuyersPage').then((m) => ({ default: m.BusinessBuyersPage })));
+const MemberJoinPage = lazy(() => import('./pages/MemberJoinPage').then((m) => ({ default: m.MemberJoinPage })));
+const MemberPortalPage = lazy(() => import('./pages/MemberPortalPage').then((m) => ({ default: m.MemberPortalPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function RouteLoadingFallback() {
@@ -119,6 +121,10 @@ function RouterView() {
         title: `थोक खरिद तथा व्यवसायी (B2B) — ${brandSuffix}`,
         description: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि प्रमाणित सहकारी र उत्पादकसँग सिधै थोक अर्डर, कोटेशन (RFQ) र वार्ता।',
       },
+      '/member-portal': {
+        title: `सदस्य उत्पादन पोर्टल — ${brandSuffix}`,
+        description: 'सहकारी सदस्यहरूले आफ्ना उत्पादन अपलोड गर्ने र अनुमोदन स्थिति हेर्ने मोबाइल-मैत्री पोर्टल।',
+      },
     };
 
     const meta = routeMeta[pathname];
@@ -166,6 +172,13 @@ function RouterView() {
   if (pathname === '/terms') return <LegalPage doc="terms" />;
   if (pathname === '/privacy') return <LegalPage doc="privacy" />;
   if (pathname === '/business') return <BusinessBuyersPage />;
+  if (pathname === '/member-portal') return <MemberPortalPage />;
+  if (pathname.startsWith('/member-join/')) {
+    const rawCode = pathname.replace('/member-join/', '').split('/')[0];
+    const code = safeDecodeSlug(rawCode);
+    if (!code) return <NotFoundPage />;
+    return <MemberJoinPage code={code} />;
+  }
 
   return <NotFoundPage />;
 }

@@ -17,6 +17,8 @@ export interface CoopMemberItem {
   bio_en?: string | null;
   photo_url?: string | null;
   is_active?: boolean;
+  user_id?: string | null;
+  account_status?: 'none' | 'pending' | 'active' | 'rejected';
   product_count?: number;
 }
 

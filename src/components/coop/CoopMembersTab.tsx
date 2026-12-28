@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Download,
+  ExternalLink,
   Lock,
   MapPin,
   Package,
@@ -10,6 +12,7 @@ import {
   Upload,
   UserPlus,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { scoreSmartMatch } from '../../../shared/smart-search';
 import { apiFetch } from '../../lib/utils';
@@ -18,12 +21,14 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { ConfirmDialog } from '../ui/confirm-dialog';
 import { QuickAddMemberModal, type CoopMemberItem } from './QuickAddMemberModal';
+import { MemberSelfUploadAdminPanel } from './MemberSelfUploadAdminPanel';
 import { toast } from 'sonner';
 
 interface CoopMembersTabProps {
   lang: 'ne' | 'en';
   members: CoopMemberItem[];
   defaultDistrict?: string;
+  coopSlug?: string;
   onRefresh: () => Promise<void>;
 }
 
@@ -86,14 +91,37 @@ function parseMembersCsv(text: string): Array<Record<string, string>> {
   return out;
 }
 
-export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh }: CoopMembersTabProps) {
+export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug = '', onRefresh }: CoopMembersTabProps) {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CoopMemberItem | null>(null);
   const [deleting, setDeleting] = useState<CoopMemberItem | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
+  const [busyAccessId, setBusyAccessId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleAccessDecision = async (memberId: string, action: 'approve-access' | 'reject-access') => {
+    setBusyAccessId(memberId);
+    const res = await apiFetch<{ ok: boolean }>(`/api/coop-dashboard/members/${memberId}/${action}`, {
+      method: 'POST',
+    });
+    setBusyAccessId(null);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'अद्यावधिक गर्न सकिएन।' : 'Update failed.'));
+      return;
+    }
+    toast.success(
+      action === 'approve-access'
+        ? lang === 'ne'
+          ? 'सदस्यको स्व-अपलोड अनुमति स्वीकृत भयो।'
+          : 'Member upload access approved.'
+        : lang === 'ne'
+        ? 'सदस्य अनुरोध अस्वीकार गरियो।'
+        : 'Member request declined.'
+    );
+    await onRefresh();
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim();
@@ -232,6 +260,8 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
         </div>
       </div>
 
+      <MemberSelfUploadAdminPanel lang={lang} onChanged={onRefresh} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-2.5" />
@@ -293,7 +323,19 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold text-sm text-[#18181B] truncate">{displayName}</p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="font-semibold text-sm text-[#18181B] truncate">{displayName}</p>
+                      {m.account_status === 'pending' && (
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                          {lang === 'ne' ? 'स्वीकृति प्रतीक्षामा' : 'Pending Access'}
+                        </span>
+                      )}
+                      {m.account_status === 'active' && (
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#EAF4EE] text-[#0F6B46] border border-[#C6DCCE]">
+                          {lang === 'ne' ? 'स्व-अपलोड सक्रिय' : 'Self-Upload'}
+                        </span>
+                      )}
+                    </div>
                     {(m.ward_or_village || m.district) && (
                       <p className="text-xs text-[#4B5563] flex items-center gap-1 truncate">
                         <MapPin className="w-3 h-3 shrink-0" />
@@ -306,14 +348,51 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', onRefresh 
                   </div>
                 </div>
 
+                {m.account_status === 'pending' && (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-[#FDE68A]">
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 text-xs flex-1"
+                      disabled={busyAccessId === m.id}
+                      onClick={() => handleAccessDecision(m.id, 'approve-access')}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                      {lang === 'ne' ? 'स्वीकृत गर्नुहोस्' : 'Approve'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs text-[#991B1B]"
+                      disabled={busyAccessId === m.id}
+                      onClick={() => handleAccessDecision(m.id, 'reject-access')}
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-1" />
+                      {lang === 'ne' ? 'अस्वीकार' : 'Reject'}
+                    </Button>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-2.5 border-t border-[#F3F4F6] text-xs">
-                  <div className="flex items-center gap-2 text-[#4B5563]">
+                  <div className="flex items-center gap-2 text-[#4B5563] flex-wrap">
                     <span className="inline-flex items-center gap-1 font-medium text-[#0F6B46]">
                       <Package className="w-3.5 h-3.5" />
                       {lang === 'ne'
                         ? `${toNepaliDigits(m.product_count || 0)} उत्पादन`
                         : `${m.product_count || 0} products`}
                     </span>
+                    {coopSlug && m.is_active !== false && (
+                      <a
+                        href={`/store/${encodeURIComponent(coopSlug)}?member=${encodeURIComponent(m.id)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[#1D4E89] hover:underline font-medium"
+                      >
+                        <span>{lang === 'ne' ? 'पसल लिङ्क' : 'Mini-shop'}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                     {m.member_code && <span className="font-mono text-[13px]">#{m.member_code}</span>}
                   </div>
                   <div className="flex items-center gap-1">

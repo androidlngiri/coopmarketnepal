@@ -500,6 +500,17 @@ publicRouter.get('/stores/:slug', async (req, res) => {
 
     const resolvedLogo = resolveStoreLogo(activeStore.logo_url, coop.logo_url);
 
+    const rawMembers = await listCoopMembers(sb, String(coop.id));
+    const publicMembers = rawMembers.map((m) => toPublicMember(m)).filter(Boolean);
+    const enrichedProducts = products.map((p: Record<string, unknown>) => {
+      const meta = extractProducerMeta(p.ai_details_json);
+      return {
+        ...p,
+        producer_type: meta.type,
+        producer_member_id: meta.member_id,
+      };
+    });
+
     res.json({
       cooperative: {
         id: coop.id,
@@ -535,13 +546,14 @@ publicRouter.get('/stores/:slug', async (req, res) => {
         socialLinks: parseJsonField(activeStore.socialLinks ?? activeStore.social_links_json, {}),
       },
       coopCategories: catsRes.data || [],
+      members: publicMembers,
       deliveryConfig: delivRes.data
         ? {
             ...delivRes.data,
             delivery_areas: parseJsonField(delivRes.data.delivery_areas_json, []),
           }
         : null,
-      products,
+      products: enrichedProducts,
       subscriptionActive: Boolean(activeSub),
       subscriptionStatus: latestSubInfo?.status ?? null,
       subscriptionEndsAt: latestSubInfo?.ends_at ?? null,

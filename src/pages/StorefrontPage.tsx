@@ -79,6 +79,16 @@ interface StorePayload {
     sections: Array<{ id: string; type: string; visible: boolean; title_ne: string; title_en: string }>;
   };
   coopCategories: Array<{ id: string; name_ne: string; name_en: string }>;
+  members?: Array<{
+    id: string;
+    name_ne: string;
+    name_en: string;
+    ward_or_village?: string | null;
+    district?: string | null;
+    bio_ne?: string | null;
+    bio_en?: string | null;
+    photo_url?: string | null;
+  }>;
   deliveryConfig: {
     default_fee_npr: number;
     free_delivery_threshold_npr: number;
@@ -98,6 +108,13 @@ export function StorefrontPage({ slug }: { slug: string }) {
   const [data, setData] = useState<StorePayload | null>(null);
   const [error, setError] = useState('');
   const [selectedCat, setSelectedCat] = useState<string>('all');
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('member') || '';
+    } catch {
+      return '';
+    }
+  });
   const [b2bMode, setB2bMode] = useState<B2BActionMode | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const isPreview = window.location.search.includes('preview=1');
@@ -237,10 +254,15 @@ export function StorefrontPage({ slug }: { slug: string }) {
   };
   const activeFont = fontFamilies[store.font_key] || fontFamilies.noto_jakarta;
 
-  const filteredProducts =
-    selectedCat === 'all'
-      ? products
-      : products.filter((p: ProductRecord & { coop_category_id?: string }) => p.coop_category_id === selectedCat);
+  const activeMember = selectedMemberId
+    ? (data.members || []).find((m) => m.id === selectedMemberId) || null
+    : null;
+
+  const filteredProducts = products.filter((p: ProductRecord & { coop_category_id?: string; producer_member_id?: string | null }) => {
+    if (selectedCat !== 'all' && p.coop_category_id !== selectedCat) return false;
+    if (selectedMemberId && p.producer_member_id !== selectedMemberId) return false;
+    return true;
+  });
 
   const visibleSections =
     store.sections && store.sections.length > 0
@@ -577,8 +599,46 @@ export function StorefrontPage({ slug }: { slug: string }) {
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {filteredProducts.map((p) => (
+                <div className="space-y-4">
+                  {activeMember && (
+                    <div className="rounded-xl border border-[#C6DCCE] bg-[#EAF4EE] p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 rounded-full border-2 border-white bg-white overflow-hidden shrink-0">
+                          <SafeImage
+                            src={activeMember.photo_url}
+                            alt={lang === 'ne' ? activeMember.name_ne : activeMember.name_en}
+                            variant="store"
+                            compact
+                            lang={lang}
+                            className="w-full h-full"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#0F6B46]">
+                            {lang === 'ne' ? 'सहकारी सदस्यको उत्पादन संग्रह' : 'Cooperative Member Collection'}
+                          </p>
+                          <p className="text-sm font-bold text-[#0C2E22] truncate">
+                            {lang === 'ne' ? activeMember.name_ne : activeMember.name_en}
+                            {activeMember.ward_or_village ? ` · ${activeMember.ward_or_village}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="bg-white text-xs"
+                        onClick={() => {
+                          setSelectedMemberId('');
+                          window.history.replaceState({}, '', `/store/${slug}`);
+                        }}
+                      >
+                        {lang === 'ne' ? 'सबै उत्पादन देखाउनुहोस्' : 'Show All Store Products'}
+                      </Button>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {filteredProducts.map((p) => (
                     <ProductCard
                       key={p.id}
                       product={{
@@ -593,6 +653,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                       }}
                     />
                   ))}
+                  </div>
                 </div>
               )}
             </section>

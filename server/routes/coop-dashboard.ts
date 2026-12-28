@@ -2336,12 +2336,17 @@ coopDashboardRouter.delete('/members/:id', requireCooperativeAccess('manage_prod
   const sb = requireSupabaseAdmin();
   const memberId = String(req.params.id);
   const members = await listCoopMembers(sb, coopId);
+  const removed = members.find((m) => m.id === memberId);
   const nextMembers = members.filter((m) => m.id !== memberId);
-  if (nextMembers.length === members.length) {
+  if (!removed || nextMembers.length === members.length) {
     return res.status(404).json({ error: 'सदस्य फेला परेन।' });
   }
 
   await saveCoopMembers(sb, coopId, nextMembers);
+  if (removed.user_id) {
+    const { removeUserMemberLink } = await import('../services/coop-members.ts');
+    await removeUserMemberLink(sb, removed.user_id, coopId);
+  }
 
   // Safely detach from any products linked to this deleted member
   const { data: prodRows } = await sb

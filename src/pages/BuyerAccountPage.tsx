@@ -80,6 +80,7 @@ export function BuyerAccountPage() {
   const [deleteAddrTarget, setDeleteAddrTarget] = useState<{ id: string; label: string } | null>(null);
   const [deletingAddr, setDeletingAddr] = useState(false);
   const [removingWishId, setRemovingWishId] = useState<string | null>(null);
+  const [memberLinkCount, setMemberLinkCount] = useState(0);
 
   const emptyAddr = {
     label: 'Home',
@@ -95,16 +96,18 @@ export function BuyerAccountPage() {
 
   const loadData = async () => {
     setLoading(true);
-    const [ordRes, addrRes, wishRes] = await Promise.all([
+    const [ordRes, addrRes, wishRes, memRes] = await Promise.all([
       apiFetch<{ orders: BuyerOrder[] }>('/api/buyer/orders'),
       apiFetch<{ addresses: typeof addresses }>('/api/buyer/addresses'),
       apiFetch<{ items: typeof wishlist }>('/api/buyer/wishlist'),
+      apiFetch<{ memberships: Array<{ cooperativeId: string }> }>('/api/member-portal/me'),
     ]);
     setLoading(false);
     if (ordRes.ok) setOrders(ordRes.data.orders);
     else toast.error(ordRes.error || (lang === 'ne' ? 'अर्डर लोड गर्न सकिएन।' : 'Failed to load orders.'));
     if (addrRes.ok) setAddresses(addrRes.data.addresses);
     if (wishRes.ok) setWishlist(wishRes.data.items);
+    if (memRes.ok) setMemberLinkCount((memRes.data.memberships || []).length);
   };
 
   useEffect(() => {
@@ -288,6 +291,12 @@ export function BuyerAccountPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {memberLinkCount > 0 && (
+            <Button onClick={() => navigate('/member-portal')}>
+              <Package className="w-4 h-4" />
+              {lang === 'ne' ? 'सदस्य उत्पादन पोर्टल' : 'Member Upload Portal'}
+            </Button>
+          )}
           {user.role === 'buyer' && (
             <Button variant="outline" onClick={() => navigate('/register-cooperative')}>
               <Store className="w-4 h-4" />
