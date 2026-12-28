@@ -2225,10 +2225,9 @@ export function CooperativeDashboardPage() {
                         if (!file) return;
                         try {
                           const dataUrl = await optimizeImageFileToDataUrl(file, {
-                            maxWidth: 720,
-                            maxHeight: 720,
-                            quality: 0.88,
-                            preservePng: true,
+                            maxWidth: 480,
+                            maxHeight: 480,
+                            quality: 0.82,
                           });
                           setStoreForm((prev) => (prev ? { ...prev, logoBase64: dataUrl } : prev));
                         } catch (err) {

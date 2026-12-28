@@ -24,15 +24,57 @@
       ]
     },
     {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/images/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
       ]
     },
     {
       "source": "/api/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, proxy-revalidate" }
+      ]
+    },
+    {
+      "source": "/api/public/marketplace",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=600" }
+      ]
+    },
+    {
+      "source": "/api/public/support-contacts",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=60, s-maxage=180, stale-while-revalidate=600" }
+      ]
+    },
+    {
+      "source": "/api/public/cooperatives",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/api/public/stores/:slug",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/api/public/products",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/api/public/legal/:doc",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" }
       ]
     }
   ],

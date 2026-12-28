@@ -113,11 +113,25 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'supabase-public-images',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /\/api\/public\/.*/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'public-marketplace-api',
-                networkTimeoutSeconds: 4,
+                networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 6,

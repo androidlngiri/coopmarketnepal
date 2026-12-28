@@ -115,8 +115,16 @@ async function getActiveSubscribedCoopIds(sb: ReturnType<typeof requireSupabaseA
   return Array.from(new Set((data || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
 }
 
+const PUBLIC_CACHE_TTL_MS = 60 * 1000;
+let marketplaceCache: { payload: Record<string, unknown>; expiresAt: number } | null = null;
+let supportContactsCache: { payload: { supportPhone: string; supportWhatsapp: string; codOtpThresholdNpr: number }; expiresAt: number } | null = null;
+
 publicRouter.get('/marketplace', async (_req, res) => {
   try {
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+    if (marketplaceCache && Date.now() < marketplaceCache.expiresAt) {
+      return res.json(marketplaceCache.payload);
+    }
     const sb = getSupabaseAdminClient();
     if (!sb) {
       return res.json({
@@ -250,7 +258,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
     ).sort((a, b) => a.localeCompare(b, 'ne'));
     const coveredDistricts = activeDistricts.length;
 
-    res.json({
+    const payload = {
       categories: catsRes.data || [],
       featuredCooperatives,
       featuredProducts,
@@ -262,7 +270,9 @@ publicRouter.get('/marketplace', async (_req, res) => {
         published_products: publishedCountRes.count || 0,
         covered_districts: coveredDistricts,
       },
-    });
+    };
+    marketplaceCache = { payload, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS };
+    res.json(payload);
   } catch (err) {
     console.error('[GET /marketplace] Error:', err);
     res.status(500).json({ error: 'बजार विवरण लोड गर्न असफल भयो।' });
@@ -1238,6 +1248,10 @@ publicRouter.post('/cart-delivery-preview', async (req, res) => {
 
 // Public Support Contacts & COD OTP Threshold (backed by platform_settings -> branding)
 publicRouter.get('/support-contacts', async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=600');
+  if (supportContactsCache && Date.now() < supportContactsCache.expiresAt) {
+    return res.json(supportContactsCache.payload);
+  }
   const fallbackThreshold = Number(process.env.COD_OTP_THRESHOLD_NPR || 10000);
   try {
     const sb = getSupabaseAdminClient();
@@ -1249,11 +1263,13 @@ publicRouter.get('/support-contacts', async (_req, res) => {
     const rawThreshold = Number(branding.cod_otp_threshold_npr);
     const codOtpThresholdNpr =
       Number.isFinite(rawThreshold) && rawThreshold >= 0 ? rawThreshold : fallbackThreshold;
-    res.json({
+    const payload = {
       supportPhone: typeof branding.support_phone === 'string' ? branding.support_phone.trim() : '',
       supportWhatsapp: typeof branding.support_whatsapp === 'string' ? branding.support_whatsapp.trim() : '',
       codOtpThresholdNpr,
-    });
+    };
+    supportContactsCache = { payload, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS };
+    res.json(payload);
   } catch {
     res.json({ supportPhone: '', supportWhatsapp: '', codOtpThresholdNpr: fallbackThreshold });
   }

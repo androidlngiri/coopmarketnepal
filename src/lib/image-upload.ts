@@ -18,7 +18,7 @@ export async function optimizeImageFileToDataUrl(
 
   const maxWidth = options?.maxWidth ?? 1200;
   const maxHeight = options?.maxHeight ?? 1200;
-  const quality = options?.quality ?? 0.86;
+  const quality = options?.quality ?? 0.82;
   const preservePng = Boolean(options?.preservePng && file.type === 'image/png');
 
   const objectUrl = URL.createObjectURL(file);
@@ -34,8 +34,8 @@ export async function optimizeImageFileToDataUrl(
     const targetW = Math.max(1, Math.round(img.width * ratio));
     const targetH = Math.max(1, Math.round(img.height * ratio));
 
-    // Keep small files directly if dimensions are already within bounds and size < 800 KB
-    if (ratio === 1 && file.size <= 800 * 1024) {
+    // Only bypass re-encoding when the file is already small WebP within dimension limits
+    if (ratio === 1 && file.type === 'image/webp' && file.size <= 180 * 1024) {
       return await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ''));
@@ -58,15 +58,30 @@ export async function optimizeImageFileToDataUrl(
     }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    const outputMime = preservePng ? 'image/png' : 'image/jpeg';
-    let dataUrl = canvas.toDataURL(outputMime, quality);
+    // Prefer WebP for dramatically smaller uploads (supports transparency for logos too)
+    let dataUrl = '';
+    if (preservePng && file.size <= 180 * 1024) {
+      dataUrl = canvas.toDataURL('image/png');
+    } else {
+      const webpUrl = canvas.toDataURL('image/webp', quality);
+      if (webpUrl.startsWith('data:image/webp')) {
+        dataUrl = webpUrl;
+      } else {
+        dataUrl = canvas.toDataURL(preservePng ? 'image/png' : 'image/jpeg', quality);
+      }
+    }
 
-    // If PNG exceeds ~2.5 MB base64, convert to JPEG so Vercel 4.5 MB payload cap is never hit
-    if (dataUrl.length > 2_800_000) {
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, targetW, targetH);
-      ctx.drawImage(img, 0, 0, targetW, targetH);
-      dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    // If result is still very large, re-encode more aggressively to stay light on slow mobile networks
+    if (dataUrl.length > 650_000) {
+      const compressedWebp = canvas.toDataURL('image/webp', 0.72);
+      if (compressedWebp.startsWith('data:image/webp') && compressedWebp.length < dataUrl.length) {
+        dataUrl = compressedWebp;
+      } else if (dataUrl.length > 2_000_000) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      }
     }
 
     return dataUrl;

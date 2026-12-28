@@ -12,6 +12,7 @@ interface SafeImageProps {
   variant?: 'product' | 'store' | 'banner' | 'default';
   compact?: boolean;
   lang?: 'ne' | 'en';
+  priority?: boolean;
 }
 
 function BrandedCrestMark({ compact = false }: { compact?: boolean }) {
@@ -38,11 +39,14 @@ export function SafeImage({
   variant = 'default',
   compact = false,
   lang = 'ne',
+  priority = false,
 }: SafeImageProps) {
   const [errored, setErrored] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setErrored(false);
+    setLoaded(false);
   }, [src]);
 
   const effectiveSrc =
@@ -134,10 +138,16 @@ export function SafeImage({
       src={effectiveSrc}
       alt={alt}
       referrerPolicy="no-referrer"
-      loading="lazy"
-      decoding="async"
+      loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      onLoad={() => setLoaded(true)}
       onError={() => setErrored(true)}
-      className={cn('object-cover', className)}
+      className={cn(
+        'object-cover transition-opacity duration-300',
+        priority || loaded ? 'opacity-100' : 'opacity-0 bg-[#F3F4F6]',
+        className
+      )}
     />
   );
 }

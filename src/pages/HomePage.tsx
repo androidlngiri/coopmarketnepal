@@ -92,6 +92,7 @@ export function HomePage() {
   const [heroDistrict, setHeroDistrict] = useState('');
   const [heroCategory, setHeroCategory] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,11 +104,23 @@ export function HomePage() {
     navigate(qs ? `/marketplace?${qs}` : '/marketplace');
   };
 
+  const loadMarketplace = () => {
+    setLoading(true);
+    setLoadError(false);
+    apiFetch<MarketplacePayload>('/api/public/marketplace')
+      .then((res) => {
+        if (res.ok) {
+          setData(res.data);
+        } else {
+          setLoadError(true);
+        }
+      })
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
-    apiFetch<MarketplacePayload>('/api/public/marketplace').then((res) => {
-      if (res.ok) setData(res.data);
-      setLoading(false);
-    });
+    loadMarketplace();
   }, []);
 
   const filteredProducts =
@@ -173,6 +186,7 @@ export function HomePage() {
                   src="/images/hero-nepal-cooperative.jpg"
                   alt={t('heroTitle', lang)}
                   className="w-full h-full object-cover"
+                  priority
                 />
               </button>
             </div>
@@ -458,6 +472,17 @@ export function HomePage() {
               <div key={n} className="h-80 rounded-xl bg-[#F3F4F6] animate-pulse" />
             ))}
           </div>
+        ) : loadError && !data ? (
+          <div className="py-10 px-4 text-center border border-[#FECACA] rounded-xl bg-[#FEF2F2] text-sm text-[#991B1B] space-y-3">
+            <p>
+              {lang === 'ne'
+                ? 'इन्टरनेट ढिलो भएकाले बजार विवरण लोड हुन सकेन। कृपया फेरि प्रयास गर्नुहोस्।'
+                : 'Could not load marketplace items due to a slow or interrupted connection.'}
+            </p>
+            <Button variant="outline" size="sm" onClick={loadMarketplace} className="bg-white">
+              {lang === 'ne' ? 'फेरि प्रयास गर्नुहोस्' : 'Retry'}
+            </Button>
+          </div>
         ) : filteredProducts.length === 0 ? (
           <div className="py-12 text-center border border-[#E5E7EB] rounded-xl bg-white text-sm text-[#1F2937] space-y-3">
             <p>{lang === 'ne' ? 'यस वर्गमा हाल उत्पादन उपलब्ध छैन।' : 'No products found in this category.'}</p>
@@ -510,7 +535,11 @@ export function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {data?.featuredCooperatives.map((coop) => {
+          {loading && !data
+            ? [1, 2, 3, 4].map((n) => (
+                <div key={`coop-skel-${n}`} className="h-72 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] animate-pulse" />
+              ))
+            : data?.featuredCooperatives.map((coop) => {
             const badge = getTrustBadge(coop);
             return (
             <div
