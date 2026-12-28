@@ -290,7 +290,7 @@ export function MarketplacePage() {
   const dynamicSubtitle = (() => {
     if (isHomemadeView) {
       return lang === 'ne'
-        ? 'नेपालभरका घरैबाट ताजा र शुद्ध सामग्री उत्पादन गर्ने उद्यमीहरूका वस्तुहरू सिधै खरिद गर्नुहोस्।'
+        ? 'नेपालभरका घरमै मौलिक तथा गुणस्तरीय वस्तु बनाउने उद्यमीहरूका उत्पादन सिधै खरिद गर्नुहोस्।'
         : 'Buy authentic, small-batch homemade goods directly from individual home-based producers across Nepal.';
     }
     if (district.trim()) {

@@ -343,7 +343,9 @@ export function HomePage() {
             {lang === 'ne' ? 'कसरी काम गर्छ?' : 'How It Works'}
           </h2>
           <p className="text-sm sm:text-base text-[#1F2937]">
-            {lang === 'ne' ? '३ सजिलो चरणमा ताजा स्थानीय उत्पादन तपाईंको घरदैलोमा।' : 'Three simple steps from Nepali farmers to your doorstep.'}
+            {lang === 'ne'
+              ? '३ सजिलो चरणमा सहकारी र स्थानीय उत्पादकका वस्तु सिधै अर्डर गर्नुहोस्।'
+              : 'Three simple steps to order directly from Nepali cooperatives and local producers.'}
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -353,7 +355,7 @@ export function HomePage() {
               stepNe: '१. छान्नुहोस्',
               stepEn: '1. Choose Local Goods',
               descNe: 'जिल्ला वा वर्ग अनुसार शुद्ध मह, चिया, ढाका, अचार जस्ता वस्तु छान्नुहोस्।',
-              descEn: 'Browse fresh honey, tea, Dhaka, pickles, and farm goods by district.',
+              descEn: 'Browse authentic honey, tea, Dhaka, pickles, crafts, and local goods by district.',
               ctaNe: 'बजार हेर्नुहोस्',
               ctaEn: 'Browse Marketplace',
               href: '/marketplace',
@@ -372,7 +374,7 @@ export function HomePage() {
             },
             {
               icon: Truck,
-              stepNe: '३. घरदैलोमा पाउनुहोस्',
+              stepNe: '३. अर्डर ट्र्याक र प्राप्ति',
               stepEn: '3. Receive & Track',
               descNe: 'सुरक्षित कोडबाट अर्डरको स्थिति हेर्नुहोस् र सिधै उत्पादकबाट सामान पाउनुहोस्।',
               descEn: 'Track delivery with your code and receive goods straight from the producer.',
@@ -421,8 +423,8 @@ export function HomePage() {
             </h2>
             <p className="text-sm sm:text-[15px] text-[#1F2937] leading-relaxed mt-1">
               {lang === 'ne'
-                ? 'विभिन्न सहकारी, किसान तथा उत्पादक पसलका ताजा र मौलिक उत्पादन एउटै कार्टमा जोड्नुहोस्।'
-                : 'Combine items from multiple cooperative, producer, and farmer storefronts in a single cart.'}
+                ? 'विभिन्न सहकारी, समूह र स्थानीय उद्यमका मौलिक उत्पादन एउटै कार्टमा जोड्नुहोस्।'
+                : 'Combine authentic items from multiple cooperative, group, and local producer storefronts in one cart.'}
             </p>
           </div>
 
@@ -1058,7 +1060,7 @@ export function HomePage() {
           </div>
           <span className="shrink-0 tabular-nums">
             {lang === 'ne' ? 'पछिल्लो अद्यावधिक: ' : 'Last updated: '}
-            <time dateTime="2026-12-24">{lang === 'ne' ? '२०२६-१२-२४' : '2026-12-24'}</time>
+            <time dateTime="2026-12-28">{lang === 'ne' ? '२०२६-१२-२८' : '2026-12-28'}</time>
           </span>
         </div>
       </section>
