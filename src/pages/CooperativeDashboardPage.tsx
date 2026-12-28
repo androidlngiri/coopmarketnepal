@@ -40,6 +40,7 @@ import {
 import { getTrustBadge, isHomeProducerRecord } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
+import { SHOW_PUBLIC_PRICING_PLANS } from '../lib/feature-flags';
 import { formatDateBS, formatDateTimeBS, formatNPR, toNepaliDigits } from '../lib/bs-date';
 import { labelFor, STATUS_LABELS } from '../lib/i18n';
 import { optimizeImageFileToDataUrl } from '../lib/image-upload';
@@ -116,7 +117,9 @@ const COOP_TAB_ALIASES: Record<string, CoopTab> = {
 
 function resolveCoopTabFromUrl(): CoopTab {
   const param = (new URLSearchParams(window.location.search).get('tab') || '').toLowerCase();
-  return COOP_TAB_ALIASES[param] || 'overview';
+  const resolved = COOP_TAB_ALIASES[param] || 'overview';
+  if (resolved === 'billing' && !SHOW_PUBLIC_PRICING_PLANS) return 'overview';
+  return resolved;
 }
 
 export function CooperativeDashboardPage() {
@@ -1410,7 +1413,9 @@ export function CooperativeDashboardPage() {
       en: isHomeSeller ? 'Staff (Optional)' : 'Staff & Roles',
       icon: <Users className="w-4 h-4" />,
     },
-    { id: 'billing', ne: 'सदस्यता र बिलिङ', en: 'Subscription', icon: <CreditCard className="w-4 h-4" /> },
+    ...(SHOW_PUBLIC_PRICING_PLANS
+      ? [{ id: 'billing' as CoopTab, ne: 'सदस्यता र बिलिङ', en: 'Subscription', icon: <CreditCard className="w-4 h-4" /> }]
+      : []),
     { id: 'support', ne: 'सूचना र सहायता', en: 'Support', icon: <HelpCircle className="w-4 h-4" /> },
   ];
 
@@ -1810,21 +1815,40 @@ export function CooperativeDashboardPage() {
 
               <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
                 <h2 className="font-semibold text-sm text-[#18181B]">
-                  {lang === 'ne' ? 'सक्रिय सदस्यता र स्टक अलर्ट' : 'Plan & Stock Alerts'}
+                  {SHOW_PUBLIC_PRICING_PLANS
+                    ? lang === 'ne'
+                      ? 'सक्रिय सदस्यता र स्टक अलर्ट'
+                      : 'Plan & Stock Alerts'
+                    : lang === 'ne'
+                    ? 'पहुँच र स्टक अलर्ट'
+                    : 'Access & Stock Alerts'}
                 </h2>
-                <div className="text-xs text-[#1F2937] space-y-1">
-                  <p>
-                    {lang === 'ne' ? 'योजना:' : 'Plan:'}{' '}
-                    <strong className="text-[#18181B]">
-                      {sub ? (lang === 'ne' ? String(sub.plan_name_ne) : String(sub.plan_name_en)) : 'None'}
-                    </strong>
-                  </p>
-                  {Boolean(sub?.ends_at) && (
-                    <p className="tabular-nums">
-                      {lang === 'ne' ? 'म्याद:' : 'Valid until:'} {formatDateBS(String(sub?.ends_at), lang)}
+                {SHOW_PUBLIC_PRICING_PLANS ? (
+                  <div className="text-xs text-[#1F2937] space-y-1">
+                    <p>
+                      {lang === 'ne' ? 'योजना:' : 'Plan:'}{' '}
+                      <strong className="text-[#18181B]">
+                        {sub ? (lang === 'ne' ? String(sub.plan_name_ne) : String(sub.plan_name_en)) : 'None'}
+                      </strong>
                     </p>
-                  )}
-                </div>
+                    {Boolean(sub?.ends_at) && (
+                      <p className="tabular-nums">
+                        {lang === 'ne' ? 'म्याद:' : 'Valid until:'} {formatDateBS(String(sub?.ends_at), lang)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#1F2937] space-y-1">
+                    <p className="font-semibold text-[#0F6B46]">
+                      {lang === 'ne' ? 'प्रारम्भिक निःशुल्क पहुँच (Early Access)' : 'Free Early Access Active'}
+                    </p>
+                    <p className="text-[#4B5563]">
+                      {lang === 'ne'
+                        ? 'सुरुवाती सदस्यहरूका लागि हाल कुनै शुल्क लाग्दैन।'
+                        : 'No platform fee applies for early members right now.'}
+                    </p>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-[#E5E7EB] space-y-1.5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-semibold text-[#B91C1C]">
@@ -4454,8 +4478,8 @@ export function CooperativeDashboardPage() {
           </div>
         )}
 
-        {/* TAB: BILLING */}
-        {tab === 'billing' && (
+        {/* TAB: BILLING (Soft-hidden during Early Access) */}
+        {SHOW_PUBLIC_PRICING_PLANS && tab === 'billing' && (
           <div className="space-y-6">
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2">
               <h2 className="font-semibold text-base">{lang === 'ne' ? 'सदस्यता योजना र नवीकरण' : 'Subscription & Billing'}</h2>

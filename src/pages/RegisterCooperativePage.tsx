@@ -653,6 +653,15 @@ export function RegisterCooperativePage() {
             : '1. Address & Contact Person  •  2. Registration / Docs (Optional for home sellers)  •  3. First Product'}
         </div>
 
+        <div className="rounded-lg border border-[#0F6B46]/25 bg-[#0F6B46]/5 px-3.5 py-2.5 text-xs text-[#1F2937] leading-relaxed">
+          <span className="font-semibold text-[#0F6B46]">
+            {lang === 'ne' ? 'प्रारम्भिक निःशुल्क पहुँच:' : 'Free Early Access:'}
+          </span>{' '}
+          {lang === 'ne'
+            ? 'अहिले दर्ता र प्रयोग पूर्णतः निःशुल्क छ। भविष्यमा शुल्क लागू भएमा ३० दिनअगाडि सूचना दिइनेछ।'
+            : 'Registration and core use are free right now. At least 30 days notice will be given before any future fee.'}
+        </div>
+
         <Button
           type="submit"
           disabled={submitting || isExistingCoopOrAdmin}

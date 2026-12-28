@@ -18,6 +18,7 @@ import {
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
+import { SHOW_PUBLIC_PRICING_PLANS } from '../lib/feature-flags';
 import { formatNPR, toNepaliDigits } from '../lib/bs-date';
 import { t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -850,8 +851,8 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Section 4: Configurable SaaS Subscription Plans */}
-      {data?.plans && data.plans.length > 0 && (
+      {/* Section 4: Configurable SaaS Subscription Plans (Soft-hidden during Early Access) */}
+      {SHOW_PUBLIC_PRICING_PLANS && data?.plans && data.plans.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="border-b border-[#E5E7EB] pb-4">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
@@ -962,6 +963,46 @@ export function HomePage() {
               </div>
             );
           })()}
+        </section>
+      )}
+
+      {!SHOW_PUBLIC_PRICING_PLANS && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-[13px] font-semibold text-[#0F6B46]">
+                {lang === 'ne' ? 'प्रारम्भिक निःशुल्क पहुँच (Early Access)' : 'Free During Early Access'}
+              </p>
+              <h2 className="font-display text-2xl font-bold text-[#18181B]">
+                {lang === 'ne'
+                  ? 'अहिले दर्ता र अनलाइन पसल सञ्चालन पूर्णतः निःशुल्क छ'
+                  : 'Joining and running your online shop is free right now'}
+              </h2>
+              <p className="text-sm text-[#1F2937] leading-relaxed">
+                {lang === 'ne'
+                  ? 'सहकारी, कृषक/महिला समूह तथा घरमै उत्पादन गर्ने उद्यमीहरूका लागि हाल कुनै शुल्क लाग्दैन। भविष्यमा सशुल्क योजना लागू भएमा कम्तीमा ३० दिनअगाडि पूर्व सूचना दिइनेछ र सुरुवाती सदस्यहरूलाई विशेष सहुलियत रहनेछ।'
+                  : 'Cooperatives, community groups, and home producers can join with zero fees today. If paid plans are introduced later, we will give at least 30 days advance notice and special benefits for early members.'}
+              </p>
+            </div>
+            <div className="shrink-0">
+              <Button size="lg" onClick={() => navigate(coopCtaPath)} className="w-full md:w-auto whitespace-nowrap">
+                <span>
+                  {isCoopUser
+                    ? lang === 'ne'
+                      ? 'मेरो ड्यासबोर्ड'
+                      : 'Open Dashboard'
+                    : isSuperAdmin
+                    ? lang === 'ne'
+                      ? 'एडमिन प्यानल'
+                      : 'Admin Panel'
+                    : lang === 'ne'
+                    ? 'निःशुल्क पसल खोल्नुहोस्'
+                    : 'Open Free Shop'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
         </section>
       )}
 

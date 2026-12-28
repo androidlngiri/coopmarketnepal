@@ -57,10 +57,12 @@ export function LegalPage({ doc }: { doc: 'about' | 'faq' | 'terms' | 'privacy' 
       bodyNe: [
         'सहकारी बजार नेपालमा वास्तविक सहकारी संस्था, उत्पादक समूह, किसान, कृषि फर्म र स्थानीय उद्योगहरूले मात्र उत्पादन तथा सेवा सूचीकरण गर्न पाउनेछन्।',
         'प्रत्येक बिक्रेता संस्था आफ्नो उत्पादन/सेवाको गुणस्तर, मूल्य, स्टक, कोटेशन प्रतिबद्धता र समयमै डेलिभरीका लागि स्वयं जिम्मेवार हुनेछ। निषेधित वस्तुहरू बिक्री गर्न पूर्ण प्रतिबन्ध छ।',
+        'प्रारम्भिक निःशुल्क पहुँच (Early Access): हाल प्लेटफर्म दर्ता र आधारभूत पसल सञ्चालन निःशुल्क उपलब्ध छ। भविष्यमा सशुल्क योजना वा सेवा शुल्क लागू गरिने भएमा कम्तीमा ३० दिनअगाडि स्पष्ट सूचना दिइनेछ र सुरुवाती सक्रिय सदस्यहरूका लागि विशेष सहुलियत वा छुट नीति रहनेछ।',
       ],
       bodyEn: [
         'Only genuine cooperatives, producer groups, farmers, agricultural farms, and local enterprises in Nepal may operate seller storefronts on Sahakari Bazar Nepal.',
         'Each selling organization is solely responsible for product/service quality, accurate inventory, quotation commitments, tax compliance, and timely fulfillment. Prohibited items are strictly barred.',
+        'Early Access Pricing Policy: Registration and core storefront use are currently free during early access. If paid plans or platform fees are introduced in the future, at least 30 days advance notice will be provided, along with special benefits or founding-member terms for early active sellers.',
       ],
     },
     privacy: {
