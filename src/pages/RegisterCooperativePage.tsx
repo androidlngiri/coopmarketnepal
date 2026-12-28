@@ -302,11 +302,6 @@ export function RegisterCooperativePage() {
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
       {/* Header */}
       <div className="space-y-1.5 border-b border-[#E5E7EB] pb-4">
-        <p className="text-xs font-semibold text-[#0F6B46]">
-          {lang === 'ne'
-            ? 'सहकारी, समूह तथा घरैका उत्पादक अनबोर्डिङ'
-            : 'Cooperatives, Groups & Home-Based Producers'}
-        </p>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
           {lang === 'ne' ? 'नाम र मोबाइल OTP बाट तुरुन्त पसल खोल्नुहोस्' : 'Open Your Shop With Name & Mobile OTP'}
         </h1>

@@ -132,11 +132,6 @@ export function HomePage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6 py-4">
-              <p className="text-xs sm:text-sm font-semibold text-[#0F6B46] tracking-wide">
-                {lang === 'ne'
-                  ? 'सहकारी, उत्पादक, किसान तथा समूहहरूको साझा डिजिटल प्लेटफर्म'
-                  : 'National Digital Commerce & B2B Hub for Cooperatives, Producers, Farmers & Groups'}
-              </p>
               <h1 className="font-display text-[1.95rem] sm:text-4xl lg:text-[2.85rem] font-bold text-[#18181B] leading-[1.24]">
                 {t('heroTitle', lang)}
               </h1>
@@ -612,7 +607,7 @@ export function HomePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/15 pb-5">
             <div className="space-y-1.5 max-w-2xl">
               <p className="text-xs font-semibold text-[#F0B44C] uppercase tracking-wider">
-                {lang === 'ne' ? 'सहकारी, कृषक समूह र घरैका उत्पादकका लागि' : 'Why Join Sahakari Bazar Nepal?'}
+                {lang === 'ne' ? 'विक्रेता संस्था र उद्यमीका लागि' : 'For Sellers & Organizations'}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-[1.28]">
                 {lang === 'ne' ? 'किन जोडिने सहकारी बजार नेपालमा?' : 'Sell Directly Across Nepal in Minutes'}
