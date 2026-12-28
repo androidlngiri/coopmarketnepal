@@ -112,25 +112,112 @@ export function createExpressApp() {
     return fallback;
   };
 
+  const STATIC_PAGE_SEO: Record<string, { title: string; description: string; h1: string; body: string }> = {
+    '/marketplace': {
+      title: 'बजार र स्थानीय उत्पादनहरू — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'नेपालभरका सहकारी संस्था, कृषक समूह, महिला उद्यमी तथा घरमै उत्पादन गर्ने उद्यमीहरूका शुद्ध कृषि, दुग्ध, चिया, मह, ढाका र हस्तकला उत्पादनहरू ब्राउज गर्नुहोस्।',
+      h1: 'सहकारी बजार — नेपालका शुद्ध स्थानीय तथा कृषि उत्पादनहरू',
+      body: 'इलामको चिया, जुम्लाको घ्यू र सिमी, पाल्पाली ढाका, शुद्ध मह, अचार, गुन्द्रुक र हस्तकला जस्ता स्थानीय उत्पादनहरू सिधै उत्पादक र सहकारी संस्थाबाट खरिद गर्नुहोस्। खाता नखोली नै अतिथि चेकआउट (Guest Checkout) उपलब्ध छ।',
+    },
+    '/cooperatives': {
+      title: 'सहकारी तथा उत्पादक निर्देशिका — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'प्रदेश र जिल्ला अनुसार नेपालका दर्ता भएका सहकारी, किसान समूह, महिला उद्यमी समूह, घरेलु उद्योग र घरैका उत्पादक पसलहरूको निर्देशिका।',
+      h1: 'नेपालभरका सहकारी संस्था तथा उत्पादक निर्देशिका',
+      body: 'प्रमाणित सहकारी संस्था, कृषक तथा महिला उत्पादक समूह र फोन-प्रमाणित घरमै उत्पादन गर्ने उद्यमीहरूको पसल प्रदेश र जिल्लाअनुसार खोज्नुहोस्।',
+    },
+    '/business': {
+      title: 'थोक खरिद तथा व्यवसायी (B2B) — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि प्रमाणित सहकारी र उत्पादकसँग सिधै थोक अर्डर, कोटेशन माग (RFQ), दरभाउ वार्ता र सामूहिक अर्डर।',
+      h1: 'थोक खरिद तथा व्यावसायिक आपूर्ति (B2B Wholesale)',
+      body: 'रेस्टुरेन्ट, होटल, सुपरमार्केट र वितरकहरूले नेपालका दर्ता भएका सहकारी र उत्पादकहरूसँग सिधै आधिकारिक कोटेशन (RFQ), थोक मूल्य वार्ता र सामूहिक अर्डर (Group Orders) गर्न सक्छन्।',
+    },
+    '/register-cooperative': {
+      title: 'संस्था, किसान वा घरेलु पसल दर्ता — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'सहकारी संस्था, कृषक समूह, महिला उद्यमी वा घरमै उत्पादन गर्ने उद्यमीले नाम र मोबाइल OTP मार्फत निःशुल्क अनलाइन पसल खोल्नुहोस्।',
+      h1: 'नाम र मोबाइल OTP बाट निःशुल्क अनलाइन पसल खोल्नुहोस्',
+      body: 'प्रारम्भिक निःशुल्क पहुँच (Early Access) अन्तर्गत सहकारी, समूह र घरैका उत्पादकहरूले दर्ता नम्बर बिना नै मोबाइल OTP बाट सुरु गर्न सक्छन्।',
+    },
+    '/track-order': {
+      title: 'अर्डर ट्र्याक — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'अर्डर नम्बर र सुरक्षित ट्र्याकिङ कोड प्रयोग गरी आफ्नो अर्डरको ताजा स्थिति हेर्नुहोस्।',
+      h1: 'आफ्नो अर्डरको स्थिति ट्र्याक गर्नुहोस्',
+      body: 'चेकआउट पूरा गर्दा प्राप्त अर्डर नम्बर र गोप्य सुरक्षा कोड प्रविष्ट गरी सामानको डेलिभरी अवस्था तुरुन्त जाँच्नुहोस्।',
+    },
+    '/about': {
+      title: 'हाम्रो बारेमा — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'Sahakari Bazar Nepal (सहकारी बजार नेपाल / Sahakari Bajar / Coop Market Nepal) को उद्देश्य, डिजिटल खुद्रा तथा B2B व्यापार प्रणालीको जानकारी।',
+      h1: 'सहकारी बजार नेपालको बारेमा',
+      body: 'सहकारी बजार नेपाल (sahakaribazar.com), जसलाई Sahakari Bajar, Coop Market वा Coop Bazar Nepal का नामले पनि खोजिन्छ, नेपालका सहकारी संस्था, सहकारी सदस्य (coop members), कृषक समूह, महिला उद्यमी र घरमै उत्पादन गर्ने उद्यमी (home producers) हरूलाई क्रेतासँग सिधै जोड्ने साझा डिजिटल प्लेटफर्म हो।',
+    },
+    '/faq': {
+      title: 'बारम्बार सोधिने प्रश्न (FAQ) — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'खाता नखोली खरिद, अर्डर ट्र्याक, घरमै उत्पादन गर्ने पसल दर्ता, थोक B2B कोटेशन र डेलिभरी सम्बन्धी प्रश्नहरूको सरल उत्तर।',
+      h1: 'बारम्बार सोधिने प्रश्नहरू (FAQ)',
+      body: 'ग्राहकले अतिथि चेकआउटबाट खाता नखोली नै सामान किन्न र सुरक्षित कोडबाट ट्र्याक गर्न सक्छन्। किसान, महिला समूह र घरैका उत्पादकहरूले मोबाइल OTP बाट केही मिनेटमै पसल खोल्न सक्छन्।',
+    },
+    '/terms': {
+      title: 'प्रयोगका सर्तहरू — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'सहकारी बजार नेपाल प्रयोग तथा विक्रेता/क्रेता आचारसंहिता र Early Access शुल्क नीति सम्बन्धी सर्तहरू।',
+      h1: 'प्रयोगका सर्तहरू',
+      body: 'हाल प्रारम्भिक निःशुल्क पहुँच (Early Access) मा दर्ता र आधारभूत प्रयोग निःशुल्क छ। भविष्यमा सशुल्क योजना लागू भएमा कम्तीमा ३० दिनअगाडि सूचना दिइनेछ।',
+    },
+    '/privacy': {
+      title: 'गोपनीयता नीति — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      description: 'सहकारी बजार नेपालमा प्रयोगकर्ताको व्यक्तिगत विवरण, अर्डर डेटा, कुकी र सुरक्षा नीति।',
+      h1: 'गोपनीयता नीति',
+      body: 'हामी अर्डर, कोटेशन र प्रत्यक्ष संवाद सञ्चालनका लागि अत्यावश्यक विवरण मात्र सुरक्षित रूपमा संकलन गर्छौं।',
+    },
+  };
+
   const handleOgRequest = async (req: express.Request, res: express.Response) => {
-    const baseUrl = resolvePublicBaseUrl(req);
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
     const type = String(req.query.type || '');
     const slug = String(req.query.slug || '').trim();
+    const rawPagePath = String(req.query.path || '').trim();
+    const normalizedPagePath =
+      rawPagePath.startsWith('/') ? rawPagePath.replace(/\/+$/, '') || '/' : `/${rawPagePath}`;
 
     let title = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
     let description =
       'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूका स्थानीय वस्तु, सेवा र थोक B2B कारोबारको डिजिटल बजार।';
-    let imageUrl = `${baseUrl}/images/og-sahakari-bazar.jpg`;
-    let canonicalUrl = `${baseUrl}/`;
+    let heading = title;
+    let bodyText = description;
+    let imageUrl = `${canonicalBase}/images/og-sahakari-bazar.jpg`;
+    let canonicalUrl = `${canonicalBase}/`;
     let ogType = 'website';
+    let httpStatus = 200;
+    let extraMetaLines: string[] = [];
+    let jsonLdBlocks: Array<Record<string, unknown>> = [];
 
     const sb = getSupabaseAdminClient();
-    if (sb && slug) {
+    if (type === 'page') {
+      const seo = STATIC_PAGE_SEO[normalizedPagePath];
+      if (seo) {
+        title = seo.title;
+        description = seo.description;
+        heading = seo.h1;
+        bodyText = seo.body;
+        canonicalUrl = `${canonicalBase}${normalizedPagePath}`;
+        jsonLdBlocks.push({
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          url: canonicalUrl,
+          name: title,
+          description,
+          inLanguage: ['ne-NP', 'en-US'],
+          isPartOf: { '@type': 'WebSite', name: 'Sahakari Bazar Nepal', url: `${canonicalBase}/` },
+        });
+      }
+    } else if (sb && slug) {
       if (type === 'store') {
-        canonicalUrl = `${baseUrl}/store/${encodeURIComponent(slug)}`;
+        canonicalUrl = `${canonicalBase}/store/${encodeURIComponent(slug)}`;
         const { data: coop } = await sb
           .from('cooperatives')
-          .select('name_ne, name_en, district, province, logo_url, status, deleted_at, stores!inner(store_name_ne, store_name_en, tagline_ne, tagline_en, banner_url, logo_url, is_published)')
+          .select('name_ne, name_en, district, province, municipality, logo_url, status, deleted_at, stores!inner(store_name_ne, store_name_en, tagline_ne, tagline_en, intro_ne, banner_url, logo_url, is_published)')
           .eq('slug', slug)
           .eq('status', 'approved')
           .is('deleted_at', null)
@@ -139,23 +226,59 @@ export function createExpressApp() {
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (coop && store && store.is_published) {
           const storeName = String(store.store_name_ne || coop.name_ne || store.store_name_en || coop.name_en);
+          const storeNameEn = String(store.store_name_en || coop.name_en || storeName);
           title = `${storeName} — सहकारी बजार नेपाल`;
+          heading = storeName;
+          const locationParts = [coop.municipality, coop.district, coop.province].filter(Boolean).join(', ');
           const rawDesc =
             store.tagline_ne ||
             store.tagline_en ||
-            `${coop.name_ne} (${coop.district}, ${coop.province}) का प्रमाणित स्थानीय तथा अर्गानिक उत्पादनहरू सिधै खरिद गर्नुहोस्।`;
+            `${coop.name_ne}${locationParts ? ` (${locationParts})` : ''} का प्रमाणित स्थानीय तथा अर्गानिक उत्पादनहरू सिधै खरिद गर्नुहोस्।`;
           description = String(rawDesc).slice(0, 160);
+          bodyText = String(store.intro_ne || rawDesc);
           const candidateImg =
             (store.banner_url && store.banner_url !== '/images/hero-nepal-cooperative.jpg' ? store.banner_url : null) ||
             (store.logo_url && store.logo_url !== '/images/hero-nepal-cooperative.jpg' ? store.logo_url : null) ||
             (coop.logo_url && coop.logo_url !== '/images/hero-nepal-cooperative.jpg' ? coop.logo_url : null);
-          imageUrl = resolveOgImageUrl(candidateImg, baseUrl);
+          imageUrl = resolveOgImageUrl(candidateImg, canonicalBase);
+          jsonLdBlocks.push(
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Store',
+              name: storeName,
+              alternateName: storeNameEn !== storeName ? storeNameEn : undefined,
+              description,
+              url: canonicalUrl,
+              image: imageUrl,
+              address: {
+                '@type': 'PostalAddress',
+                addressLocality: coop.district || undefined,
+                addressRegion: coop.province || undefined,
+                addressCountry: 'NP',
+              },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${canonicalBase}/` },
+                { '@type': 'ListItem', position: 2, name: 'Cooperatives', item: `${canonicalBase}/cooperatives` },
+                { '@type': 'ListItem', position: 3, name: storeName, item: canonicalUrl },
+              ],
+            }
+          );
+        } else {
+          httpStatus = 404;
+          title = 'पसल फेला परेन — सहकारी बजार नेपाल';
+          heading = 'पसल फेला परेन';
+          bodyText = 'यो पसल हाल उपलब्ध छैन वा हटाइएको छ।';
+          extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
         }
       } else if (type === 'product') {
-        canonicalUrl = `${baseUrl}/product/${encodeURIComponent(slug)}`;
+        canonicalUrl = `${canonicalBase}/product/${encodeURIComponent(slug)}`;
         const { data: prod } = await sb
           .from('products')
-          .select('name_ne, name_en, short_description_ne, description_ne, price_npr, discount_price_npr, unit_label_ne, status, deleted_at, is_prohibited, product_images(image_url, is_primary, sort_order), cooperatives!inner(name_ne, status, deleted_at, stores!inner(store_name_ne, is_published))')
+          .select('name_ne, name_en, short_description_ne, short_description_en, description_ne, description_en, price_npr, discount_price_npr, unit_label_ne, unit_label_en, stock_quantity, status, deleted_at, is_prohibited, product_images(image_url, is_primary, sort_order), cooperatives!inner(slug, name_ne, name_en, district, status, deleted_at, stores!inner(store_name_ne, store_name_en, is_published))')
           .eq('slug', slug)
           .eq('status', 'published')
           .is('deleted_at', null)
@@ -165,27 +288,90 @@ export function createExpressApp() {
         const coop = prod ? (Array.isArray(prod.cooperatives) ? prod.cooperatives[0] : prod.cooperatives) as Record<string, unknown> | null : null;
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
         if (prod && coop && coop.status === 'approved' && !coop.deleted_at && store?.is_published) {
-          const activePrice = prod.discount_price_npr && Number(prod.discount_price_npr) > 0 ? prod.discount_price_npr : prod.price_npr;
+          const activePrice = prod.discount_price_npr && Number(prod.discount_price_npr) > 0 ? Number(prod.discount_price_npr) : Number(prod.price_npr);
           const storeName = String(store.store_name_ne || coop.name_ne || 'सहकारी बजार नेपाल');
-          title = `${prod.name_ne} (रु. ${activePrice}/${prod.unit_label_ne}) — ${storeName}`;
-          description = String(prod.short_description_ne || prod.description_ne || `${storeName} बाट प्रमाणित ${prod.name_ne} सिधै अर्डर गर्नुहोस्।`).slice(0, 160);
+          const storeSlug = String(coop.slug || '');
+          const unitNe = String(prod.unit_label_ne || prod.unit_label_en || '');
+          const prodNameNe = String(prod.name_ne || prod.name_en);
+          const prodNameEn = String(prod.name_en || prodNameNe);
+          title = `${prodNameNe} (रु. ${activePrice}${unitNe ? `/${unitNe}` : ''}) — ${storeName}`;
+          heading = prodNameNe;
+          const descCandidate =
+            prod.short_description_ne ||
+            prod.description_ne ||
+            prod.short_description_en ||
+            `${storeName} बाट प्रमाणित ${prodNameNe} सिधै अर्डर गर्नुहोस्।`;
+          description = String(descCandidate).slice(0, 160);
+          bodyText = `${prodNameNe} (${prodNameEn}) — मूल्य: रु. ${activePrice}${unitNe ? ` / ${unitNe}` : ''} · विक्रेता: ${storeName}${coop.district ? ` (${String(coop.district)})` : ''}। ${String(prod.description_ne || descCandidate)}`;
           const imgs = (prod.product_images as Array<{ image_url: string; is_primary?: boolean; sort_order?: number }>) || [];
           const sortedImgs = [...imgs].sort((a, b) => (Boolean(b.is_primary) ? 1 : 0) - (Boolean(a.is_primary) ? 1 : 0));
-          imageUrl = resolveOgImageUrl(sortedImgs[0]?.image_url, baseUrl);
+          imageUrl = resolveOgImageUrl(sortedImgs[0]?.image_url, canonicalBase);
           ogType = 'product';
+          const inStock = prod.stock_quantity === null || prod.stock_quantity === undefined || Number(prod.stock_quantity) > 0;
+          jsonLdBlocks.push(
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: prodNameNe,
+              alternateName: prodNameEn !== prodNameNe ? prodNameEn : undefined,
+              description,
+              image: [imageUrl],
+              url: canonicalUrl,
+              offers: {
+                '@type': 'Offer',
+                url: canonicalUrl,
+                priceCurrency: 'NPR',
+                price: activePrice,
+                availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                seller: {
+                  '@type': 'Organization',
+                  name: storeName,
+                  url: storeSlug ? `${canonicalBase}/store/${encodeURIComponent(storeSlug)}` : `${canonicalBase}/cooperatives`,
+                },
+              },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${canonicalBase}/` },
+                { '@type': 'ListItem', position: 2, name: 'Marketplace', item: `${canonicalBase}/marketplace` },
+                { '@type': 'ListItem', position: 3, name: prodNameNe, item: canonicalUrl },
+              ],
+            }
+          );
+          extraMetaLines.push(
+            `<meta property="product:price:amount" content="${activePrice}" />`,
+            '<meta property="product:price:currency" content="NPR" />'
+          );
+        } else {
+          httpStatus = 404;
+          title = 'उत्पादन फेला परेन — सहकारी बजार नेपाल';
+          heading = 'उत्पादन फेला परेन';
+          bodyText = 'यो उत्पादन हाल उपलब्ध छैन वा हटाइएको छ।';
+          extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
         }
       }
     }
+
+    const jsonLdHtml = jsonLdBlocks
+      .map((block) => `<script type="application/ld+json">${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`)
+      .join('\n    ');
 
     const html = `<!doctype html>
 <html lang="ne">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+    <link rel="alternate" type="text/plain" href="${canonicalBase}/llms.txt" title="LLM Context" />
+    ${extraMetaLines.join('\n    ')}
     <meta property="og:type" content="${ogType}" />
     <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+    <meta property="og:locale" content="ne_NP" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="सहकारी बजार नेपाल — Sahakari Bazar Nepal" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
@@ -196,12 +382,38 @@ export function createExpressApp() {
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
     <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
+    ${jsonLdHtml}
   </head>
   <body>
-    <p><a href="${escapeHtml(canonicalUrl)}">${escapeHtml(title)}</a></p>
+    <header>
+      <nav aria-label="Main navigation">
+        <a href="${canonicalBase}/">सहकारी बजार नेपाल</a> |
+        <a href="${canonicalBase}/marketplace">बजार</a> |
+        <a href="${canonicalBase}/cooperatives">सहकारी तथा उत्पादक निर्देशिका</a> |
+        <a href="${canonicalBase}/business">थोक (B2B)</a> |
+        <a href="${canonicalBase}/register-cooperative">पसल दर्ता</a> |
+        <a href="${canonicalBase}/about">हाम्रो बारेमा</a> |
+        <a href="${canonicalBase}/faq">FAQ</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <h1>${escapeHtml(heading)}</h1>
+        <p>${escapeHtml(bodyText)}</p>
+        <p><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(heading)}" /></p>
+        <p><a href="${escapeHtml(canonicalUrl)}">${escapeHtml(title)}</a></p>
+      </article>
+    </main>
+    <footer>
+      <a href="${canonicalBase}/sitemap.xml">Sitemap</a> |
+      <a href="${canonicalBase}/llms.txt">llms.txt</a> |
+      <a href="${canonicalBase}/terms">Terms</a> |
+      <a href="${canonicalBase}/privacy">Privacy</a>
+    </footer>
   </body>
 </html>`;
 
+    res.status(httpStatus);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
     res.send(html);
@@ -223,16 +435,41 @@ export function createExpressApp() {
       baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
         ? 'https://sahakaribazar.com'
         : baseUrl;
+    const sharedRules = [
+      'Allow: /',
+      'Allow: /cooperatives',
+      'Disallow: /cooperative$',
+      'Disallow: /cooperative/',
+      'Disallow: /super-admin$',
+      'Disallow: /super-admin/',
+      'Disallow: /api/',
+    ];
     res.type('text/plain').send(
       [
         'User-agent: *',
-        'Allow: /',
-        'Allow: /cooperatives',
-        'Disallow: /cooperative$',
-        'Disallow: /cooperative/',
-        'Disallow: /super-admin$',
-        'Disallow: /super-admin/',
-        'Disallow: /api/',
+        ...sharedRules,
+        '',
+        'User-agent: GPTBot',
+        ...sharedRules,
+        '',
+        'User-agent: OAI-SearchBot',
+        ...sharedRules,
+        '',
+        'User-agent: ChatGPT-User',
+        ...sharedRules,
+        '',
+        'User-agent: ClaudeBot',
+        ...sharedRules,
+        '',
+        'User-agent: PerplexityBot',
+        ...sharedRules,
+        '',
+        'User-agent: Google-Extended',
+        ...sharedRules,
+        '',
+        'User-agent: Applebot',
+        ...sharedRules,
+        '',
         `Sitemap: ${canonicalBase}/sitemap.xml`,
         '',
       ].join('\n')
@@ -319,14 +556,7 @@ export function createExpressApp() {
     res.type('application/xml').send(xml);
   });
 
-  // Dynamic AI-readable summary (llmstxt.org) for GEO / generative search discovery
-  app.get('/llms.txt', async (req, res) => {
-    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
-    const canonicalBase =
-      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
-        ? 'https://sahakaribazar.com'
-        : baseUrl;
-
+  const buildLlmsText = async (canonicalBase: string, full: boolean): Promise<string> => {
     let storeLines: string[] = [];
     let productLines: string[] = [];
     let districtLines: string[] = [];
@@ -343,27 +573,33 @@ export function createExpressApp() {
         const [sRes, pRes] = await Promise.all([
           sb
             .from('cooperatives')
-            .select('slug, name_en, name_ne, district, stores!inner(is_published)')
+            .select('slug, name_en, name_ne, district, province, stores!inner(tagline_en, tagline_ne, is_published)')
             .in('id', activeIds)
             .eq('status', 'approved')
             .is('deleted_at', null)
             .eq('stores.is_published', true)
-            .limit(40),
+            .limit(full ? 120 : 40),
           sb
             .from('products')
-            .select('slug, name_en, name_ne, price_npr, discount_price_npr, unit_label_en, unit_label_ne, cooperatives!inner(name_en, status, deleted_at)')
+            .select('slug, name_en, name_ne, short_description_en, short_description_ne, price_npr, discount_price_npr, unit_label_en, unit_label_ne, cooperatives!inner(slug, name_en, name_ne, district, status, deleted_at)')
             .in('cooperative_id', activeIds)
             .eq('status', 'published')
             .is('deleted_at', null)
             .eq('is_prohibited', false)
             .eq('cooperatives.status', 'approved')
             .is('cooperatives.deleted_at', null)
-            .limit(60),
+            .limit(full ? 200 : 60),
         ]);
-        storeLines = (sRes.data || []).map((s: { slug: string; name_en?: string; name_ne?: string; district?: string }) => {
-          const name = s.name_en || s.name_ne || s.slug;
-          const dist = s.district ? ` (${s.district})` : '';
-          return `- [${name}](${canonicalBase}/store/${s.slug})${dist}`;
+        storeLines = (sRes.data || []).map((s: Record<string, unknown>) => {
+          const slug = String(s.slug || '');
+          const name = String(s.name_en || s.name_ne || slug);
+          const nameNe = s.name_ne && s.name_ne !== name ? ` / ${String(s.name_ne)}` : '';
+          const loc = [s.district, s.province].filter(Boolean).join(', ');
+          const storeObj = Array.isArray(s.stores) ? s.stores[0] : s.stores;
+          const tagline = full && storeObj && typeof storeObj === 'object'
+            ? String((storeObj as Record<string, unknown>).tagline_en || (storeObj as Record<string, unknown>).tagline_ne || '').trim()
+            : '';
+          return `- [${name}${full ? nameNe : ''}](${canonicalBase}/store/${slug})${loc ? ` (${loc})` : ''}${tagline ? ` — ${tagline}` : ''}`;
         });
         const uniqueDistricts = Array.from(
           new Set((sRes.data || []).map((s: { district?: string | null }) => String(s.district || '').trim()).filter(Boolean))
@@ -371,43 +607,43 @@ export function createExpressApp() {
         districtLines = uniqueDistricts.map(
           (dist) => `- [${dist}](${canonicalBase}/marketplace?district=${encodeURIComponent(dist)})`
         );
-        productLines = (pRes.data || []).map(
-          (p: {
-            slug: string;
-            name_en?: string;
-            name_ne?: string;
-            price_npr?: number;
-            discount_price_npr?: number | null;
-            unit_label_en?: string | null;
-            unit_label_ne?: string | null;
-          }) => {
-            const name = p.name_en || p.name_ne || p.slug;
-            const unit = p.unit_label_en || p.unit_label_ne || '';
-            const amt = p.discount_price_npr || p.price_npr;
-            const price = amt ? ` — NPR ${amt}${unit ? ` / ${unit}` : ''}` : '';
-            return `- [${name}](${canonicalBase}/product/${p.slug})${price}`;
-          }
-        );
+        productLines = (pRes.data || []).map((p: Record<string, unknown>) => {
+          const slug = String(p.slug || '');
+          const name = String(p.name_en || p.name_ne || slug);
+          const unit = String(p.unit_label_en || p.unit_label_ne || '');
+          const amt = Number(p.discount_price_npr || p.price_npr || 0);
+          const price = amt > 0 ? ` — NPR ${amt}${unit ? ` / ${unit}` : ''}` : '';
+          const coopObj = Array.isArray(p.cooperatives) ? p.cooperatives[0] : p.cooperatives;
+          const sellerName = full && coopObj && typeof coopObj === 'object'
+            ? String((coopObj as Record<string, unknown>).name_en || (coopObj as Record<string, unknown>).name_ne || '')
+            : '';
+          const shortDesc = full
+            ? String(p.short_description_en || p.short_description_ne || '').trim().slice(0, 140)
+            : '';
+          return `- [${name}](${canonicalBase}/product/${slug})${price}${sellerName ? ` · Seller: ${sellerName}` : ''}${shortDesc ? ` — ${shortDesc}` : ''}`;
+        });
       }
     }
 
     const lines = [
       '# Sahakari Bazar Nepal (सहकारी बजार नेपाल)',
       '',
-      '> Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, farmers’ groups, women’s producer groups, cottage industries, and home-based individual producers directly with buyers across Nepal.',
+      '> Also known as Sahakari Bajar, Sahakari Bajaar, Coop Bazar Nepal, Coop Market Nepal, and Coop Mart Nepal. Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, coop members, farmers’ groups, women’s producer groups, cottage industries, and home-based individual producers directly with buyers across Nepal.',
       '',
       '## Key Capabilities',
       '- Direct retail checkout (guest checkout supported) with NPR pricing and token-based order tracking.',
       '- B2B bulk ordering, Request for Quotation (RFQ), price negotiations, and collaborative Group Orders across multiple cooperatives.',
-      '- Welcomes formal cooperatives, community groups, and phone-verified home-based individual producers.',
+      '- Welcomes formal cooperatives, community groups, and phone-verified home-based individual producers (home producers).',
+      '- Free during Early Access (with at least 30 days advance notice before any future paid plan).',
       '- Bilingual platform in Nepali (नेपाली) and English.',
-      '- Daily official reference links to Nepal wholesale agricultural market prices (AMPIS Nepal).',
+      '- Official reference links to Nepal wholesale agricultural market prices (AMPIS Nepal) and Department of Cooperatives (deoc.gov.np).',
       '',
       '## Main Pages',
       `- [Home](${canonicalBase}/): Overview of Sahakari Bazar Nepal.`,
       `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative, group, and home-based products.`,
       `- [Homemade Local Goods](${canonicalBase}/marketplace?orgType=home_based_producer): Discover authentic goods made by home-based individual producers.`,
       `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore registered cooperatives, producer groups, and home producers by province and district.`,
+      `- [B2B Wholesale & Business Buyers](${canonicalBase}/business): Bulk ordering, RFQ quotations, and direct supplier negotiation.`,
       `- [Register Organization or Home Shop](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, groups, and home-based producers.`,
       `- [Track Order](${canonicalBase}/track-order): Track retail orders securely.`,
       `- [About](${canonicalBase}/about): Mission and platform overview.`,
@@ -415,15 +651,48 @@ export function createExpressApp() {
       `- [Privacy Policy](${canonicalBase}/privacy): Data protection and cookie practices.`,
       `- [Terms of Service](${canonicalBase}/terms): Marketplace usage terms.`,
       '',
+      ...(full
+        ? [
+            '## Frequently Asked Questions (Summary)',
+            '- Can buyers purchase without an account? Yes, Guest Checkout supports ordering with a name, phone number, address, and a secret order tracking token.',
+            '- Can farmers or home-based producers sell online? Yes, individual home producers, women’s groups, and registered cooperatives can open a shop in minutes using mobile OTP. No registration number is required for home producers.',
+            '- Are there platform fees right now? Registration and core use are free during Early Access. At least 30 days advance notice will be given before any future fee.',
+            '- How do B2B buyers place wholesale orders? Sign in to request formal quotations (RFQ), negotiate rates, or place collaborative Group Orders directly with verified sellers.',
+            '',
+          ]
+        : []),
       ...(districtLines.length > 0 ? ['## Browse by Active District', ...districtLines, ''] : []),
       ...(storeLines.length > 0 ? ['## Active Storefronts', ...storeLines, ''] : []),
       ...(productLines.length > 0 ? ['## Featured Published Products', ...productLines, ''] : []),
-      '## Sitemap',
-      `- ${canonicalBase}/sitemap.xml`,
+      '## Machine-Readable Resources',
+      `- [Sitemap](${canonicalBase}/sitemap.xml)`,
+      `- [llms.txt](${canonicalBase}/llms.txt)`,
+      `- [llms-full.txt](${canonicalBase}/llms-full.txt)`,
       '',
     ];
 
-    res.type('text/plain; charset=utf-8').send(lines.join('\n'));
+    return lines.join('\n');
+  };
+
+  // Dynamic AI-readable summaries (llmstxt.org) for GEO / generative search discovery
+  app.get('/llms.txt', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
+    const text = await buildLlmsText(canonicalBase, false);
+    res.type('text/plain; charset=utf-8').send(text);
+  });
+
+  app.get('/llms-full.txt', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
+    const canonicalBase =
+      baseUrl.includes('vercel.app') && !process.env.APP_URL && !process.env.NEXT_PUBLIC_APP_URL
+        ? 'https://sahakaribazar.com'
+        : baseUrl;
+    const text = await buildLlmsText(canonicalBase, true);
+    res.type('text/plain; charset=utf-8').send(text);
   });
 
   return app;
