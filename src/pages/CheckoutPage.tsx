@@ -113,8 +113,59 @@ export function CheckoutPage() {
       user.phone &&
       normalizeLocalPhone(customerPhone) === normalizeLocalPhone(user.phone)
   );
-  const COD_OTP_THRESHOLD_NPR = 10000;
-  const needsOtp = !isVerifiedBuyerPhone && paymentMethod === 'cod' && grandTotal > COD_OTP_THRESHOLD_NPR;
+  const [codOtpThresholdNpr, setCodOtpThresholdNpr] = useState(10000);
+  const [gateways, setGateways] = useState<{ esewa: boolean; khalti: boolean; fonepay: boolean }>({
+    esewa: false,
+    khalti: false,
+    fonepay: false,
+  });
+  const [launchingGateway, setLaunchingGateway] = useState<string | null>(null);
+  const needsOtp = !isVerifiedBuyerPhone && paymentMethod === 'cod' && grandTotal > codOtpThresholdNpr;
+
+  useEffect(() => {
+    apiFetch<{ gateways: { esewa: boolean; khalti: boolean; fonepay: boolean } }>('/api/payments/gateways').then((res) => {
+      if (res.ok && res.data.gateways) setGateways(res.data.gateways);
+    });
+  }, []);
+
+  const launchOnlineGateway = async (
+    gateway: 'esewa' | 'khalti' | 'fonepay',
+    ord: { orderNumber: string; guestAccessToken: string }
+  ) => {
+    setLaunchingGateway(`${gateway}:${ord.orderNumber}`);
+    try {
+      const res = await apiFetch<{
+        actionUrl?: string;
+        fields?: Record<string, string>;
+        paymentUrl?: string;
+      }>(`/api/payments/${gateway}/initiate`, {
+        method: 'POST',
+        body: JSON.stringify({ orderNumber: ord.orderNumber, token: ord.guestAccessToken }),
+      });
+      if (!res.ok) {
+        toast.error(res.error || (lang === 'ne' ? 'भुक्तानी गेटवे सुरु गर्न सकिएन।' : 'Could not start payment gateway.'));
+        return;
+      }
+      if (res.data.actionUrl && res.data.fields && /^https?:\/\//i.test(res.data.actionUrl)) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = res.data.actionUrl;
+        for (const [k, v] of Object.entries(res.data.fields)) {
+          const inp = document.createElement('input');
+          inp.type = 'hidden';
+          inp.name = k;
+          inp.value = String(v);
+          form.appendChild(inp);
+        }
+        document.body.appendChild(form);
+        form.submit();
+      } else if (res.data.paymentUrl && /^https?:\/\//i.test(res.data.paymentUrl)) {
+        window.location.href = res.data.paymentUrl;
+      }
+    } finally {
+      setLaunchingGateway(null);
+    }
+  };
 
   // Restore last guest checkout details from localStorage for lowest typing
   useEffect(() => {
@@ -188,7 +239,7 @@ export function CheckoutPage() {
     if (cart.length === 0) return;
     setValidating(true);
     setValidationError('');
-    const res = await apiFetch<{ groups: ValidatedGroup[]; grandTotal: number }>('/api/checkout/validate-cart', {
+    const res = await apiFetch<{ groups: ValidatedGroup[]; grandTotal: number; codOtpThresholdNpr?: number }>('/api/checkout/validate-cart', {
       method: 'POST',
       body: JSON.stringify({
         items: cart.map((c) => ({ productId: c.productId, quantity: c.quantity })),
@@ -199,6 +250,9 @@ export function CheckoutPage() {
     if (res.ok) {
       setGroups(res.data.groups);
       setGrandTotal(res.data.grandTotal);
+      if (typeof res.data.codOtpThresholdNpr === 'number') {
+        setCodOtpThresholdNpr(res.data.codOtpThresholdNpr);
+      }
     } else {
       setValidationError(res.error || 'कार्ट प्रमाणीकरण असफल भयो।');
     }
@@ -432,6 +486,40 @@ export function CheckoutPage() {
                     {lang === 'ne' ? 'अर्डर र बिल ट्र्याक गर्नुहोस्' : 'Track Order & Invoice'}
                   </Button>
                 </div>
+                {(gateways.esewa || gateways.khalti || gateways.fonepay) && (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E5E7EB]">
+                    {gateways.esewa && (
+                      <Button
+                        size="sm"
+                        disabled={Boolean(launchingGateway)}
+                        onClick={() => launchOnlineGateway('esewa', o)}
+                        className="bg-[#60BB46] hover:bg-[#52A13B] text-white"
+                      >
+                        {launchingGateway === `esewa:${o.orderNumber}` ? '...' : 'eSewa बाट तिर्नुहोस्'}
+                      </Button>
+                    )}
+                    {gateways.khalti && (
+                      <Button
+                        size="sm"
+                        disabled={Boolean(launchingGateway)}
+                        onClick={() => launchOnlineGateway('khalti', o)}
+                        className="bg-[#5C2D91] hover:bg-[#4B2378] text-white"
+                      >
+                        {launchingGateway === `khalti:${o.orderNumber}` ? '...' : 'Khalti बाट तिर्नुहोस्'}
+                      </Button>
+                    )}
+                    {gateways.fonepay && (
+                      <Button
+                        size="sm"
+                        disabled={Boolean(launchingGateway)}
+                        onClick={() => launchOnlineGateway('fonepay', o)}
+                        className="bg-[#D71920] hover:bg-[#B7151B] text-white"
+                      >
+                        {launchingGateway === `fonepay:${o.orderNumber}` ? '...' : 'Fonepay बाट तिर्नुहोस्'}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -718,8 +806,8 @@ export function CheckoutPage() {
                     <ShieldCheck className="w-4 h-4 text-[#0F6B46] shrink-0" />
                     <span>
                       {lang === 'ne'
-                        ? `रु. ${toNepaliDigits(COD_OTP_THRESHOLD_NPR)} भन्दा बढीको COD अर्डरको लागि मोबाइल OTP प्रमाणीकरण *`
-                        : `Mobile OTP Verification * (Required for COD orders over NPR ${COD_OTP_THRESHOLD_NPR})`}
+                        ? `रु. ${toNepaliDigits(codOtpThresholdNpr)} भन्दा बढीको COD अर्डरको लागि मोबाइल OTP प्रमाणीकरण *`
+                        : `Mobile OTP Verification * (Required for COD orders over NPR ${codOtpThresholdNpr})`}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">

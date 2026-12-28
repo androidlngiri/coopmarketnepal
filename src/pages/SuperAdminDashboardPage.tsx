@@ -1518,14 +1518,61 @@ export function SuperAdminDashboardPage() {
                   setMarketCtrl({ ...marketCtrl, branding: { ...marketCtrl.branding, announcement_en: e.target.value } })
                 }
               />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
+                    {lang === 'ne' ? 'आधिकारिक सपोर्ट फोन' : 'Official Support Phone'}
+                  </label>
+                  <Input
+                    placeholder="98XXXXXXXX"
+                    value={String(marketCtrl.branding.support_phone || '')}
+                    onChange={(e) =>
+                      setMarketCtrl({ ...marketCtrl, branding: { ...marketCtrl.branding, support_phone: e.target.value } })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
+                    {lang === 'ne' ? 'आधिकारिक WhatsApp नम्बर' : 'Official WhatsApp Number'}
+                  </label>
+                  <Input
+                    placeholder="98XXXXXXXX"
+                    value={String(marketCtrl.branding.support_whatsapp || '')}
+                    onChange={(e) =>
+                      setMarketCtrl({ ...marketCtrl, branding: { ...marketCtrl.branding, support_whatsapp: e.target.value } })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
+                    {lang === 'ne' ? 'COD OTP सीमा (रु.)' : 'COD OTP Threshold (NPR)'}
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={500}
+                    placeholder="10000"
+                    value={String(marketCtrl.branding.cod_otp_threshold_npr ?? '')}
+                    onChange={(e) =>
+                      setMarketCtrl({
+                        ...marketCtrl,
+                        branding: {
+                          ...marketCtrl.branding,
+                          cod_otp_threshold_npr: e.target.value === '' ? undefined : Number(e.target.value),
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
               <Button type="submit" size="sm" disabled={savingBranding}>
                 {savingBranding
                   ? lang === 'ne'
                     ? 'सुरक्षित हुँदै...'
                     : 'Saving...'
                   : lang === 'ne'
-                  ? 'घोषणा अद्यावधिक'
-                  : 'Save Announcement'}
+                  ? 'सेटिङ अद्यावधिक गर्नुहोस्'
+                  : 'Save Settings'}
               </Button>
             </form>
 

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { toNepalWhatsAppUrl } from '../lib/utils';
+import { apiFetch, toNepalWhatsAppUrl } from '../lib/utils';
 import { Button } from './ui/button';
 
 export interface FaqItem {
@@ -288,8 +288,27 @@ export function FaqSection({ compact = false, showSearch = true, customItems }: 
   const shopperItems = filteredItems.filter((i) => i.category === 'shoppers');
   const sellerItems = filteredItems.filter((i) => i.category === 'sellers');
 
-  const supportWhatsappRaw = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined) || '';
-  const supportPhoneRaw = (import.meta.env.VITE_SUPPORT_PHONE as string | undefined) || '';
+  const [remoteSupport, setRemoteSupport] = useState<{ phone: string; whatsapp: string }>({ phone: '', whatsapp: '' });
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ supportPhone?: string; supportWhatsapp?: string }>('/api/public/support-contacts').then((res) => {
+      if (active && res.ok) {
+        setRemoteSupport({
+          phone: res.data.supportPhone || '',
+          whatsapp: res.data.supportWhatsapp || '',
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const supportWhatsappRaw =
+    remoteSupport.whatsapp || (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined) || '';
+  const supportPhoneRaw =
+    remoteSupport.phone || (import.meta.env.VITE_SUPPORT_PHONE as string | undefined) || '';
   const whatsappUrl = toNepalWhatsAppUrl(supportWhatsappRaw);
   const phoneClean = supportPhoneRaw.replace(/[^0-9+]/g, '');
 

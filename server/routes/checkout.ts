@@ -211,11 +211,28 @@ async function buildValidatedGroups(
   return groups;
 }
 
+async function getEffectiveCodOtpThreshold(sb: ReturnType<typeof requireSupabaseAdmin>): Promise<number> {
+  const fallback = Number(process.env.COD_OTP_THRESHOLD_NPR || 10000);
+  try {
+    const { data } = await sb.from('platform_settings').select('value_json').eq('key', 'branding').maybeSingle();
+    const raw = data?.value_json as Record<string, unknown> | string | null;
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const val = Number(obj?.cod_otp_threshold_npr);
+    return Number.isFinite(val) && val >= 0 ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 checkoutRouter.post('/validate-cart', async (req, res) => {
   try {
-    const groups = await buildValidatedGroups(req.body?.items || [], req.body?.coopOptions || {});
+    const sb = requireSupabaseAdmin();
+    const [groups, codOtpThresholdNpr] = await Promise.all([
+      buildValidatedGroups(req.body?.items || [], req.body?.coopOptions || {}),
+      getEffectiveCodOtpThreshold(sb),
+    ]);
     const grandTotal = groups.reduce((acc, g) => acc + g.total, 0);
-    res.json({ groups, grandTotal });
+    res.json({ groups, grandTotal, codOtpThresholdNpr });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'कार्ट प्रमाणीकरण असफल।' });
   }
@@ -275,7 +292,7 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
   );
 
   const sb = requireSupabaseAdmin();
-  const COD_OTP_THRESHOLD_NPR = Number(process.env.COD_OTP_THRESHOLD_NPR || 10000);
+  const COD_OTP_THRESHOLD_NPR = await getEffectiveCodOtpThreshold(sb);
 
   try {
     const groups = await buildValidatedGroups(items, coopOptions);
@@ -410,6 +427,51 @@ checkoutRouter.post('/place-order', rateLimit('place_order', 10, 5 * 60 * 1000),
   }
 });
 
+function safeCourierUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function parseCourierFromHistory(history: Array<{ note?: string | null; to_status?: string; created_at?: string }>) {
+  let courier: { name: string; trackingNumber: string; trackingUrl: string | null; updatedAt?: string } | null = null;
+  for (const h of history) {
+    const rawNote = String(h.note || '');
+    const marker = '[COURIER_JSON]';
+    const idx = rawNote.indexOf(marker);
+    if (idx !== -1) {
+      try {
+        const parsed = JSON.parse(rawNote.slice(idx + marker.length).trim()) as Record<string, unknown>;
+        const name = String(parsed.courierName || '').trim();
+        const trackingNumber = String(parsed.trackingNumber || '').trim();
+        const trackingUrl = safeCourierUrl(parsed.trackingUrl);
+        if (name || trackingNumber || trackingUrl) {
+          courier = { name, trackingNumber, trackingUrl, updatedAt: h.created_at };
+        }
+      } catch {
+        // ignore malformed marker
+      }
+    }
+  }
+  return courier;
+}
+
+function safeTokenEquals(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
 // Secure Guest Order Tracking (requires unguessable guestAccessToken)
 checkoutRouter.get('/track', async (req, res) => {
   const { orderNumber, token } = req.query;
@@ -422,7 +484,7 @@ checkoutRouter.get('/track', async (req, res) => {
     .from('orders')
     .select(
       `*,
-       cooperatives!inner (name_ne, name_en, slug, contact_phone, stores!inner (store_name_ne, store_name_en))`
+       cooperatives!inner (name_ne, name_en, slug, contact_phone, pan_vat_number, province, district, municipality, ward_number, tole_address, stores!inner (store_name_ne, store_name_en))`
     )
     .eq('order_number', String(orderNumber).trim())
     .eq('guest_access_token', String(token).trim())
@@ -439,12 +501,17 @@ checkoutRouter.get('/track', async (req, res) => {
   >;
   const store = (Array.isArray(coop?.stores) ? coop.stores[0] : coop?.stores) as Record<string, unknown>;
   const { cooperatives: _c, ...orderRest } = rawOrder as Record<string, unknown>;
+  const sellerAddress = [coop?.tole_address, coop?.ward_number ? `वडा ${coop.ward_number}` : '', coop?.municipality, coop?.district, coop?.province]
+    .filter(Boolean)
+    .join(', ');
   const order = {
     ...orderRest,
     cooperative_name_ne: coop?.name_ne,
     cooperative_name_en: coop?.name_en,
     cooperative_slug: coop?.slug,
     cooperative_phone: coop?.contact_phone,
+    cooperative_pan_vat: coop?.pan_vat_number || null,
+    cooperative_address: sellerAddress || null,
     store_name_ne: store?.store_name_ne,
     store_name_en: store?.store_name_en,
   };
@@ -453,6 +520,13 @@ checkoutRouter.get('/track', async (req, res) => {
     sb.from('order_items').select('*, products (slug)').eq('order_id', rawOrder.id),
     sb.from('order_status_history').select('*').eq('order_id', rawOrder.id).order('created_at', { ascending: true }),
   ]);
+
+  const history = (histRes.data || []) as Array<{ id: string; to_status: string; note: string; created_at: string }>;
+  const courier = parseCourierFromHistory(history);
+  const cleanHistory = history.map((h) => ({
+    ...h,
+    note: String(h.note || '').includes('[COURIER_JSON]') ? String(h.note).split('[COURIER_JSON]')[0].trim() : h.note,
+  }));
 
   const items = (itemsRes.data || []).map((it: Record<string, unknown>) => {
     const prod = (Array.isArray(it.products) ? it.products[0] : it.products) as Record<string, unknown> | null;
@@ -463,7 +537,159 @@ checkoutRouter.get('/track', async (req, res) => {
     };
   });
 
-  res.json({ order, items, history: histRes.data || [] });
+  res.json({ order, items, history: cleanHistory, courier });
+});
+
+// Buyer Self-Cancel (only while status is 'pending'; signed-in owner OR guest orderNumber+token)
+checkoutRouter.post('/cancel', rateLimit('buyer_cancel_order', 10, 10 * 60 * 1000), async (req, res) => {
+  const orderNumber = String(req.body?.orderNumber || '').trim();
+  const token = String(req.body?.token || '').trim();
+  const reason = String(req.body?.reason || '').trim().slice(0, 300);
+  if (!orderNumber) return res.status(400).json({ error: 'अर्डर नम्बर आवश्यक छ।' });
+
+  const sb = requireSupabaseAdmin();
+  const { data: ord } = await sb
+    .from('orders')
+    .select('id, order_number, cooperative_id, buyer_user_id, guest_access_token, status')
+    .eq('order_number', orderNumber)
+    .limit(1)
+    .maybeSingle();
+
+  if (!ord) return res.status(404).json({ error: 'अर्डर फेला परेन।' });
+
+  const isOwner = Boolean(req.authUser && ord.buyer_user_id && String(ord.buyer_user_id) === req.authUser.id);
+  const hasValidToken = Boolean(token && ord.guest_access_token && safeTokenEquals(token, String(ord.guest_access_token)));
+  if (!isOwner && !hasValidToken) {
+    return res.status(403).json({ error: 'यो अर्डर रद्द गर्ने अनुमति छैन।' });
+  }
+  if (String(ord.status) !== 'pending') {
+    return res.status(400).json({
+      error: 'प्रशोधन सुरु भइसकेको वा पठाइएको अर्डर आफैं रद्द गर्न मिल्दैन। कृपया विक्रेतासँग सम्पर्क वा उजुरी अनुरोध पठाउनुहोस्।',
+    });
+  }
+
+  const noteText = reason ? `क्रेताद्वारा रद्द: ${reason}` : 'क्रेताद्वारा स्वयं रद्द गरिएको।';
+  const { error: rpcErr } = await sb.rpc('update_coop_order_status', {
+    p_cooperative_id: ord.cooperative_id,
+    p_order_id: ord.id,
+    p_status: 'cancelled',
+    p_payment_status: null,
+    p_note: noteText,
+    p_actor_user_id: req.authUser?.id || null,
+  });
+
+  if (rpcErr) {
+    const nowIso = new Date().toISOString();
+    const { error: updErr } = await sb.from('orders').update({ status: 'cancelled', updated_at: nowIso }).eq('id', ord.id);
+    if (updErr) return res.status(500).json({ error: 'अर्डर रद्द गर्न सकिएन।' });
+    await sb.from('order_status_history').insert({
+      order_id: ord.id,
+      from_status: 'pending',
+      to_status: 'cancelled',
+      note: noteText,
+      changed_by: req.authUser?.id || null,
+    });
+  }
+
+  const { data: coopOwner } = await sb
+    .from('cooperatives')
+    .select('owner_user_id')
+    .eq('id', ord.cooperative_id)
+    .maybeSingle();
+  if (coopOwner?.owner_user_id) {
+    await sb.from('notifications').insert({
+      recipient_user_id: coopOwner.owner_user_id,
+      type: 'order_cancelled_by_buyer',
+      title_ne: `अर्डर ${ord.order_number} क्रेताद्वारा रद्द`,
+      title_en: `Order ${ord.order_number} Cancelled by Buyer`,
+      body_ne: noteText,
+      body_en: reason ? `Cancelled by buyer: ${reason}` : 'Cancelled by buyer while pending.',
+      action_url: '/cooperative?tab=orders',
+    });
+  }
+
+  res.json({ ok: true, status: 'cancelled' });
+});
+
+// Buyer Return / Refund / Dispute Request (creates real support_tickets + support_messages rows)
+checkoutRouter.post('/dispute', rateLimit('buyer_dispute', 8, 15 * 60 * 1000), async (req, res) => {
+  const orderNumber = String(req.body?.orderNumber || '').trim();
+  const token = String(req.body?.token || '').trim();
+  const requestType = req.body?.requestType === 'return' ? 'order_return' : 'order_dispute';
+  const message = String(req.body?.message || '').trim().slice(0, 1200);
+  if (!orderNumber) return res.status(400).json({ error: 'अर्डर नम्बर आवश्यक छ।' });
+  if (message.length < 10) {
+    return res.status(400).json({ error: 'कृपया कम्तीमा १० अक्षरमा समस्या वा फिर्ताको कारण उल्लेख गर्नुहोस्।' });
+  }
+
+  const sb = requireSupabaseAdmin();
+  const { data: ord } = await sb
+    .from('orders')
+    .select('id, order_number, cooperative_id, buyer_user_id, guest_access_token, customer_name, customer_phone, status, total_npr')
+    .eq('order_number', orderNumber)
+    .limit(1)
+    .maybeSingle();
+  if (!ord) return res.status(404).json({ error: 'अर्डर फेला परेन।' });
+
+  const isOwner = Boolean(req.authUser && ord.buyer_user_id && String(ord.buyer_user_id) === req.authUser.id);
+  const hasValidToken = Boolean(token && ord.guest_access_token && safeTokenEquals(token, String(ord.guest_access_token)));
+  if (!isOwner && !hasValidToken) {
+    return res.status(403).json({ error: 'यो अर्डरमा उजुरी वा फिर्ता अनुरोध पठाउने अनुमति छैन।' });
+  }
+
+  const subjectLabel =
+    requestType === 'order_return'
+      ? `फिर्ता अनुरोध (Return): ${ord.order_number}`
+      : `अर्डर उजुरी / विवाद (Dispute): ${ord.order_number}`;
+
+  const { data: ticket, error: ticketErr } = await sb
+    .from('support_tickets')
+    .insert({
+      cooperative_id: ord.cooperative_id,
+      user_id: req.authUser?.id || null,
+      subject: subjectLabel,
+      category: requestType,
+      priority: requestType === 'order_dispute' ? 'high' : 'normal',
+      status: 'open',
+    })
+    .select('id')
+    .single();
+
+  if (ticketErr || !ticket) {
+    console.error('[POST /orders/dispute] Error:', ticketErr?.message);
+    return res.status(500).json({ error: 'अनुरोध दर्ता गर्न सकिएन।' });
+  }
+
+  const bodyText = `अर्डर: ${ord.order_number} (रु. ${ord.total_npr}, स्थिति: ${ord.status})\nक्रेता: ${ord.customer_name} (${ord.customer_phone})\nविवरण:\n${message}`;
+  await sb.from('support_messages').insert({
+    ticket_id: ticket.id,
+    sender_user_id: req.authUser?.id || null,
+    sender_role: 'buyer',
+    message: bodyText,
+  });
+
+  const { data: coopOwner } = await sb
+    .from('cooperatives')
+    .select('owner_user_id')
+    .eq('id', ord.cooperative_id)
+    .maybeSingle();
+  if (coopOwner?.owner_user_id) {
+    await sb.from('notifications').insert({
+      recipient_user_id: coopOwner.owner_user_id,
+      type: 'order_dispute_opened',
+      title_ne: subjectLabel,
+      title_en: subjectLabel,
+      body_ne: message.slice(0, 140),
+      body_en: message.slice(0, 140),
+      action_url: '/cooperative?tab=support',
+    });
+  }
+
+  res.status(201).json({
+    ok: true,
+    ticketId: String(ticket.id),
+    ticketRef: String(ticket.id).slice(0, 8).toUpperCase(),
+  });
 });
 
 // Registered Buyer Account Router (mounted at /api/buyer and /api/checkout/buyer for compatibility)

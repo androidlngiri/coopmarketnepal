@@ -262,6 +262,12 @@ export function CooperativeDashboardPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [exportingOrdersCsv, setExportingOrdersCsv] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [courierDraft, setCourierDraft] = useState<{
+    orderId: string;
+    courierName: string;
+    trackingNumber: string;
+    trackingUrl: string;
+  } | null>(null);
   const [customers, setCustomers] = useState<Array<Record<string, unknown>>>([]);
   const [reports, setReports] = useState<{
     monthly: Array<{ period: string; orders: number; revenue: number }>;
@@ -3918,6 +3924,15 @@ export function CooperativeDashboardPage() {
                             setPendingOrderCancel({ orderId: String(o.id), status: targetStatus });
                             return;
                           }
+                          if (targetStatus === 'shipped') {
+                            setCourierDraft({
+                              orderId: String(o.id),
+                              courierName: '',
+                              trackingNumber: '',
+                              trackingUrl: '',
+                            });
+                            return;
+                          }
                           applyOrderStatusChange(targetStatus);
                         }}
                         className="max-w-[200px] h-9 text-xs"
@@ -3930,6 +3945,20 @@ export function CooperativeDashboardPage() {
                           )
                         )}
                       </Select>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setCourierDraft(
+                            courierDraft?.orderId === String(o.id)
+                              ? null
+                              : { orderId: String(o.id), courierName: '', trackingNumber: '', trackingUrl: '' }
+                          )
+                        }
+                      >
+                        {lang === 'ne' ? 'कुरियर विवरण' : 'Courier Info'}
+                      </Button>
 
                       {o.payment_status !== 'verified' && (
                         <Button
@@ -3955,6 +3984,60 @@ export function CooperativeDashboardPage() {
                         </Button>
                       )}
                     </div>
+
+                    {courierDraft?.orderId === String(o.id) && (
+                      <div className="mt-2 p-3 rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <Input
+                          placeholder={lang === 'ne' ? 'कुरियर नाम (जस्तै: NCM / Upaya)' : 'Courier (e.g. NCM / Upaya)'}
+                          value={courierDraft.courierName}
+                          onChange={(e) => setCourierDraft({ ...courierDraft, courierName: e.target.value })}
+                          className="h-9 text-xs"
+                        />
+                        <Input
+                          placeholder={lang === 'ne' ? 'ट्र्याकिङ नम्बर' : 'Tracking Number'}
+                          value={courierDraft.trackingNumber}
+                          onChange={(e) => setCourierDraft({ ...courierDraft, trackingNumber: e.target.value })}
+                          className="h-9 text-xs font-mono"
+                        />
+                        <Input
+                          placeholder={lang === 'ne' ? 'ट्र्याकिङ URL (ऐच्छिक)' : 'Tracking URL (optional)'}
+                          value={courierDraft.trackingUrl}
+                          onChange={(e) => setCourierDraft({ ...courierDraft, trackingUrl: e.target.value })}
+                          className="h-9 text-xs"
+                        />
+                        <div className="sm:col-span-3 flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={busyOrderId === String(o.id)}
+                            onClick={async () => {
+                              setBusyOrderId(String(o.id));
+                              const r = await apiFetch(`/api/coop-dashboard/orders/${o.id}/status`, {
+                                method: 'PATCH',
+                                body: JSON.stringify({
+                                  status: 'shipped',
+                                  courierName: courierDraft.courierName.trim(),
+                                  trackingNumber: courierDraft.trackingNumber.trim(),
+                                  trackingUrl: courierDraft.trackingUrl.trim(),
+                                }),
+                              });
+                              setBusyOrderId(null);
+                              if (!r.ok) {
+                                toast.error(r.error || 'कुरियर विवरण सुरक्षित गर्न सकिएन');
+                                return;
+                              }
+                              toast.success(lang === 'ne' ? 'पठाइयो र कुरियर विवरण सुरक्षित भयो' : 'Marked shipped with courier details');
+                              setCourierDraft(null);
+                              loadOrders(orderStatusFilter);
+                            }}
+                          >
+                            {lang === 'ne' ? 'पठाइयो भनी सुरक्षित गर्नुहोस्' : 'Save & Mark Shipped'}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setCourierDraft(null)}>
+                            {lang === 'ne' ? 'बन्द' : 'Cancel'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })

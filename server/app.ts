@@ -9,6 +9,7 @@ import { coopDashboardRouter } from './routes/coop-dashboard.ts';
 import { adminRouter } from './routes/admin.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { b2bRouter } from './routes/b2b.ts';
+import { paymentsRouter } from './routes/payments.ts';
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 
 export function createExpressApp() {
@@ -83,6 +84,7 @@ export function createExpressApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/b2b', b2bRouter);
+  app.use('/api/payments', paymentsRouter);
 
   // Dynamic OpenGraph Preview HTML for WhatsApp / Facebook / Telegram / X crawlers on /store/:slug & /product/:slug
   const escapeHtml = (str: string) =>

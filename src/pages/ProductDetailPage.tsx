@@ -33,6 +33,7 @@ import { COOP_TYPES, labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductAiDetails, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
+import { ProductReviewsSection } from '../components/ProductReviewsSection';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
 
@@ -1035,6 +1036,8 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           </div>
         )}
       </section>
+
+      <ProductReviewsSection slug={product.slug} />
 
       {related.length > 0 && (
         <section className="space-y-5">

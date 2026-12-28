@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import { rateLimit } from '../auth.ts';
 import {
@@ -1234,3 +1235,207 @@ publicRouter.post('/cart-delivery-preview', async (req, res) => {
     res.json({ deliveryByCoop: {} });
   }
 });
+
+// Public Support Contacts & COD OTP Threshold (backed by platform_settings -> branding)
+publicRouter.get('/support-contacts', async (_req, res) => {
+  const fallbackThreshold = Number(process.env.COD_OTP_THRESHOLD_NPR || 10000);
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({ supportPhone: '', supportWhatsapp: '', codOtpThresholdNpr: fallbackThreshold });
+    }
+    const { data } = await sb.from('platform_settings').select('value_json').eq('key', 'branding').maybeSingle();
+    const branding = (data ? parseJsonField(data.value_json, {}) : {}) as Record<string, unknown>;
+    const rawThreshold = Number(branding.cod_otp_threshold_npr);
+    const codOtpThresholdNpr =
+      Number.isFinite(rawThreshold) && rawThreshold >= 0 ? rawThreshold : fallbackThreshold;
+    res.json({
+      supportPhone: typeof branding.support_phone === 'string' ? branding.support_phone.trim() : '',
+      supportWhatsapp: typeof branding.support_whatsapp === 'string' ? branding.support_whatsapp.trim() : '',
+      codOtpThresholdNpr,
+    });
+  } catch {
+    res.json({ supportPhone: '', supportWhatsapp: '', codOtpThresholdNpr: fallbackThreshold });
+  }
+});
+
+interface StoredProductReview {
+  id: string;
+  orderId: string;
+  authorName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: true;
+  createdAt: string;
+}
+
+function timingSafeEquals(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+// Verified Buyer Product Reviews (GET)
+publicRouter.get('/products/:slug/reviews', async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) return res.json({ reviews: [], count: 0, averageRating: 0 });
+    const slug = String(req.params.slug || '').trim();
+    const { data: prod } = await sb
+      .from('products')
+      .select('id')
+      .eq('slug', slug)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (!prod) return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+
+    const { data: row } = await sb
+      .from('platform_settings')
+      .select('value_json')
+      .eq('key', `reviews:${String(prod.id)}`)
+      .maybeSingle();
+    const parsed = row ? parseJsonField(row.value_json, []) : [];
+    const list = (Array.isArray(parsed) ? parsed : []) as StoredProductReview[];
+    const publicReviews = list.map((r) => ({
+      id: r.id,
+      authorName: r.authorName,
+      rating: r.rating,
+      comment: r.comment,
+      verifiedPurchase: true,
+      createdAt: r.createdAt,
+    }));
+    const count = publicReviews.length;
+    const averageRating =
+      count > 0 ? Number((publicReviews.reduce((s, r) => s + Number(r.rating || 0), 0) / count).toFixed(1)) : 0;
+
+    res.json({ reviews: publicReviews, count, averageRating });
+  } catch (err) {
+    console.error('[GET /products/:slug/reviews] Error:', err);
+    res.json({ reviews: [], count: 0, averageRating: 0 });
+  }
+});
+
+// Verified Buyer Product Reviews (POST — requires a real delivered order for this product)
+publicRouter.post('/products/:slug/reviews', rateLimit('post_review', 10, 10 * 60 * 1000), async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) return res.status(503).json({ error: 'डाटाबेस जडान उपलब्ध छैन।' });
+    const slug = String(req.params.slug || '').trim();
+    const ratingNum = Math.floor(Number(req.body?.rating));
+    const comment = String(req.body?.comment || '').trim().slice(0, 800);
+    const authorNameInput = String(req.body?.authorName || '').trim().slice(0, 80);
+    const orderNumber = String(req.body?.orderNumber || '').trim();
+    const accessToken = String(req.body?.token || '').trim();
+
+    if (!Number.isFinite(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+      return res.status(400).json({ error: 'कृपया १ देखि ५ सम्मको रेटिङ छान्नुहोस्।' });
+    }
+    if (comment.length < 5) {
+      return res.status(400).json({ error: 'कृपया कम्तीमा ५ अक्षरको समीक्षा लेख्नुहोस्।' });
+    }
+
+    const { data: prod } = await sb
+      .from('products')
+      .select('id')
+      .eq('slug', slug)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (!prod) return res.status(404).json({ error: 'उत्पादन फेला परेन।' });
+    const productId = String(prod.id);
+
+    let verifiedOrder: { id: string; customer_name: string } | null = null;
+
+    if (orderNumber && accessToken) {
+      const { data: guestOrder } = await sb
+        .from('orders')
+        .select('id, status, customer_name, guest_access_token, order_items!inner(product_id)')
+        .eq('order_number', orderNumber)
+        .eq('order_items.product_id', productId)
+        .limit(1)
+        .maybeSingle();
+
+      if (
+        guestOrder &&
+        guestOrder.status === 'delivered' &&
+        guestOrder.guest_access_token &&
+        timingSafeEquals(accessToken, String(guestOrder.guest_access_token))
+      ) {
+        verifiedOrder = { id: String(guestOrder.id), customer_name: String(guestOrder.customer_name || 'क्रेता') };
+      }
+    } else if (req.authUser) {
+      const { data: buyerOrders } = await sb
+        .from('orders')
+        .select('id, status, customer_name, order_items!inner(product_id)')
+        .eq('buyer_user_id', req.authUser.id)
+        .eq('status', 'delivered')
+        .eq('order_items.product_id', productId)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (buyerOrders && buyerOrders.length > 0) {
+        verifiedOrder = {
+          id: String(buyerOrders[0].id),
+          customer_name: String(buyerOrders[0].customer_name || req.authUser.full_name || 'क्रेता'),
+        };
+      }
+    }
+
+    if (!verifiedOrder) {
+      return res.status(403).json({
+        error:
+          'प्रमाणित समीक्षा केवल डेलिभरी भइसकेको अर्डर भएका खरिदकर्ताले मात्र लेख्न सक्छन् (लगइन वा अर्डर नम्बर र सुरक्षा टोकन प्रविष्ट गर्नुहोस्)।',
+      });
+    }
+
+    const settingsKey = `reviews:${productId}`;
+    const { data: existingRow } = await sb
+      .from('platform_settings')
+      .select('value_json')
+      .eq('key', settingsKey)
+      .maybeSingle();
+    const parsed = existingRow ? parseJsonField(existingRow.value_json, []) : [];
+    const current = (Array.isArray(parsed) ? parsed : []) as StoredProductReview[];
+
+    if (current.some((r) => r.orderId === verifiedOrder!.id)) {
+      return res.status(409).json({ error: 'यस अर्डरबाट यो उत्पादनको समीक्षा पहिल्यै पेश गरिसक्नुभएको छ।' });
+    }
+
+    const newReview: StoredProductReview = {
+      id: crypto.randomUUID(),
+      orderId: verifiedOrder.id,
+      authorName: authorNameInput || verifiedOrder.customer_name,
+      rating: ratingNum,
+      comment,
+      verifiedPurchase: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextList = [newReview, ...current].slice(0, 200);
+    const { error: upsertErr } = await sb.from('platform_settings').upsert(
+      {
+        key: settingsKey,
+        value_json: nextList,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    if (upsertErr) return res.status(500).json({ error: 'समीक्षा सुरक्षित गर्न सकिएन।' });
+
+    res.status(201).json({
+      ok: true,
+      review: {
+        id: newReview.id,
+        authorName: newReview.authorName,
+        rating: newReview.rating,
+        comment: newReview.comment,
+        verifiedPurchase: true,
+        createdAt: newReview.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('[POST /products/:slug/reviews] Error:', err);
+    res.status(500).json({ error: 'समीक्षा पेश गर्दा त्रुटि भयो।' });
+  }
+});
+

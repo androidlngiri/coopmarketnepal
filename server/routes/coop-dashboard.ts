@@ -1646,7 +1646,32 @@ coopDashboardRouter.get('/orders/export.csv', requireCooperativeAccess('manage_o
 
 coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage_orders'), async (req, res) => {
   const coopId = req.cooperativeId!;
-  const { status, note, paymentStatus } = req.body || {};
+  const { status, note, paymentStatus, courierName, trackingNumber, trackingUrl } = req.body || {};
+
+  let safeTrackingUrl: string | null = null;
+  if (typeof trackingUrl === 'string' && trackingUrl.trim()) {
+    try {
+      const parsed = new URL(trackingUrl.trim());
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return res.status(400).json({ error: 'ट्र्याकिङ लिङ्क https:// वा http:// बाट सुरु हुनुपर्छ।' });
+      }
+      safeTrackingUrl = parsed.toString();
+    } catch {
+      return res.status(400).json({ error: 'मान्य ट्र्याकिङ URL प्रविष्ट गर्नुहोस्।' });
+    }
+  }
+
+  const cleanCourierName = typeof courierName === 'string' ? courierName.trim().slice(0, 80) : '';
+  const cleanTrackingNo = typeof trackingNumber === 'string' ? trackingNumber.trim().slice(0, 80) : '';
+  let composedNote: string | null = note ? String(note).trim() : null;
+  if (cleanCourierName || cleanTrackingNo || safeTrackingUrl) {
+    const markerJson = JSON.stringify({
+      courierName: cleanCourierName,
+      trackingNumber: cleanTrackingNo,
+      trackingUrl: safeTrackingUrl,
+    });
+    composedNote = `${composedNote ? `${composedNote} ` : ''}[COURIER_JSON]${markerJson}`;
+  }
 
   const allowedStatuses = [
     'pending',
@@ -1697,7 +1722,7 @@ coopDashboardRouter.patch('/orders/:id/status', requireCooperativeAccess('manage
     p_order_id: req.params.id,
     p_status: validStatus,
     p_payment_status: validPayStatus,
-    p_note: note || null,
+    p_note: composedNote,
     p_actor_user_id: req.authUser!.id,
   });
 
