@@ -169,6 +169,37 @@ export function createExpressApp() {
     },
   };
 
+  const FAQ_PAGE_ITEMS: Array<{ q: string; a: string }> = [
+    {
+      q: 'के खाता नखोली नै सामान किन्न सकिन्छ?',
+      a: 'हो, मज्जाले सकिन्छ। तपाईंले Guest Checkout बाट खाता नबनाई नै आफ्नो नाम, फोन नम्बर र ठेगाना भरेर अर्डर गर्न सक्नुहुन्छ। अर्डर गरिसकेपछि एउटा सुरक्षित कोड मिल्छ, जसबाट पछि सामान कहाँ पुग्यो भनेर सजिलै हेर्न सकिन्छ।',
+    },
+    {
+      q: 'मैले गरेको अर्डर कहाँ पुग्यो भनेर कसरी हेर्ने?',
+      a: 'अर्डर पूरा गर्दा स्क्रिनमा देखिने अर्डर नम्बर र तपाईंको अर्डर कहाँ पुग्यो भनेर हेर्ने सुरक्षित कोड प्रयोग गरेर "अर्डर ट्र्याक" पृष्ठबाट सिधै स्थिति जाँच्न सक्नुहुन्छ।',
+    },
+    {
+      q: 'घरमै बनाइएका शुद्ध र स्थानीय वस्तु कसरी खोज्ने?',
+      a: 'बजार पृष्ठमा रहेको "घरमै बनाइएका" बटन थिचेर अचार, मह, गुन्द्रुक, खाद्यान्न र हस्तकला जस्ता स्थानीय उत्पादकहरूले घरमै तयार पारेका वस्तुहरू एकै ठाउँमा हेर्न र किन्न सक्नुहुन्छ।',
+    },
+    {
+      q: 'उत्पादनको उचित बजार मूल्य र विक्रेताको विश्वास कसरी जाँच्ने?',
+      a: 'हामी आधिकारिक कृषि बजार सूचना प्रणाली (AMPIS) को सन्दर्भ लिङ्क उपलब्ध गराउँछौं। साथै हरेक पसलमा प्रमाणित संस्था, समूह वा फोन-प्रमाणित घरैको उत्पादक भन्ने स्पष्ट चिन्ह राखिएको हुन्छ।',
+    },
+    {
+      q: 'के किसान वा घरमै उत्पादन गर्ने व्यक्तिले पनि पसल खोल्न सक्छन्?',
+      a: 'हो, दर्ता भएका सहकारी मात्र होइन, कृषक समूह, महिला उद्यमी समूह, घरेलु उद्योग र घरमै उत्पादन गर्ने व्यक्तिहरूले पनि आफ्नो नाम र मोबाइल OTP मार्फत केही मिनेटमै अनलाइन पसल सुरु गर्न सक्छन्।',
+    },
+    {
+      q: 'थोक अर्डर, कोटेशन र प्रत्यक्ष मोलमोलाइ कसरी गर्ने?',
+      a: 'लगइन गरेपछि कुनै पनि उत्पादन वा पसल पृष्ठबाट सिधै थोक B2B अर्डर, आधिकारिक कोटेशन माग (RFQ), दरभाउ वार्ता वा विक्रेतासँग १:१ प्रत्यक्ष कुराकानी सुरु गर्न सकिन्छ।',
+    },
+    {
+      q: 'पसल दर्ता भएपछि उत्पादन र अर्डर कहाँबाट व्यवस्थापन गर्ने?',
+      a: 'लगइन गरेर आफ्नो Dashboard भित्रबाट नयाँ उत्पादनको फोटो र मूल्य थप्ने, आएको अर्डर हेर्ने, संस्थाको कागजात पूरा गर्ने र पसलको लिंक वा QR कोड बनाएर WhatsApp र Facebook मा सेयर गर्ने सबै काम गर्न सकिन्छ।',
+    },
+  ];
+
   const handleOgRequest = async (req: express.Request, res: express.Response) => {
     const baseUrl = resolvePublicBaseUrl(req).replace(/\/+$/, '') || 'https://sahakaribazar.com';
     const canonicalBase =
@@ -192,6 +223,7 @@ export function createExpressApp() {
     let httpStatus = 200;
     let extraMetaLines: string[] = [];
     let jsonLdBlocks: Array<Record<string, unknown>> = [];
+    let extraBodyHtml = '';
 
     const sb = getSupabaseAdminClient();
     if (type === 'page') {
@@ -211,6 +243,23 @@ export function createExpressApp() {
           inLanguage: ['ne-NP', 'en-US'],
           isPartOf: { '@type': 'WebSite', name: 'Sahakari Bazar Nepal', url: `${canonicalBase}/` },
         });
+        if (normalizedPagePath === '/faq') {
+          jsonLdBlocks.push({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: FAQ_PAGE_ITEMS.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.a,
+              },
+            })),
+          });
+          extraBodyHtml = `<section aria-label="Frequently Asked Questions">${FAQ_PAGE_ITEMS.map(
+            (item) => `<article><h2>${escapeHtml(item.q)}</h2><p>${escapeHtml(item.a)}</p></article>`
+          ).join('')}</section>`;
+        }
       }
     } else if (sb && slug) {
       if (type === 'store') {
@@ -403,6 +452,7 @@ export function createExpressApp() {
         <p><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(heading)}" /></p>
         <p><a href="${escapeHtml(canonicalUrl)}">${escapeHtml(title)}</a></p>
       </article>
+      ${extraBodyHtml}
     </main>
     <footer>
       <a href="${canonicalBase}/sitemap.xml">Sitemap</a> |
@@ -485,26 +535,20 @@ export function createExpressApp() {
 
     let storeSlugs: string[] = [];
     let productSlugs: string[] = [];
-    let activeDistricts: string[] = [];
-    let categorySlugs: string[] = [];
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const [{ data: activeSubs }, { data: catsData }] = await Promise.all([
-        sb
-          .from('subscriptions')
-          .select('cooperative_id')
-          .in('status', ['trial', 'active'])
-          .gt('ends_at', new Date().toISOString()),
-        sb.from('global_categories').select('slug').eq('is_active', true),
-      ]);
-      categorySlugs = (catsData || []).map((c: { slug: string }) => c.slug).filter(Boolean);
+      const { data: activeSubs } = await sb
+        .from('subscriptions')
+        .select('cooperative_id')
+        .in('status', ['trial', 'active'])
+        .gt('ends_at', new Date().toISOString());
       const activeIds = Array.from(new Set((activeSubs || []).map((r: { cooperative_id: string }) => String(r.cooperative_id))));
 
       if (activeIds.length > 0) {
         const [sRes, pRes] = await Promise.all([
           sb
             .from('cooperatives')
-            .select('slug, district, stores!inner(is_published)')
+            .select('slug, stores!inner(is_published)')
             .in('id', activeIds)
             .eq('status', 'approved')
             .is('deleted_at', null)
@@ -520,13 +564,6 @@ export function createExpressApp() {
             .is('cooperatives.deleted_at', null),
         ]);
         storeSlugs = (sRes.data || []).map((s: { slug: string }) => s.slug);
-        activeDistricts = Array.from(
-          new Set(
-            (sRes.data || [])
-              .map((s: { district?: string | null }) => String(s.district || '').trim())
-              .filter(Boolean)
-          )
-        );
         productSlugs = (pRes.data || []).map((p: { slug: string }) => p.slug);
       }
     }
@@ -535,7 +572,6 @@ export function createExpressApp() {
       '/',
       '/cooperatives',
       '/marketplace',
-      '/marketplace?orgType=home_based_producer',
       '/business',
       '/register-cooperative',
       '/track-order',
@@ -543,8 +579,6 @@ export function createExpressApp() {
       '/faq',
       '/terms',
       '/privacy',
-      ...categorySlugs.map((slug) => `/marketplace?category=${encodeURIComponent(slug)}`),
-      ...activeDistricts.map((dist) => `/marketplace?district=${encodeURIComponent(dist)}`),
       ...storeSlugs.map((slug) => `/store/${slug}`),
       ...productSlugs.map((slug) => `/product/${slug}`),
     ];
