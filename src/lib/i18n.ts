@@ -82,8 +82,8 @@ export const DICT = {
     en: 'Search products, homemade goods, producers, or districts...',
   },
   heroTitle: {
-    ne: 'पहाड र गाउँको ताजा उत्पादन सिधै तपाईंको घरमा',
-    en: 'Fresh from the Hills to Your Home: Buy Direct from Nepali Farmers',
+    ne: 'नेपालका सहकारी र स्थानीय उत्पादकहरूको साझा डिजिटल बजार',
+    en: 'Nepal’s Digital Marketplace for Cooperatives & Local Producers',
   },
   heroSubtitle: {
     ne: 'बिचौलिया बिना, किसानलाई उचित मूल्य र तपाईंलाई ताजा, शुद्ध सामान। सहकारी, महिला/कृषक समूह र घरमै बनाउने उत्पादकहरूसँग सिधै जोडिनुहोस्।',
