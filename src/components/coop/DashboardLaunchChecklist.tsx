@@ -10,7 +10,7 @@ interface DashboardLaunchChecklistProps {
   store?: Record<string, unknown>;
   productStats?: Record<string, number>;
   documentsCount: number;
-  onNavigateTab: (tab: 'store_builder' | 'products', focusElementId?: string) => void;
+  onNavigateTab: (tab: 'profile' | 'store_builder' | 'products', focusElementId?: string) => void;
 }
 
 export function DashboardLaunchChecklist({
@@ -92,7 +92,7 @@ export function DashboardLaunchChecklist({
         : 'Pick your organization type, address, and contact person.',
       actionLabelNe: hasCoreIdentity ? 'सम्पादन' : 'पूरा गर्नुहोस्',
       actionLabelEn: hasCoreIdentity ? 'Edit' : 'Complete',
-      onAction: () => onNavigateTab('store_builder', 'org-core-identity'),
+      onAction: () => onNavigateTab('profile', 'org-core-identity'),
     },
     {
       id: 'products',
@@ -128,7 +128,7 @@ export function DashboardLaunchChecklist({
       descEn: 'Upload certificate or PAN to boost buyer trust.',
       actionLabelNe: hasLegalDocOrPan ? 'हेर्नुहोस्' : 'अपलोड',
       actionLabelEn: hasLegalDocOrPan ? 'Manage' : 'Upload',
-      onAction: () => onNavigateTab('store_builder', 'org-verification-docs'),
+      onAction: () => onNavigateTab('profile', 'org-verification-docs'),
     },
     {
       id: 'outreach',

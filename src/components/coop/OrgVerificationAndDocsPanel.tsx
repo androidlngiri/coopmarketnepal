@@ -1,7 +1,27 @@
 import { useEffect, useState } from 'react';
-import { Building2, ExternalLink, FileCheck2, KeyRound, Loader2, ScanLine, Trash2, Upload } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  FileCheck2,
+  KeyRound,
+  Loader2,
+  ScanLine,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { getOrgTypeDef, isHomeProducerType, PRIMARY_ORG_TYPES } from '../../../shared/organization-types';
-import { adStringToBsString, bsStringToAdString, formatDateBS, getMunicipalitiesForDistrict, NEPAL_PROVINCES, parseBsDateInput } from '../../lib/bs-date';
+import {
+  adStringToBsString,
+  bsStringToAdString,
+  formatDateBS,
+  getMunicipalitiesForDistrict,
+  NEPAL_PROVINCES,
+  parseBsDateInput,
+} from '../../lib/bs-date';
 import { COOP_TYPES } from '../../lib/i18n';
 import { apiFetch } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -24,6 +44,7 @@ interface OrgVerificationAndDocsPanelProps {
   coop: Record<string, unknown>;
   isStorePublished: boolean;
   onUpdated: () => Promise<void> | void;
+  onSkipToProducts?: () => void;
 }
 
 const DOC_TYPE_LABELS: Record<string, { ne: string; en: string }> = {
@@ -34,17 +55,16 @@ const DOC_TYPE_LABELS: Record<string, { ne: string; en: string }> = {
   other: { ne: 'अन्य कागजात', en: 'Other Document' },
 };
 
-const DEFAULT_PROVINCE = Object.keys(NEPAL_PROVINCES)[2] || 'बागमती प्रदेश';
-
 export function OrgVerificationAndDocsPanel({
   lang,
   coop,
   isStorePublished,
   onUpdated,
+  onSkipToProducts,
 }: OrgVerificationAndDocsPanelProps) {
-  const initialProv = String(coop.province || '').trim() || DEFAULT_PROVINCE;
-  const initialDist =
-    String(coop.district || '').trim() || NEPAL_PROVINCES[initialProv]?.districts[0] || '';
+  const initialProv = String(coop.province || '').trim();
+  const initialDist = String(coop.district || '').trim();
+  const initialMun = String(coop.municipality || '').trim();
   const initialType = String(coop.cooperative_type || 'other');
   const orgDef = getOrgTypeDef(initialType);
 
@@ -52,13 +72,15 @@ export function OrgVerificationAndDocsPanel({
     cooperativeType: initialType,
     province: initialProv,
     district: initialDist,
-    municipality: String(coop.municipality || ''),
+    municipality: initialMun,
     wardNumber: String(coop.ward_number || ''),
     toleAddress: String(coop.tole_address || ''),
     authorizedRepName: String(coop.authorized_rep_name || ''),
-    authorizedRepDesignation: String(coop.authorized_rep_designation || ''),
-    newPassword: '',
+    authorizedRepDesignation:
+      String(coop.authorized_rep_designation || '').trim() ||
+      (lang === 'ne' ? orgDef.repTitleNe : orgDef.repTitleEn),
   });
+  const [customMunicipality, setCustomMunicipality] = useState(false);
   const [savingCore, setSavingCore] = useState(false);
 
   const [legalForm, setLegalForm] = useState({
@@ -71,7 +93,14 @@ export function OrgVerificationAndDocsPanel({
     registrationDateBs: String(coop.registration_date_bs || ''),
     panVatNumber: String(coop.pan_vat_number || ''),
   });
+  const [showIdentityNames, setShowIdentityNames] = useState(
+    !String(coop.name_ne || '').trim() || !String(coop.name_en || '').trim()
+  );
   const [savingLegal, setSavingLegal] = useState(false);
+
+  const [showSecurityBox, setShowSecurityBox] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const [documents, setDocuments] = useState<CoopDocumentRecord[]>([]);
   const [loadingDocs, setLoadingDocs] = useState(true);
@@ -81,23 +110,31 @@ export function OrgVerificationAndDocsPanel({
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
 
   useEffect(() => {
-    const prov = String(coop.province || '').trim() || DEFAULT_PROVINCE;
-    const dist = String(coop.district || '').trim() || NEPAL_PROVINCES[prov]?.districts[0] || '';
+    const prov = String(coop.province || '').trim();
+    const dist = String(coop.district || '').trim();
+    const mun = String(coop.municipality || '').trim();
     const nextType = String(coop.cooperative_type || 'other');
     const nextDef = getOrgTypeDef(nextType);
 
-    setCoreForm((prev) => ({
+    setCoreForm({
       cooperativeType: nextType,
       province: prov,
       district: dist,
-      municipality: String(coop.municipality || ''),
+      municipality: mun,
       wardNumber: String(coop.ward_number || ''),
       toleAddress: String(coop.tole_address || ''),
       authorizedRepName: String(coop.authorized_rep_name || ''),
       authorizedRepDesignation:
-        String(coop.authorized_rep_designation || '').trim() || (lang === 'ne' ? nextDef.repTitleNe : nextDef.repTitleEn),
-      newPassword: prev.newPassword,
-    }));
+        String(coop.authorized_rep_designation || '').trim() ||
+        (lang === 'ne' ? nextDef.repTitleNe : nextDef.repTitleEn),
+    });
+
+    if (dist && mun) {
+      const munList = getMunicipalitiesForDistrict(dist);
+      if (!munList.includes(mun)) {
+        setCustomMunicipality(true);
+      }
+    }
 
     setLegalForm({
       nameNe: String(coop.name_ne || ''),
@@ -111,8 +148,20 @@ export function OrgVerificationAndDocsPanel({
     });
   }, [coop, lang]);
 
-  const districts = NEPAL_PROVINCES[coreForm.province]?.districts || [];
+  const districts = coreForm.province ? NEPAL_PROVINCES[coreForm.province]?.districts || [] : [];
+  const munList = coreForm.district ? getMunicipalitiesForDistrict(coreForm.district) : [];
   const coreOrgDef = getOrgTypeDef(coreForm.cooperativeType);
+  const isHomeSeller = isHomeProducerType(coreForm.cooperativeType) && !String(coop.registration_number || '').trim();
+
+  const coreComplete = Boolean(
+    String(coop.province || '').trim() &&
+      String(coop.district || '').trim() &&
+      String(coop.municipality || '').trim() &&
+      String(coop.authorized_rep_name || '').trim()
+  );
+  const docsComplete = coreOrgDef.requiresFormalReg
+    ? Boolean(coop.registration_number && documents.length > 0)
+    : Boolean(documents.length > 0 || coop.pan_vat_number || coop.registration_number);
 
   const loadDocuments = async () => {
     setLoadingDocs(true);
@@ -129,16 +178,26 @@ export function OrgVerificationAndDocsPanel({
 
   const handleSaveCoreIdentity = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coreForm.province || !coreForm.district || !coreForm.municipality.trim() || !coreForm.authorizedRepName.trim()) {
+    if (!coreForm.province) {
+      toast.error(lang === 'ne' ? 'कृपया प्रदेश छान्नुहोस्।' : 'Please select your Province.');
+      return;
+    }
+    if (!coreForm.district) {
+      toast.error(lang === 'ne' ? 'कृपया जिल्ला छान्नुहोस्।' : 'Please select your District.');
+      return;
+    }
+    if (!coreForm.municipality.trim()) {
       toast.error(
         lang === 'ne'
-          ? 'कृपया संस्थाको प्रकार, प्रदेश, जिल्ला, पालिका र सम्पर्क व्यक्तिको नाम भर्नुहोस्।'
-          : 'Please complete Category, Province, District, Municipality, and Contact Person.'
+          ? 'कृपया नगरपालिका वा गाउँपालिका छान्नुहोस् वा लेख्नुहोस्।'
+          : 'Please select or enter your Municipality / Rural Municipality.'
       );
       return;
     }
-    if (coreForm.newPassword && coreForm.newPassword.length < 6) {
-      toast.error(lang === 'ne' ? 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' : 'Password must be at least 6 characters.');
+    if (!coreForm.authorizedRepName.trim()) {
+      toast.error(
+        lang === 'ne' ? 'कृपया सम्पर्क व्यक्तिको नाम प्रविष्ट गर्नुहोस्।' : 'Please enter the contact person name.'
+      );
       return;
     }
 
@@ -150,12 +209,12 @@ export function OrgVerificationAndDocsPanel({
         province: coreForm.province,
         district: coreForm.district,
         municipality: coreForm.municipality.trim(),
-        wardNumber: coreForm.wardNumber.trim() || '1',
-        toleAddress: coreForm.toleAddress.trim() || coreForm.municipality.trim(),
+        wardNumber: coreForm.wardNumber.trim(),
+        toleAddress: coreForm.toleAddress.trim(),
         authorizedRepName: coreForm.authorizedRepName.trim(),
         authorizedRepDesignation:
-          coreForm.authorizedRepDesignation.trim() || (lang === 'ne' ? coreOrgDef.repTitleNe : coreOrgDef.repTitleEn),
-        ...(coreForm.newPassword ? { newPassword: coreForm.newPassword } : {}),
+          coreForm.authorizedRepDesignation.trim() ||
+          (lang === 'ne' ? coreOrgDef.repTitleNe : coreOrgDef.repTitleEn),
       }),
     });
     setSavingCore(false);
@@ -165,11 +224,10 @@ export function OrgVerificationAndDocsPanel({
       return;
     }
 
-    setCoreForm((prev) => ({ ...prev, newPassword: '' }));
     toast.success(
       lang === 'ne'
-        ? 'संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्ति सुरक्षित भयो!'
-        : 'Category, address, and contact person saved!'
+        ? 'चरण १ सुरक्षित भयो! अब दर्ता विवरण / कागजात हेर्नुहोस् वा सिधै उत्पादन थप्नुहोस्।'
+        : 'Step 1 saved! Continue to legal documents or add your first product.'
     );
     await onUpdated();
   };
@@ -199,8 +257,29 @@ export function OrgVerificationAndDocsPanel({
       toast.error(res.error || (lang === 'ne' ? 'दर्ता विवरण सुरक्षित गर्न सकिएन।' : 'Failed to update legal details.'));
       return;
     }
-    toast.success(lang === 'ne' ? 'संस्थाको दर्ता तथा परिचय विवरण सुरक्षित भयो!' : 'Legal & identity details saved!');
+    toast.success(lang === 'ne' ? 'दर्ता तथा परिचय विवरण सुरक्षित भयो!' : 'Legal & identity details saved!');
     await onUpdated();
+  };
+
+  const handleSavePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      toast.error(lang === 'ne' ? 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' : 'Password must be at least 6 characters.');
+      return;
+    }
+    setSavingPassword(true);
+    const res = await apiFetch('/api/coop-dashboard/organization-profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ newPassword }),
+    });
+    setSavingPassword(false);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'पासवर्ड अद्यावधिक गर्न सकिएन।' : 'Failed to update password.'));
+      return;
+    }
+    setNewPassword('');
+    setShowSecurityBox(false);
+    toast.success(lang === 'ne' ? 'लगइन पासवर्ड सुरक्षित भयो!' : 'Login password saved!');
   };
 
   const handleFileUpload = (file?: File, runOcr = false) => {
@@ -274,8 +353,8 @@ export function OrgVerificationAndDocsPanel({
 
           toast.success(
             lang === 'ne'
-              ? 'प्रमाणपत्र स्क्यान गरी उपलब्ध विवरण भरियो — जाँच गरी सुरक्षित गर्नुहोस्!'
-              : 'Certificate scanned and fields prefilled — please review and save!'
+              ? 'प्रमाणपत्र स्क्यान गरी उपलब्ध विवरण भरियो — तल जाँच गरी सुरक्षित गर्नुहोस्!'
+              : 'Certificate scanned and fields prefilled — please review and save below!'
           );
         }
       }
@@ -296,53 +375,109 @@ export function OrgVerificationAndDocsPanel({
     await onUpdated();
   };
 
-  const needsCoreCompletion =
-    !String(coop.province || '').trim() ||
-    !String(coop.district || '').trim() ||
-    !String(coop.municipality || '').trim() ||
-    !String(coop.authorized_rep_name || '').trim();
+  const normalizedSlugPreview = legalForm.slug
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
   return (
     <div className="space-y-6">
-      {/* Core Identity: Category, Nepal Location & Contact Person */}
+      {/* Compact Step Progress Header */}
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#18181B]">
+              {lang === 'ne' ? 'संस्थाको प्रोफाइल र दर्ता विवरण' : 'Profile & Registration Setup'}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
+              {isHomeSeller
+                ? lang === 'ne'
+                  ? 'चरण १ पूरा गरे पुग्छ — दर्ता नम्बर र कागजात घरमै उत्पादन गर्नेका लागि ऐच्छिक छन्।'
+                  : 'Complete Step 1 to get started — registration and documents are optional for home sellers.'
+                : lang === 'ne'
+                ? 'सुपर एडमिन स्वीकृति र ग्राहक विश्वासका लागि तलका २ सजिला चरण पूरा गर्नुहोस्।'
+                : 'Complete these 2 clear steps for approval and buyer trust.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <a
+              href="#org-core-identity"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${
+                coreComplete
+                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  : 'bg-[#0C2E22] text-white border-[#0C2E22]'
+              }`}
+            >
+              {coreComplete && <CheckCircle2 className="w-3.5 h-3.5" />}
+              <span>{lang === 'ne' ? '१. ठेगाना र सम्पर्क' : '1. Address & Contact'}</span>
+            </a>
+            <a
+              href="#org-verification-docs"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${
+                docsComplete
+                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  : 'bg-[#FAFAFA] text-[#1F2937] border-[#E5E7EB]'
+              }`}
+            >
+              {docsComplete && <CheckCircle2 className="w-3.5 h-3.5" />}
+              <span>
+                {lang === 'ne'
+                  ? isHomeSeller
+                    ? '२. कागजात (ऐच्छिक)'
+                    : '२. दर्ता र कागजात'
+                  : isHomeSeller
+                  ? '2. Docs (Optional)'
+                  : '2. Registration & Docs'}
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* STEP 1: Core Identity — Category, Nepal Location & Contact Person */}
       <form
         id="org-core-identity"
         onSubmit={handleSaveCoreIdentity}
-        className={`pt-5 border-t border-[#E5E7EB] space-y-4 ${
-          needsCoreCompletion ? 'rounded-xl border border-[#0F6B46]/30 bg-[#FAFAFA] p-4 sm:p-5' : ''
+        className={`bg-white rounded-xl border p-5 sm:p-6 space-y-5 scroll-mt-20 ${
+          !coreComplete ? 'border-[#0F6B46]/50 ring-1 ring-[#0F6B46]/15' : 'border-[#E5E7EB]'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F4F6] pb-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#0F6B46]" />
+            <h3 className="text-base font-bold text-[#18181B] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#0F6B46] shrink-0" />
               <span>
                 {lang === 'ne'
-                  ? 'संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्ति (अनिवार्य प्रोफाइल)'
-                  : 'Organization Category, Address & Contact Person (Required)'}
+                  ? 'चरण १: वर्ग, ठेगाना र सम्पर्क व्यक्ति'
+                  : 'Step 1: Category, Address & Contact Person'}
               </span>
             </h3>
-            <p className="text-xs text-[#1F2937] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
               {lang === 'ne'
-                ? 'सुपर एडमिन स्वीकृति र सार्वजनिक निर्देशिकामा देखिन यी आधारभूत विवरण पूरा गर्नुहोस्।'
-                : 'Complete your category, Nepal location, and contact person for Super Admin approval.'}
+                ? 'ग्राहकले नजिकबाट चिन्न र पसल प्रमाणीकरणको लागि वास्तविक ठेगाना छान्नुहोस्।'
+                : 'Select your real location so buyers can find you locally and admins can verify your shop.'}
             </p>
           </div>
-          <Button type="submit" size="sm" disabled={savingCore} className="whitespace-nowrap shrink-0">
-            {savingCore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-            {savingCore
+          <span
+            className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
+              coreComplete
+                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]'
+            }`}
+          >
+            {coreComplete
               ? lang === 'ne'
-                ? 'सुरक्षित हुँदै...'
-                : 'Saving...'
+                ? 'पूरा भयो'
+                : 'Completed'
               : lang === 'ne'
-              ? 'आधारभूत विवरण सुरक्षित गर्नुहोस्'
-              : 'Save Core Profile'}
-          </Button>
+              ? 'आवश्यक'
+              : 'Required'}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-3">
-            <label className="block text-xs font-medium mb-1">
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
               {lang === 'ne' ? 'संस्था / उत्पादक / समूहको प्रकार *' : 'Organization / Producer Category *'}
             </label>
             <Select
@@ -363,7 +498,7 @@ export function OrgVerificationAndDocsPanel({
                       : prev.authorizedRepDesignation,
                 }));
               }}
-              className="bg-white"
+              className="bg-white h-10"
             >
               {PRIMARY_ORG_TYPES.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -379,25 +514,26 @@ export function OrgVerificationAndDocsPanel({
             </Select>
           </div>
 
-
           <div>
-            <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'प्रदेश *' : 'Province *'}</label>
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+              {lang === 'ne' ? 'प्रदेश *' : 'Province *'}
+            </label>
             <Select
+              required
               value={coreForm.province}
               onChange={(e) => {
                 const nextProv = e.target.value;
-                const nextDists = NEPAL_PROVINCES[nextProv]?.districts || [];
-                const firstDist = nextDists[0] || '';
-                const munList = getMunicipalitiesForDistrict(firstDist);
+                setCustomMunicipality(false);
                 setCoreForm((prev) => ({
                   ...prev,
                   province: nextProv,
-                  district: firstDist,
-                  municipality: munList[0] || '',
+                  district: '',
+                  municipality: '',
                 }));
               }}
-              className="bg-white"
+              className="bg-white h-10"
             >
+              <option value="">{lang === 'ne' ? 'प्रदेश छान्नुहोस्' : 'Select Province'}</option>
               {Object.entries(NEPAL_PROVINCES).map(([k, p]) => (
                 <option key={k} value={k}>
                   {lang === 'ne' ? p.ne : p.en}
@@ -407,20 +543,33 @@ export function OrgVerificationAndDocsPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'जिल्ला *' : 'District *'}</label>
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+              {lang === 'ne' ? 'जिल्ला *' : 'District *'}
+            </label>
             <Select
+              required
+              disabled={!coreForm.province}
               value={coreForm.district}
               onChange={(e) => {
                 const nextDist = e.target.value;
-                const munList = getMunicipalitiesForDistrict(nextDist);
+                setCustomMunicipality(false);
                 setCoreForm((prev) => ({
                   ...prev,
                   district: nextDist,
-                  municipality: munList[0] || '',
+                  municipality: '',
                 }));
               }}
-              className="bg-white"
+              className="bg-white h-10 disabled:opacity-60"
             >
+              <option value="">
+                {coreForm.province
+                  ? lang === 'ne'
+                    ? 'जिल्ला छान्नुहोस्'
+                    : 'Select District'
+                  : lang === 'ne'
+                  ? 'पहिले प्रदेश छान्नुहोस्'
+                  : 'Select Province first'}
+              </option>
               {districts.map((d) => (
                 <option key={d} value={d}>
                   {d}
@@ -430,56 +579,93 @@ export function OrgVerificationAndDocsPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">
-              {lang === 'ne' ? 'नगरपालिका / गाउँपालिका *' : 'Municipality / Rural Mun. *'}
-            </label>
-            <Select
-              value={coreForm.municipality}
-              onChange={(e) => setCoreForm((prev) => ({ ...prev, municipality: e.target.value }))}
-              className="bg-white"
-            >
-              {(() => {
-                const munList = getMunicipalitiesForDistrict(coreForm.district);
-                const hasSaved = coreForm.municipality && !munList.includes(coreForm.municipality);
-                return (
-                  <>
-                    {!coreForm.municipality && <option value="">{lang === 'ne' ? 'पालिका छान्नुहोस्' : 'Select Municipality'}</option>}
-                    {hasSaved && <option value={coreForm.municipality}>{coreForm.municipality}</option>}
-                    {munList.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </>
-                );
-              })()}
-            </Select>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-sm font-medium text-[#18181B]">
+                {lang === 'ne' ? 'पालिका *' : 'Municipality *'}
+              </label>
+              {coreForm.district && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomMunicipality((v) => !v);
+                    setCoreForm((prev) => ({ ...prev, municipality: '' }));
+                  }}
+                  className="text-xs font-medium text-[#0F6B46] hover:underline cursor-pointer"
+                >
+                  {customMunicipality
+                    ? lang === 'ne'
+                      ? 'सूचीबाट छान्नुहोस्'
+                      : 'Choose from list'
+                    : lang === 'ne'
+                    ? 'आफैं लेख्नुहोस्'
+                    : 'Type manually'}
+                </button>
+              )}
+            </div>
+            {customMunicipality ? (
+              <NepaliInput
+                required
+                defaultAutoNepali={lang === 'ne'}
+                showHelper={false}
+                value={coreForm.municipality}
+                onValueChange={(val) => setCoreForm((prev) => ({ ...prev, municipality: val }))}
+                placeholder={lang === 'ne' ? 'पालिकाको नाम लेख्नुहोस्' : 'Enter municipality name'}
+                className="bg-white h-10"
+              />
+            ) : (
+              <Select
+                required
+                disabled={!coreForm.district}
+                value={coreForm.municipality}
+                onChange={(e) => setCoreForm((prev) => ({ ...prev, municipality: e.target.value }))}
+                className="bg-white h-10 disabled:opacity-60"
+              >
+                <option value="">
+                  {coreForm.district
+                    ? lang === 'ne'
+                      ? 'पालिका छान्नुहोस्'
+                      : 'Select Municipality'
+                    : lang === 'ne'
+                    ? 'पहिले जिल्ला छान्नुहोस्'
+                    : 'Select District first'}
+                </option>
+                {munList.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'वडा नं.' : 'Ward No.'}</label>
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+              {lang === 'ne' ? 'वडा नं. (ऐच्छिक)' : 'Ward No. (Optional)'}
+            </label>
             <Input
               value={coreForm.wardNumber}
               onChange={(e) => setCoreForm((prev) => ({ ...prev, wardNumber: e.target.value }))}
-              placeholder="१"
-              className="bg-white tabular-nums"
+              placeholder={lang === 'ne' ? 'उदा: ४' : 'e.g. 4'}
+              className="bg-white h-10 tabular-nums"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium mb-1">{lang === 'ne' ? 'टोल / गाउँ' : 'Tole / Area'}</label>
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+              {lang === 'ne' ? 'टोल / गाउँ / चोक (ऐच्छिक)' : 'Tole / Village / Area (Optional)'}
+            </label>
             <NepaliInput
               defaultAutoNepali={lang === 'ne'}
               showHelper={false}
               value={coreForm.toleAddress}
               onValueChange={(val) => setCoreForm((prev) => ({ ...prev, toleAddress: val }))}
               placeholder={lang === 'ne' ? 'जस्तै: फिक्कल चोक' : 'e.g. Fikkal Chowk'}
-              className="bg-white"
+              className="bg-white h-10"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1">
+          <div className="sm:col-span-2">
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
               {lang === 'ne' ? 'अधिकृत सम्पर्क व्यक्तिको नाम *' : 'Authorized Contact Person *'}
             </label>
             <NepaliInput
@@ -489,13 +675,13 @@ export function OrgVerificationAndDocsPanel({
               value={coreForm.authorizedRepName}
               onValueChange={(val) => setCoreForm((prev) => ({ ...prev, authorizedRepName: val }))}
               placeholder={lang === 'ne' ? 'जस्तै: रामबहादुर तामाङ' : 'e.g. Ram Bahadur Tamang'}
-              className="bg-white"
+              className="bg-white h-10"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">
-              {lang === 'ne' ? 'पद / भूमिका' : 'Designation / Role'}
+            <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+              {lang === 'ne' ? 'पद / भूमिका' : 'Role / Designation'}
             </label>
             <NepaliInput
               defaultAutoNepali={lang === 'ne'}
@@ -503,112 +689,237 @@ export function OrgVerificationAndDocsPanel({
               value={coreForm.authorizedRepDesignation}
               onValueChange={(val) => setCoreForm((prev) => ({ ...prev, authorizedRepDesignation: val }))}
               placeholder={lang === 'ne' ? coreOrgDef.repTitleNe : coreOrgDef.repTitleEn}
-              className="bg-white"
+              className="bg-white h-10"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1 flex items-center gap-1">
-              <KeyRound className="w-3 h-3 text-[#4B5563]" />
-              <span>{lang === 'ne' ? 'लगइन पासवर्ड राख्नुहोस् (ऐच्छिक)' : 'Set Login Password (Optional)'}</span>
-            </label>
-            <Input
-              type="password"
-              minLength={6}
-              value={coreForm.newPassword}
-              onChange={(e) => setCoreForm((prev) => ({ ...prev, newPassword: e.target.value }))}
-              placeholder={lang === 'ne' ? 'OTP बाट लगइन सधैं उपलब्ध छ' : 'Optional (OTP login always works)'}
-              className="bg-white"
-            />
-          </div>
+        {/* Sticky/Bottom Save Bar for Step 1 */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#F3F4F6]">
+          <p className="text-xs text-[#4B5563]">
+            {lang === 'ne'
+              ? '* चिन्ह भएका विवरण मात्र अनिवार्य छन्।'
+              : 'Only fields marked * are required.'}
+          </p>
+          <Button type="submit" disabled={savingCore} className="w-full sm:w-auto whitespace-nowrap">
+            {savingCore ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            {savingCore
+              ? lang === 'ne'
+                ? 'सुरक्षित हुँदैछ...'
+                : 'Saving...'
+              : lang === 'ne'
+              ? 'चरण १ सुरक्षित गर्नुहोस्'
+              : 'Save Step 1 Profile'}
+          </Button>
         </div>
       </form>
 
-      {/* Legal Registration & Verification Documents */}
-      <div id="org-verification-docs" className="pt-5 border-t border-[#E5E7EB] space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* STEP 2: Legal Registration, Store URL & Verification Documents */}
+      <div
+        id="org-verification-docs"
+        className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 space-y-5 scroll-mt-20"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F4F6] pb-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#0F6B46]" />
+            <h3 className="text-base font-bold text-[#18181B] flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-[#0F6B46] shrink-0" />
               <span>
                 {lang === 'ne'
-                  ? 'संस्थाको दर्ता विवरण, पसल URL र प्रमाणपत्र कागजात'
-                  : 'Legal Registration, Store Slug & Verification Documents'}
+                  ? 'चरण २: दर्ता विवरण र प्रमाणपत्र कागजात'
+                  : 'Step 2: Registration Details & Documents'}
               </span>
             </h3>
-            <p className="text-xs text-[#1F2937] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
               {coreOrgDef.requiresFormalReg
                 ? lang === 'ne'
-                  ? 'सुपर एडमिन स्वीकृतिको लागि आधिकारिक दर्ता नम्बर, मिति र प्रमाणपत्र अपलोड गर्नुहोस्।'
-                  : 'Complete your formal registration number, date, and certificate upload for Super Admin review.'
-                : isHomeProducerType(coreForm.cooperativeType)
+                  ? 'छिटो स्वीकृतिको लागि आधिकारिक दर्ता नम्बर, बि.सं. मिति र प्रमाणपत्र अपलोड गर्नुहोस्।'
+                  : 'Add your formal registration number, BS date, and certificate for faster Super Admin approval.'
+                : isHomeSeller
                 ? lang === 'ne'
-                  ? 'घरैबाट सुरु गर्दा दर्ता र PAN ऐच्छिक हुन्। पछि घरेलु उद्योग वा फर्म दर्ता भएपछि यही खातामा कागजात थपेर "प्रमाणित संस्था" मा स्तरोन्नति गर्न सक्नुहुन्छ।'
-                  : 'Registration and PAN are optional when selling from home. Later, upload your cottage industry or farm certificate on this same account to upgrade to Verified Organization.'
+                  ? 'घरैबाट सुरु गर्दा दर्ता र PAN ऐच्छिक हुन्। पछि व्यवसाय बढेपछि यहीँ कागजात थपेर स्तरोन्नति गर्न सक्नुहुन्छ।'
+                  : 'Registration and PAN are optional for home sellers. Upgrade anytime by uploading certificates later.'
                 : lang === 'ne'
-                ? 'ऐच्छिक: PAN, वडा वा समूह प्रमाणपत्र थप्दा क्रेताको विश्वास र B2B प्राथमिकता बढ्छ।'
-                : 'Optional: Add PAN or group proof to increase marketplace credibility.'}
+                ? 'ऐच्छिक: PAN वा समूह प्रमाणपत्र थप्दा ग्राहकको विश्वास र B2B प्राथमिकता बढ्छ।'
+                : 'Optional: Add PAN or group proof to boost buyer trust and B2B visibility.'}
             </p>
           </div>
+          <span
+            className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
+              docsComplete
+                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                : isHomeSeller
+                ? 'bg-[#FAFAFA] text-[#4B5563] border-[#E5E7EB]'
+                : 'bg-[#EFF6FF] text-[#1D4E89] border-[#BFDBFE]'
+            }`}
+          >
+            {docsComplete
+              ? lang === 'ne'
+                ? 'अपलोड भयो'
+                : 'Uploaded'
+              : coreOrgDef.requiresFormalReg
+              ? lang === 'ne'
+                ? 'सिफारिस गरिएको'
+                : 'Recommended'
+              : lang === 'ne'
+              ? 'ऐच्छिक'
+              : 'Optional'}
+          </span>
         </div>
 
-        {/* Legal Details & Bilingual Name / Slug Form */}
-        <form onSubmit={handleSaveLegalDetails} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'संस्थाको नाम (नेपाली)' : 'Organization Name (Nepali)'}
-              </label>
-              <NepaliInput
-                required
-                defaultAutoNepali={true}
-                showHelper={false}
-                value={legalForm.nameNe}
-                onValueChange={(val) => setLegalForm((prev) => ({ ...prev, nameNe: val }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'संस्थाको नाम (English)' : 'Organization Name (English)'}
-              </label>
-              <Input
-                required
-                value={legalForm.nameEn}
-                onChange={(e) => setLegalForm({ ...legalForm, nameEn: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'पसल URL Slug' : 'Storefront URL Slug'}
-              </label>
-              <Input
-                disabled={isStorePublished}
-                value={legalForm.slug}
-                onChange={(e) => setLegalForm({ ...legalForm, slug: e.target.value })}
-                className="font-mono text-xs"
-              />
-              {isStorePublished && (
-                <p className="text-xs text-[#4B5563] mt-0.5">
-                  {lang === 'ne' ? 'प्रकाशित पसलको URL सुरक्षित रहन्छ।' : 'Published store slug is locked.'}
-                </p>
-              )}
-            </div>
+        {/* Document Upload + AI OCR FIRST so certificate scan can prefill fields below! */}
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-[#18181B]">
+              {lang === 'ne'
+                ? 'कागजात अपलोड (सजिलो: फोटो स्क्यान गर्दा तलको विवरण आफैं भरिन्छ)'
+                : 'Upload Document (Tip: Photo scan auto-fills details below)'}
+            </p>
+            <p className="text-xs text-[#4B5563]">
+              {lang === 'ne'
+                ? '१. पहिले कागजातको प्रकार छान्नुहोस् → २. JPG/PNG फोटो भए AI स्क्यान गर्नुहोस्, वा PDF भए "फाइल अपलोड" थिच्नुहोस् (अधिकतम ४ MB)।'
+                : '1. Select document type → 2. Use AI Scan for JPG/PNG photos, or "Upload File" for PDF/images (max 4MB).'}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <Select
+              value={docType}
+              onChange={(e) => setDocType(e.target.value)}
+              className="w-full sm:w-64 h-10 bg-white text-sm"
+            >
+              {Object.entries(DOC_TYPE_LABELS).map(([k, labels]) => (
+                <option key={k} value={k}>
+                  {lang === 'ne' ? labels.ne : labels.en}
+                </option>
+              ))}
+            </Select>
+
+            <label className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#0F6B46]/40 bg-[#0F6B46]/10 hover:bg-[#0F6B46]/15 text-xs sm:text-sm font-semibold text-[#0F6B46] cursor-pointer whitespace-nowrap">
+              {ocrScanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4" />}
+              <span>
+                {ocrScanning
+                  ? lang === 'ne'
+                    ? 'स्क्यान हुँदैछ...'
+                    : 'Scanning...'
+                  : lang === 'ne'
+                  ? 'फोटो स्क्यान (JPG/PNG)'
+                  : 'Photo Scan (OCR)'}
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={uploadingDoc || ocrScanning}
+                className="hidden"
+                onChange={(e) => {
+                  handleFileUpload(e.target.files?.[0], true);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            <label className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs sm:text-sm font-medium text-[#18181B] cursor-pointer whitespace-nowrap">
+              {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin text-[#0F6B46]" /> : <Upload className="w-4 h-4" />}
+              <span>{lang === 'ne' ? 'PDF / फाइल अपलोड' : 'Upload PDF / File'}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                disabled={uploadingDoc || ocrScanning}
+                className="hidden"
+                onChange={(e) => {
+                  handleFileUpload(e.target.files?.[0], false);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+
+          {loadingDocs ? (
+            <p className="text-xs text-[#4B5563]">{lang === 'ne' ? 'कागजात लोड हुँदैछ...' : 'Loading documents...'}</p>
+          ) : documents.length === 0 ? (
+            <p className="text-xs text-[#4B5563]">
+              {lang === 'ne' ? 'अहिलेसम्म कुनै कागजात अपलोड गरिएको छैन।' : 'No documents uploaded yet.'}
+            </p>
+          ) : (
+            <div className="divide-y divide-[#E5E7EB] rounded-lg border border-[#E5E7EB] bg-white">
+              {documents.map((doc) => {
+                const docLabel = DOC_TYPE_LABELS[doc.document_type] || DOC_TYPE_LABELS.other;
+                return (
+                  <div key={doc.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#18181B] break-words">
+                        {lang === 'ne' ? docLabel.ne : docLabel.en}{' '}
+                        <span className="font-normal text-[#4B5563]">— {doc.file_name}</span>
+                      </p>
+                      <p
+                        className={`text-xs font-medium mt-0.5 ${
+                          doc.verified_status === 'verified'
+                            ? 'text-[#065F46]'
+                            : doc.verified_status === 'rejected'
+                            ? 'text-[#B91C1C]'
+                            : 'text-[#9A3412]'
+                        }`}
+                      >
+                        {doc.verified_status === 'verified'
+                          ? lang === 'ne'
+                            ? 'प्रमाणित'
+                            : 'Verified'
+                          : doc.verified_status === 'rejected'
+                          ? lang === 'ne'
+                            ? 'अस्वीकृत — पुनः अपलोड गर्नुहोस्'
+                            : 'Rejected — please re-upload'
+                          : lang === 'ne'
+                          ? 'समीक्षा प्रतीक्षारत'
+                          : 'Pending Review'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {doc.file_url && (
+                        <a
+                          href={doc.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B46] hover:underline whitespace-nowrap"
+                        >
+                          <span>{lang === 'ne' ? 'हेर्नुहोस्' : 'View'}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      {doc.verified_status !== 'verified' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={deletingDocId === doc.id}
+                          onClick={() => void handleDeleteDoc(doc.id)}
+                          className="h-8 px-2.5 text-[#B91C1C]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Legal Registration Form (BS Date First + Collapsible Name/Slug) */}
+        <form onSubmit={handleSaveLegalDetails} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label className="block text-sm font-medium text-[#18181B] mb-1.5">
                 {lang === 'ne' ? coreOrgDef.regNoLabelNe : coreOrgDef.regNoLabelEn}
               </label>
               <Input
                 value={legalForm.registrationNumber}
-                onChange={(e) => setLegalForm({ ...legalForm, registrationNumber: e.target.value })}
+                onChange={(e) => setLegalForm((prev) => ({ ...prev, registrationNumber: e.target.value }))}
                 placeholder={coreOrgDef.regNoPlaceholder}
-                className="tabular-nums"
+                className="tabular-nums h-10"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label className="block text-sm font-medium text-[#18181B] mb-1.5">
                 {lang === 'ne' ? coreOrgDef.regAuthorityLabelNe : coreOrgDef.regAuthorityLabelEn}
               </label>
               <NepaliInput
@@ -617,43 +928,28 @@ export function OrgVerificationAndDocsPanel({
                 value={legalForm.registrationAuthority}
                 onValueChange={(val) => setLegalForm((prev) => ({ ...prev, registrationAuthority: val }))}
                 placeholder={lang === 'ne' ? coreOrgDef.regAuthorityPlaceholderNe : coreOrgDef.regAuthorityPlaceholderEn}
+                className="h-10"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label className="block text-sm font-medium text-[#18181B] mb-1.5">
                 {lang === 'ne' ? 'PAN / VAT नम्बर' : 'PAN / VAT Number'}
               </label>
               <Input
                 value={legalForm.panVatNumber}
-                onChange={(e) => setLegalForm({ ...legalForm, panVatNumber: e.target.value })}
+                onChange={(e) => setLegalForm((prev) => ({ ...prev, panVatNumber: e.target.value }))}
                 placeholder="601234567"
-                className="tabular-nums"
+                className="tabular-nums h-10"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? coreOrgDef.regDateLabelNe : coreOrgDef.regDateLabelEn}
-              </label>
-              <Input
-                type="date"
-                value={legalForm.registrationDateAd}
-                onChange={(e) => {
-                  const nextAd = e.target.value;
-                  const nextBs = nextAd ? adStringToBsString(nextAd, true) : '';
-                  setLegalForm((prev) => ({
-                    ...prev,
-                    registrationDateAd: nextAd,
-                    ...(nextBs ? { registrationDateBs: nextBs } : {}),
-                  }));
-                }}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                {lang === 'ne' ? 'मिति (बि.सं. YYYY-MM-DD)' : 'Date (BS YYYY-MM-DD)'}
+              <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                {lang === 'ne'
+                  ? `${coreOrgDef.regDateLabelNe} — बि.सं. (YYYY-MM-DD)`
+                  : `${coreOrgDef.regDateLabelEn} — BS (YYYY-MM-DD)`}
               </label>
               <Input
                 value={legalForm.registrationDateBs}
@@ -667,147 +963,199 @@ export function OrgVerificationAndDocsPanel({
                   }));
                 }}
                 placeholder="२०७९-०२-०१"
+                className="h-10 tabular-nums"
               />
               {parseBsDateInput(legalForm.registrationDateBs) && legalForm.registrationDateAd && (
-                <p className="text-xs text-[#1F2937] mt-0.5">
+                <p className="text-xs text-[#0F6B46] mt-1 font-medium">
                   {formatDateBS(legalForm.registrationDateAd, lang)}
                 </p>
               )}
             </div>
-            <div className="flex justify-end">
-              <Button type="submit" size="sm" disabled={savingLegal} className="whitespace-nowrap shrink-0">
-                {savingLegal ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                {savingLegal
-                  ? lang === 'ne'
-                    ? 'सुरक्षित हुँदै...'
-                    : 'Saving...'
-                  : lang === 'ne'
-                  ? 'दर्ता विवरण सुरक्षित गर्नुहोस्'
-                  : 'Save Legal Details'}
-              </Button>
+            <div>
+              <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                {lang === 'ne' ? 'मिति — ई.सं. (AD, स्वतः मिल्छ)' : 'Date — AD (Auto-synced)'}
+              </label>
+              <Input
+                type="date"
+                value={legalForm.registrationDateAd}
+                onChange={(e) => {
+                  const nextAd = e.target.value;
+                  const nextBs = nextAd ? adStringToBsString(nextAd, true) : '';
+                  setLegalForm((prev) => ({
+                    ...prev,
+                    registrationDateAd: nextAd,
+                    ...(nextBs ? { registrationDateBs: nextBs } : {}),
+                  }));
+                }}
+                className="h-10"
+              />
             </div>
+          </div>
+
+          {/* Collapsible Bilingual Name & Store URL Slug (avoids repeating what was already set at signup) */}
+          <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 space-y-3">
+            <button
+              type="button"
+              onClick={() => setShowIdentityNames((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left text-xs sm:text-sm font-semibold text-[#18181B] cursor-pointer"
+            >
+              <span className="min-w-0 break-words">
+                {lang === 'ne'
+                  ? `पसलको नाम र URL सच्याउनुहोस् (${legalForm.nameNe || legalForm.nameEn || '—'})`
+                  : `Edit Store Name & URL (${legalForm.nameEn || legalForm.nameNe || '—'})`}
+              </span>
+              {showIdentityNames ? (
+                <ChevronUp className="w-4 h-4 shrink-0 text-[#4B5563]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 shrink-0 text-[#4B5563]" />
+              )}
+            </button>
+
+            {showIdentityNames && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E5E7EB]">
+                <div>
+                  <label className="block text-xs font-medium text-[#18181B] mb-1">
+                    {lang === 'ne' ? 'संस्थाको नाम (नेपाली)' : 'Organization Name (Nepali)'}
+                  </label>
+                  <NepaliInput
+                    required
+                    defaultAutoNepali={true}
+                    showHelper={false}
+                    value={legalForm.nameNe}
+                    onValueChange={(val) => setLegalForm((prev) => ({ ...prev, nameNe: val }))}
+                    className="bg-white h-10"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18181B] mb-1">
+                    {lang === 'ne' ? 'संस्थाको नाम (English)' : 'Organization Name (English)'}
+                  </label>
+                  <Input
+                    required
+                    value={legalForm.nameEn}
+                    onChange={(e) => setLegalForm({ ...legalForm, nameEn: e.target.value })}
+                    className="bg-white h-10"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#18181B] mb-1">
+                    {lang === 'ne' ? 'पसल URL Slug (साना अंग्रेजी अक्षर र - मात्र)' : 'Storefront URL Slug (lowercase a-z, 0-9, -)'}
+                  </label>
+                  <Input
+                    disabled={isStorePublished}
+                    value={legalForm.slug}
+                    onChange={(e) => setLegalForm({ ...legalForm, slug: e.target.value })}
+                    className="bg-white font-mono text-xs h-10"
+                    placeholder="sagarmatha-agro-coop"
+                  />
+                  <p className="text-xs text-[#4B5563] mt-1 font-mono break-all">
+                    {lang === 'ne' ? 'तपाईंको पसल लिंक: ' : 'Your store link: '}
+                    <span className="text-[#0F6B46]">
+                      sahakaribazar.com/store/{normalizedSlugPreview || 'your-shop'}
+                    </span>
+                    {isStorePublished
+                      ? lang === 'ne'
+                        ? ' (प्रकाशित भइसकेकाले सुरक्षित राखिएको छ)'
+                        : ' (locked after publishing)'
+                      : ''}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Save Bar for Step 2 + Skip CTA */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#F3F4F6]">
+            {onSkipToProducts ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onSkipToProducts}
+                className="w-full sm:w-auto whitespace-nowrap"
+              >
+                <span>
+                  {isHomeSeller
+                    ? lang === 'ne'
+                      ? 'पछि गर्नुहोस् — पहिलो उत्पादन थप्नुहोस्'
+                      : 'Skip for Now — Add First Product'
+                    : lang === 'ne'
+                    ? 'अर्को: उत्पादन थप्नुहोस्'
+                    : 'Next: Add Products'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button type="submit" disabled={savingLegal} className="w-full sm:w-auto whitespace-nowrap">
+              {savingLegal ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              {savingLegal
+                ? lang === 'ne'
+                  ? 'सुरक्षित हुँदैछ...'
+                  : 'Saving...'
+                : lang === 'ne'
+                ? 'दर्ता विवरण सुरक्षित गर्नुहोस्'
+                : 'Save Legal Details'}
+            </Button>
           </div>
         </form>
+      </div>
 
-        {/* Document Upload + AI OCR */}
-        <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#18181B]">
-              {lang === 'ne' ? 'कागजात अपलोड (दर्ता प्रमाणपत्र / PAN / परिचयपत्र)' : 'Upload Verification Documents'}
-            </p>
-            <span className="text-xs text-[#4B5563]">PDF / PNG / JPG / WebP (max 4MB)</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Select value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full sm:w-64 h-9 bg-white text-xs">
-              {Object.entries(DOC_TYPE_LABELS).map(([k, labels]) => (
-                <option key={k} value={k}>
-                  {lang === 'ne' ? labels.ne : labels.en}
-                </option>
-              ))}
-            </Select>
-
-            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#18181B] cursor-pointer whitespace-nowrap">
-              {uploadingDoc ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46]" /> : <Upload className="w-3.5 h-3.5" />}
-              <span>{lang === 'ne' ? 'फाइल अपलोड गर्नुहोस्' : 'Upload File'}</span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,application/pdf"
-                disabled={uploadingDoc || ocrScanning}
-                className="hidden"
-                onChange={(e) => {
-                  handleFileUpload(e.target.files?.[0], false);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-
-            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#0F6B46]/30 bg-[#0F6B46]/10 hover:bg-[#0F6B46]/15 text-xs font-medium text-[#0F6B46] cursor-pointer whitespace-nowrap">
-              {ocrScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ScanLine className="w-3.5 h-3.5" />}
-              <span>
-                {ocrScanning
-                  ? lang === 'ne'
-                    ? 'स्क्यान हुँदैछ...'
-                    : 'Scanning...'
-                  : lang === 'ne'
-                  ? 'फोटो अपलोड र AI स्क्यान'
-                  : 'Upload & Auto-Fill (OCR)'}
-              </span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={uploadingDoc || ocrScanning}
-                className="hidden"
-                onChange={(e) => {
-                  handleFileUpload(e.target.files?.[0], true);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          </div>
-
-          {/* Uploaded Documents List */}
-          {loadingDocs ? (
-            <p className="text-xs text-[#4B5563]">{lang === 'ne' ? 'कागजात लोड हुँदैछ...' : 'Loading documents...'}</p>
-          ) : documents.length === 0 ? (
-            <p className="text-xs text-[#4B5563]">
-              {lang === 'ne' ? 'अहिलेसम्म कुनै कागजात अपलोड गरिएको छैन।' : 'No documents uploaded yet.'}
-            </p>
-          ) : (
-            <div className="divide-y divide-[#E5E7EB] rounded-lg border border-[#E5E7EB] bg-white">
-              {documents.map((doc) => {
-                const docLabel = DOC_TYPE_LABELS[doc.document_type] || DOC_TYPE_LABELS.other;
-                return (
-                  <div key={doc.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="min-w-0">
-                      <p className="font-medium text-[#18181B] truncate">
-                        {lang === 'ne' ? docLabel.ne : docLabel.en} — <span className="text-[#1F2937]">{doc.file_name}</span>
-                      </p>
-                      <p className="text-xs text-[#4B5563]">
-                        {doc.verified_status === 'verified'
-                          ? lang === 'ne'
-                            ? 'प्रमाणित'
-                            : 'Verified'
-                          : doc.verified_status === 'rejected'
-                          ? lang === 'ne'
-                            ? 'अस्वीकृत'
-                            : 'Rejected'
-                          : lang === 'ne'
-                          ? 'समीक्षा प्रतीक्षारत'
-                          : 'Pending Review'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {doc.file_url && (
-                        <a
-                          href={doc.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#0F6B46] hover:underline whitespace-nowrap"
-                        >
-                          <span>{lang === 'ne' ? 'हेर्नुहोस्' : 'View'}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                      {doc.verified_status !== 'verified' && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={deletingDocId === doc.id}
-                          onClick={() => void handleDeleteDoc(doc.id)}
-                          className="h-7 px-2 text-[#B91C1C]"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+      {/* Separate Collapsed Account Security / Password Card */}
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 sm:p-5">
+        <button
+          type="button"
+          onClick={() => setShowSecurityBox((v) => !v)}
+          className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <KeyRound className="w-4 h-4 text-[#4B5563] shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-[#18181B]">
+                {lang === 'ne' ? 'लगइन पासवर्ड सेट गर्नुहोस् (ऐच्छिक)' : 'Set Login Password (Optional)'}
+              </p>
+              <p className="text-xs text-[#4B5563]">
+                {lang === 'ne'
+                  ? 'मोबाइल OTP बाट लगइन सधैं उपलब्ध छ — पासवर्ड चाहनुहुन्छ भने मात्र राख्नुहोस्।'
+                  : 'Mobile OTP sign-in always works — add a password only if you prefer.'}
+              </p>
             </div>
+          </div>
+          {showSecurityBox ? (
+            <ChevronUp className="w-4 h-4 shrink-0 text-[#4B5563]" />
+          ) : (
+            <ChevronDown className="w-4 h-4 shrink-0 text-[#4B5563]" />
           )}
-        </div>
+        </button>
+
+        {showSecurityBox && (
+          <form onSubmit={handleSavePassword} className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-col sm:flex-row gap-3 sm:items-end">
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-[#18181B] mb-1">
+                {lang === 'ne' ? 'नयाँ पासवर्ड (कम्तीमा ६ अक्षर)' : 'New Password (min 6 characters)'}
+              </label>
+              <Input
+                type="password"
+                minLength={6}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••"
+                className="bg-white h-10"
+              />
+            </div>
+            <Button type="submit" disabled={savingPassword} className="w-full sm:w-auto whitespace-nowrap">
+              {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              {savingPassword
+                ? lang === 'ne'
+                  ? 'सुरक्षित हुँदैछ...'
+                  : 'Saving...'
+                : lang === 'ne'
+                ? 'पासवर्ड सुरक्षित गर्नुहोस्'
+                : 'Save Password'}
+            </Button>
+          </form>
+        )}
       </div>
     </div>
   );

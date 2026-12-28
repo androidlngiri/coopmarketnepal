@@ -76,6 +76,7 @@ import { toast } from 'sonner';
 
 type CoopTab =
   | 'overview'
+  | 'profile'
   | 'store_builder'
   | 'products'
   | 'members'
@@ -92,6 +93,10 @@ type CoopTab =
 
 const COOP_TAB_ALIASES: Record<string, CoopTab> = {
   overview: 'overview',
+  profile: 'profile',
+  verification: 'profile',
+  registration: 'profile',
+  docs: 'profile',
   store: 'store_builder',
   store_builder: 'store_builder',
   products: 'products',
@@ -578,7 +583,7 @@ export function CooperativeDashboardPage() {
     Number(metrics?.total_orders || 0) > 0 || Number(metrics?.total_sales || 0) > 0;
   const earnedMilestones = [hasFirstProduct, hasPublishedStore, hasFirstOrder].filter(Boolean).length;
 
-  const handleChecklistNavigate = (targetTab: 'store_builder' | 'products', focusElementId?: string) => {
+  const handleChecklistNavigate = (targetTab: 'profile' | 'store_builder' | 'products', focusElementId?: string) => {
     setTab(targetTab);
     if (focusElementId) {
       let attempts = 0;
@@ -1369,9 +1374,15 @@ export function CooperativeDashboardPage() {
   const navItems: Array<{ id: CoopTab; ne: string; en: string; icon: React.ReactNode }> = [
     { id: 'overview', ne: 'अवलोकन', en: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     {
+      id: 'profile',
+      ne: isHomeSeller ? 'मेरो ठेगाना र कागजात' : 'प्रोफाइल र दर्ता',
+      en: isHomeSeller ? 'Location & Docs' : 'Profile & Verification',
+      icon: <ShieldCheck className="w-4 h-4" />,
+    },
+    {
       id: 'store_builder',
-      ne: isHomeSeller ? 'मेरो पसल र कथा' : 'स्टोर तथा संस्था प्रोफाइल',
-      en: isHomeSeller ? 'My Shop & Story' : 'Store & Org Profile',
+      ne: isHomeSeller ? 'मेरो पसल डिजाइन' : 'स्टोर डिजाइन (बिल्डर)',
+      en: isHomeSeller ? 'Shop Design' : 'Storefront Builder',
       icon: <Paintbrush className="w-4 h-4" />,
     },
     { id: 'products', ne: isHomeSeller ? 'मेरा उत्पादनहरू' : 'उत्पादन, सेवा र वर्ग', en: isHomeSeller ? 'My Products' : 'Products & Services', icon: <Package className="w-4 h-4" /> },
@@ -1535,7 +1546,7 @@ export function CooperativeDashboardPage() {
             !String(coop.municipality || '').trim() ||
             !String(coop.authorized_rep_name || '').trim();
           return (
-            <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white text-xs text-[#1F2937] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white text-xs sm:text-sm text-[#1F2937] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <strong className="text-[#18181B]">
                   {lang === 'ne' ? 'स्थिति:' : 'Status:'} {labelFor(STATUS_LABELS, String(coop.status), lang)}
@@ -1543,17 +1554,17 @@ export function CooperativeDashboardPage() {
                 —{' '}
                 {needsCoreProfile
                   ? lang === 'ne'
-                    ? 'सुपर एडमिन स्वीकृतिको लागि पहिले संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्तिको विवरण पूरा गर्नुहोस्।'
-                    : 'Complete your Organization Category, Address, and Contact Person so Super Admin can approve your store.'
+                    ? 'पसल सक्रिय गर्न पहिले ठेगाना र सम्पर्क व्यक्तिको विवरण पूरा गर्नुहोस्।'
+                    : 'Complete your address and contact person first so your shop can go live.'
                   : lang === 'ne'
-                  ? 'सुपर एडमिनबाट संस्था स्वीकृत नभएसम्म उत्पादन प्रकाशित गर्न मिल्दैन। तपाईं मस्यौदा र स्टोर सेटअप तयार गर्न सक्नुहुन्छ।'
-                  : 'Products cannot be published until Super Admin approves your organization.'}
+                  ? 'तपाईं अहिले नै मस्यौदा उत्पादन थप्न सक्नुहुन्छ; एडमिन स्वीकृतिपछि पसल बजारमा सार्वजनिक हुनेछ।'
+                  : 'You can add draft products now; your shop will appear publicly once approved.'}
               </div>
-              {needsCoreProfile && (
+              {needsCoreProfile && tab !== 'overview' && tab !== 'profile' && (
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => handleChecklistNavigate('store_builder', 'org-core-identity')}
+                  onClick={() => handleChecklistNavigate('profile', 'org-core-identity')}
                   className="whitespace-nowrap shrink-0"
                 >
                   {lang === 'ne' ? 'प्रोफाइल पूरा गर्नुहोस्' : 'Complete Profile'}
@@ -1566,8 +1577,15 @@ export function CooperativeDashboardPage() {
         {/* TAB: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
-            {/* Simplified 3-Button Quick Action Bar for Home-Based Producers */}
-            {coop && isHomeSeller && (
+            {/* Simplified 3-Button Quick Action Bar for Home-Based Producers (only once core location is saved) */}
+            {coop &&
+              isHomeSeller &&
+              Boolean(
+                String(coop.province || '').trim() &&
+                  String(coop.district || '').trim() &&
+                  String(coop.municipality || '').trim() &&
+                  String(coop.authorized_rep_name || '').trim()
+              ) && (
               <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[#9A3412]">
@@ -1578,7 +1596,7 @@ export function CooperativeDashboardPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleChecklistNavigate('store_builder', 'org-verification-docs')}
+                    onClick={() => handleChecklistNavigate('profile', 'org-verification-docs')}
                     className="text-[13px] font-medium text-[#9A3412] hover:underline cursor-pointer"
                   >
                     {lang === 'ne' ? 'पछि संस्थामा अपग्रेड गर्न मिल्छ →' : 'Upgrade to registered org anytime →'}
@@ -1916,6 +1934,27 @@ export function CooperativeDashboardPage() {
         )}
 
         {/* TAB: VISUAL STORE BUILDER */}
+        {/* TAB: PROFILE & VERIFICATION (Dedicated 2-step post-signup registration form) */}
+        {tab === 'profile' && coop && (
+          <OrgVerificationAndDocsPanel
+            lang={lang}
+            coop={coop}
+            isStorePublished={Boolean(coopStore?.is_published)}
+            onSkipToProducts={() => setTab('products')}
+            onUpdated={async () => {
+              await loadOverview();
+              const sr = await apiFetch<{ cooperative: { slug: string }; store: Record<string, unknown> }>(
+                '/api/coop-dashboard/store'
+              );
+              if (sr.ok) {
+                setStoreSlug(sr.data.cooperative.slug);
+                setStoreForm(hydrateStoreBuilderForm(sr.data.store));
+              }
+            }}
+          />
+        )}
+
+        {/* TAB: STOREFRONT BUILDER */}
         {tab === 'store_builder' && storeForm && (
           <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
@@ -2363,9 +2402,6 @@ export function CooperativeDashboardPage() {
                       : 'Displayed on your public directory card, storefront, and B2B supplier comparisons.'}
                   </p>
                 </div>
-                <Button type="submit" size="sm" variant="secondary" disabled={savingOrgProfile}>
-                  {savingOrgProfile ? (lang === 'ne' ? 'सुरक्षित हुँदै...' : 'Saving...') : lang === 'ne' ? 'प्रोफाइल सुरक्षित' : 'Save Org Profile'}
-                </Button>
               </div>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -2433,26 +2469,40 @@ export function CooperativeDashboardPage() {
                     />
                   </div>
                 )}
+                <div className="flex justify-end pt-2">
+                  <Button type="submit" size="sm" variant="secondary" disabled={savingOrgProfile} className="w-full sm:w-auto">
+                    {savingOrgProfile
+                      ? lang === 'ne'
+                        ? 'सुरक्षित हुँदै...'
+                        : 'Saving...'
+                      : lang === 'ne'
+                      ? 'सम्पर्क र क्षमता सुरक्षित गर्नुहोस्'
+                      : 'Save Outreach & Capacity'}
+                  </Button>
+                </div>
               </div>
             </form>
 
-            {coop && (
-              <OrgVerificationAndDocsPanel
-                lang={lang}
-                coop={coop}
-                isStorePublished={Boolean(coopStore?.is_published)}
-                onUpdated={async () => {
-                  await loadOverview();
-                  const sr = await apiFetch<{ cooperative: { slug: string }; store: Record<string, unknown> }>(
-                    '/api/coop-dashboard/store'
-                  );
-                  if (sr.ok) {
-                    setStoreSlug(sr.data.cooperative.slug);
-                    setStoreForm(hydrateStoreBuilderForm(sr.data.store));
-                  }
-                }}
-              />
-            )}
+            {/* Bottom Storefront Save & Publish Bar */}
+            <div className="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => handleChecklistNavigate('profile', 'org-core-identity')}
+                className="text-xs font-semibold text-[#0F6B46] hover:underline text-left cursor-pointer"
+              >
+                {lang === 'ne'
+                  ? 'संस्थाको ठेगाना, वर्ग वा दर्ता कागजात सच्याउन "प्रोफाइल र दर्ता" ट्याबमा जानुहोस् →'
+                  : 'Edit address, category, or registration documents in Profile & Verification →'}
+              </button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" disabled={savingStore} onClick={() => handleSaveStore(false)}>
+                  {lang === 'ne' ? 'मस्यौदा सुरक्षित' : 'Save Draft'}
+                </Button>
+                <Button size="sm" disabled={savingStore} onClick={() => setConfirmPublishStore(true)}>
+                  {lang === 'ne' ? 'पसल प्रकाशित गर्नुहोस्' : 'Publish Store'}
+                </Button>
+              </div>
+            </div>
           </div>
         )}
 

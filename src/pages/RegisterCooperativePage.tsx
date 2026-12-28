@@ -43,6 +43,7 @@ export function RegisterCooperativePage() {
   const [customNamesEdited, setCustomNamesEdited] = useState(false);
   const [showEditNames, setShowEditNames] = useState(false);
   const lastTranslatedSeedRef = useRef('');
+  const otpInputRef = useRef<HTMLInputElement | null>(null);
 
   const isBuyerUpgrade = user?.role === 'buyer';
   const isExistingCoopOrAdmin = Boolean(user && user.role !== 'buyer');
@@ -149,6 +150,7 @@ export function RegisterCooperativePage() {
       setOtpSent(true);
       setOtpCooldown(60);
       setOtpNotice(res.data.localOtpNotice);
+      window.setTimeout(() => otpInputRef.current?.focus(), 80);
       return;
     }
     if (!res.data.smsSent) {
@@ -162,6 +164,7 @@ export function RegisterCooperativePage() {
     }
     setOtpSent(true);
     setOtpCooldown(60);
+    window.setTimeout(() => otpInputRef.current?.focus(), 80);
     toast.success(lang === 'ne' ? 'Akash SMS मार्फत ६-अंकको OTP पठाइयो।' : '6-digit OTP sent via Akash SMS.');
   };
 
@@ -178,11 +181,19 @@ export function RegisterCooperativePage() {
       toast.error(lang === 'ne' ? 'कृपया मोबाइल नम्बर प्रविष्ट गर्नुहोस्।' : 'Please enter your mobile number.');
       return;
     }
+    if (!otpSent && form.otpCode.trim().length < 4) {
+      toast.error(
+        lang === 'ne'
+          ? 'पहिले "OTP पठाउनुहोस्" बटन थिचेर मोबाइलमा आएको ६-अंकको कोड राख्नुहोस्।'
+          : 'Click "Send OTP" first, then enter the 6-digit code sent to your mobile.'
+      );
+      return;
+    }
     if (!form.otpCode.trim() || form.otpCode.trim().length < 4) {
       toast.error(
         lang === 'ne'
-          ? 'कृपया पहिले "OTP पठाउनुहोस्" थिचेर ६-अंकको OTP कोड प्रमाणित गर्नुहोस्।'
-          : 'Please request and enter the 6-digit mobile OTP code.'
+          ? 'कृपया ६-अंकको OTP कोड प्रविष्ट गर्नुहोस्।'
+          : 'Please enter the 6-digit mobile OTP code.'
       );
       return;
     }
@@ -329,9 +340,14 @@ export function RegisterCooperativePage() {
       <form onSubmit={handleSubmit} className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-7 space-y-6">
         {/* 0. Quick 3-option Seller Category Selector */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-[#18181B]">
-            {lang === 'ne' ? 'तपाईं कसको रूपमा बेच्दै हुनुहुन्छ? (ऐच्छिक)' : 'Who are you selling as? (Optional)'}
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <p className="text-xs font-semibold text-[#18181B]">
+              {lang === 'ne' ? 'तपाईं कसको रूपमा बेच्दै हुनुहुन्छ? (ऐच्छिक)' : 'Who are you selling as? (Optional)'}
+            </p>
+            <p className="text-[13px] text-[#4B5563]">
+              {lang === 'ne' ? 'पछि १५ वर्गमध्ये बदल्न मिल्छ' : 'Can pick from 15 types later'}
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {(
               [
@@ -428,27 +444,37 @@ export function RegisterCooperativePage() {
 
           {(translatingName || form.nameNe || form.nameEn) && (
             <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2.5 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-start justify-between gap-2 text-xs">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
                   {translatingName ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46] shrink-0" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F6B46] shrink-0 mt-0.5" />
                   ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F6B46] shrink-0 mt-0.5" />
                   )}
-                  <span className="text-[#1F2937] truncate">
-                    {translatingName
-                      ? lang === 'ne'
-                        ? 'नेपाली र English नाम स्वतः तयार हुँदैछ...'
-                        : 'Preparing Nepali & English names...'
-                      : lang === 'ne'
-                      ? `नेपाली: ${form.nameNe || '—'}  •  EN: ${form.nameEn || '—'}`
-                      : `EN: ${form.nameEn || '—'}  •  NE: ${form.nameNe || '—'}`}
-                  </span>
+                  <div className="text-[#1F2937] break-words leading-relaxed min-w-0">
+                    {translatingName ? (
+                      <span>
+                        {lang === 'ne'
+                          ? 'नेपाली र English नाम स्वतः तयार हुँदैछ...'
+                          : 'Preparing Nepali & English names...'}
+                      </span>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-3 gap-y-0.5">
+                        <span>
+                          <strong className="text-[#18181B]">{lang === 'ne' ? 'नेपाली:' : 'NE:'}</strong>{' '}
+                          {form.nameNe || '—'}
+                        </span>
+                        <span>
+                          <strong className="text-[#18181B]">EN:</strong> {form.nameEn || '—'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowEditNames((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#18181B] hover:text-[#0F6B46] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E5E7EB] bg-white text-xs font-semibold text-[#18181B] hover:border-[#0F6B46] hover:text-[#0F6B46] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" />
                   {showEditNames
@@ -555,20 +581,30 @@ export function RegisterCooperativePage() {
             </p>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-[#18181B] mb-1">
-              {lang === 'ne' ? '६-अंकको OTP कोड प्रविष्ट गर्नुहोस् *' : 'Enter 6-Digit OTP Code *'}
-            </label>
-            <Input
-              required
-              maxLength={6}
-              inputMode="numeric"
-              value={form.otpCode}
-              onChange={(e) => setForm((prev) => ({ ...prev, otpCode: e.target.value.replace(/[^0-9]/g, '') }))}
-              placeholder="123456"
-              className="max-w-xs bg-white font-mono tabular-nums tracking-widest"
-            />
-          </div>
+          {otpSent || form.otpCode.length > 0 ? (
+            <div>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+                {lang === 'ne' ? '६-अंकको OTP कोड प्रविष्ट गर्नुहोस् *' : 'Enter 6-Digit OTP Code *'}
+              </label>
+              <Input
+                ref={otpInputRef}
+                required
+                maxLength={6}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={form.otpCode}
+                onChange={(e) => setForm((prev) => ({ ...prev, otpCode: e.target.value.replace(/[^0-9]/g, '') }))}
+                placeholder="123456"
+                className="max-w-xs bg-white font-mono tabular-nums tracking-widest text-base"
+              />
+            </div>
+          ) : (
+            <p className="text-[13px] text-[#4B5563]">
+              {lang === 'ne'
+                ? 'माथि मोबाइल नम्बर लेखेर "OTP पठाउनुहोस्" थिचेपछि ६-अंकको कोड राख्ने बक्स खुल्नेछ।'
+                : 'Enter your mobile number and tap "Send OTP" above to reveal the 6-digit code field.'}
+            </p>
+          )}
           {/* Off-screen honeypot field for automated bot protection */}
           <div aria-hidden="true" className="hidden">
             <label htmlFor="coop-hp-field">Website</label>
@@ -610,11 +646,11 @@ export function RegisterCooperativePage() {
         {/* What happens next */}
         <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#1F2937] leading-relaxed">
           <span className="font-semibold text-[#18181B]">
-            {lang === 'ne' ? 'ड्यासबोर्ड चेकलिस्टमा पूरा गर्ने:' : 'Complete next in Dashboard Checklist:'}
+            {lang === 'ne' ? 'यसपछिको सजिलो चरण:' : 'Simple steps right after signup:'}
           </span>{' '}
           {lang === 'ne'
-            ? '१. संस्थाको वर्ग, ठेगाना र सम्पर्क व्यक्ति  •  २. लोगो र प्रमाणपत्र  •  ३. पहिलो उत्पादन र पसल प्रकाशन'
-            : '1. Category, Address & Contact Person  •  2. Logo & Documents  •  3. First Product & Store Launch'}
+            ? '१. ठेगाना र सम्पर्क व्यक्ति  •  २. दर्ता / कागजात (होम सेलरका लागि ऐच्छिक)  •  ३. पहिलो उत्पादन'
+            : '1. Address & Contact Person  •  2. Registration / Docs (Optional for home sellers)  •  3. First Product'}
         </div>
 
         <Button
