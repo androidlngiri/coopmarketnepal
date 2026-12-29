@@ -335,6 +335,11 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug =
                           {lang === 'ne' ? 'स्व-अपलोड सक्रिय' : 'Self-Upload'}
                         </span>
                       )}
+                      {m.phone_verified_at && (
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#EBF2FA] text-[#1D4E89] border border-[#BFDBFE]">
+                          {lang === 'ne' ? 'मोबाइल प्रमाणित ✓' : 'Phone Verified ✓'}
+                        </span>
+                      )}
                     </div>
                     {(m.ward_or_village || m.district) && (
                       <p className="text-xs text-[#4B5563] flex items-center gap-1 truncate">

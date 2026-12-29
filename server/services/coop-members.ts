@@ -17,6 +17,7 @@ export interface CoopMemberPrivate {
   is_active: boolean;
   user_id?: string | null; // PRIVATE: linked account for self-upload portal
   account_status?: 'none' | 'pending' | 'active' | 'rejected'; // PRIVATE
+  phone_verified_at?: string | null; // PRIVATE
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +53,7 @@ export interface MemberInviteConfig {
   code_hash: string;
   enabled: boolean;
   require_join_approval: boolean;
+  require_otp_verification: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -183,6 +185,7 @@ export async function listCoopMembers(
         is_active: m.is_active === undefined ? true : Boolean(m.is_active),
         user_id: m.user_id ? String(m.user_id).trim() : null,
         account_status,
+        phone_verified_at: m.phone_verified_at ? String(m.phone_verified_at) : null,
         created_at: String(m.created_at || new Date().toISOString()),
         updated_at: String(m.updated_at || new Date().toISOString()),
       };
@@ -227,6 +230,7 @@ export async function getMemberInvite(
     code_hash: String(parsed.code_hash),
     enabled: parsed.enabled !== false,
     require_join_approval: parsed.require_join_approval !== false,
+    require_otp_verification: parsed.require_otp_verification !== false,
     created_at: String(parsed.created_at || new Date().toISOString()),
     updated_at: String(parsed.updated_at || new Date().toISOString()),
   };
@@ -235,7 +239,7 @@ export async function getMemberInvite(
 export async function rotateMemberInvite(
   sb: SupabaseClient,
   cooperativeId: string,
-  options?: { enabled?: boolean; requireJoinApproval?: boolean }
+  options?: { enabled?: boolean; requireJoinApproval?: boolean; requireOtpVerification?: boolean }
 ): Promise<MemberInviteConfig> {
   const existing = await getMemberInvite(sb, cooperativeId);
   if (existing?.code_hash) {
@@ -250,6 +254,7 @@ export async function rotateMemberInvite(
     code_hash,
     enabled: options?.enabled ?? existing?.enabled ?? true,
     require_join_approval: options?.requireJoinApproval ?? existing?.require_join_approval ?? true,
+    require_otp_verification: options?.requireOtpVerification ?? existing?.require_otp_verification ?? true,
     created_at: existing?.created_at || now,
     updated_at: now,
   };
@@ -367,6 +372,7 @@ export function buildMemberRecord(
       input.account_status === 'pending' || input.account_status === 'active' || input.account_status === 'rejected'
         ? input.account_status
         : 'none',
+    phone_verified_at: input.phone_verified_at ? String(input.phone_verified_at) : null,
     created_at: now,
     updated_at: now,
   };

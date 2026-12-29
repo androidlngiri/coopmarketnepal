@@ -1,6 +1,13 @@
 import crypto from 'crypto';
 import { Router } from 'express';
 import { rateLimit, requireAuth, requireCooperativeAccess } from '../auth.ts';
+import {
+  consumeOtpRecord,
+  issueOtp,
+  isValidNepalMobile,
+  normalizeNepalPhone,
+  verifyOtpCode,
+} from '../akash-sms.ts';
 import { uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { getSupabaseAdminClient, parseJsonField, requireSupabaseAdmin } from '../supabase-admin.ts';
 import {
@@ -76,10 +83,52 @@ memberPortalRouter.get('/invite/:code', rateLimit('member_invite_preview', 30, 5
         logo_url: (store?.logo_url as string) || coop.logo_url || null,
       },
       requireJoinApproval: resolved.invite.require_join_approval,
+      requireOtpVerification: resolved.invite.require_otp_verification,
     });
   } catch (err) {
     console.error('[GET /member-portal/invite/:code] Error:', err);
     res.status(500).json({ error: 'विवरण लोड गर्न सकिएन।' });
+  }
+});
+
+// ---------- SEND OTP FOR MEMBER INVITE JOIN ----------
+memberPortalRouter.post('/join/send-otp', requireAuth, rateLimit('member_join_otp', 6, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const code = String(req.body?.code || '').trim();
+    const rawPhone = String(req.body?.phone || '').trim();
+    const normalizedPhone = normalizeNepalPhone(rawPhone);
+
+    const resolved = await resolveCoopIdByInviteCode(sb, code);
+    if (!resolved) {
+      return res.status(404).json({ error: 'यो आमन्त्रण लिङ्क अमान्य वा बन्द गरिएको छ।' });
+    }
+    if (!isValidNepalMobile(normalizedPhone)) {
+      return res.status(400).json({ error: 'कृपया मान्य १०-अङ्कको नेपाली मोबाइल नम्बर (97/98...) प्रविष्ट गर्नुहोस्।' });
+    }
+
+    const result = await issueOtp({
+      phone: normalizedPhone,
+      purpose: 'phone_change',
+      ipAddress: req.ip,
+    });
+    if (!result.ok) {
+      return res.status(result.statusCode || 429).json({
+        error: result.error || 'OTP पठाउन सकिएन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।',
+        cooldownSeconds: result.cooldownSeconds,
+      });
+    }
+    res.json({
+      ok: true,
+      smsSent: result.smsSent,
+      smsConfigured: result.smsConfigured,
+      expiresInSeconds: result.expiresInSeconds,
+      cooldownSeconds: result.cooldownSeconds ?? 60,
+      ...(result.localOtpNotice ? { localOtpNotice: result.localOtpNotice } : {}),
+    });
+  } catch (err) {
+    console.error('[POST /member-portal/join/send-otp] Error:', err);
+    res.status(500).json({ error: 'OTP पठाउन सकिएन।' });
   }
 });
 
@@ -108,11 +157,51 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
     const nameEn = String(req.body?.nameEn || user.full_name || nameNe).trim().slice(0, 120);
     const wardOrVillage = String(req.body?.wardOrVillage || '').trim().slice(0, 120);
     const bioNe = String(req.body?.bioNe || '').trim().slice(0, 220);
-    const phone = String(req.body?.phone || user.phone || '').trim().slice(0, 25);
+    const rawPhone = String(req.body?.phone || user.phone || '').trim().slice(0, 25);
+    const normalizedPhone = normalizeNepalPhone(rawPhone);
+    const otpCode = String(req.body?.otpCode || '').trim();
 
     if (!nameNe) {
       return res.status(400).json({ error: 'कृपया आफ्नो पूरा नाम प्रविष्ट गर्नुहोस्।' });
     }
+
+    const userPhoneNorm = user.phone ? normalizeNepalPhone(user.phone) : '';
+    const alreadyVerifiedMatch = Boolean(
+      user.phone_verified_at && normalizedPhone && userPhoneNorm && normalizedPhone === userPhoneNorm
+    );
+
+    let verifiedAt: string | null = alreadyVerifiedMatch ? String(user.phone_verified_at) : null;
+    if (resolved.invite.require_otp_verification && !alreadyVerifiedMatch) {
+      if (!isValidNepalMobile(normalizedPhone)) {
+        return res.status(400).json({ error: 'OTP प्रमाणीकरणको लागि मान्य नेपाली मोबाइल नम्बर आवश्यक छ।' });
+      }
+      if (!/^\d{6}$/.test(otpCode)) {
+        return res.status(400).json({ error: 'कृपया ६-अङ्कको OTP कोड प्रविष्ट गर्नुहोस्।' });
+      }
+      const otpCheck = await verifyOtpCode({
+        phone: normalizedPhone,
+        purpose: 'phone_change',
+        code: otpCode,
+        consume: false,
+      });
+      if (!otpCheck.valid) {
+        return res.status(400).json({ error: otpCheck.error || 'गलत वा म्याद सकिएको OTP कोड।' });
+      }
+      await consumeOtpRecord(otpCheck.otpRecordId);
+      verifiedAt = new Date().toISOString();
+      // Persist verification on user profile when not yet verified so future flows skip re-verification
+      if (!user.phone_verified_at) {
+        await sb
+          .from('profiles')
+          .update({
+            phone_verified_at: verifiedAt,
+            ...(user.phone ? {} : { phone: normalizedPhone }),
+          })
+          .eq('id', user.id);
+      }
+    }
+
+    const phone = isValidNepalMobile(normalizedPhone) ? normalizedPhone : rawPhone;
 
     const members = await listCoopMembers(sb, coopId);
     const existingIdx = members.findIndex((m) => m.user_id && m.user_id === user.id);
@@ -140,6 +229,7 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
         bio_ne: bioNe || targetMember.bio_ne,
         account_status: nextAccountStatus,
         is_active: nextAccountStatus === 'active',
+        phone_verified_at: verifiedAt || targetMember.phone_verified_at || null,
         updated_at: now,
       };
       members[existingIdx] = targetMember;
@@ -156,6 +246,7 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
           isActive: nextAccountStatus === 'active',
           user_id: user.id,
           account_status: nextAccountStatus,
+          phone_verified_at: verifiedAt,
         },
         coop.district
       );
@@ -641,11 +732,16 @@ coopMemberPortalAdminRouter.get('/members/invite', requireCooperativeAccess('man
   const sb = requireSupabaseAdmin();
   let invite = await getMemberInvite(sb, coopId);
   if (!invite) {
-    invite = await rotateMemberInvite(sb, coopId, { enabled: true, requireJoinApproval: true });
+    invite = await rotateMemberInvite(sb, coopId, {
+      enabled: true,
+      requireJoinApproval: true,
+      requireOtpVerification: true,
+    });
   }
   res.json({
     enabled: invite.enabled,
     requireJoinApproval: invite.require_join_approval,
+    requireOtpVerification: invite.require_otp_verification,
     code: invite.code,
     invitePath: `/member-join/${invite.code}`,
   });
@@ -658,6 +754,7 @@ coopMemberPortalAdminRouter.post('/members/invite/rotate', requireCooperativeAcc
   res.json({
     enabled: invite.enabled,
     requireJoinApproval: invite.require_join_approval,
+    requireOtpVerification: invite.require_otp_verification,
     code: invite.code,
     invitePath: `/member-join/${invite.code}`,
   });
@@ -675,6 +772,10 @@ coopMemberPortalAdminRouter.patch('/members/invite', requireCooperativeAccess('m
     enabled: req.body?.enabled !== undefined ? Boolean(req.body.enabled) : invite.enabled,
     require_join_approval:
       req.body?.requireJoinApproval !== undefined ? Boolean(req.body.requireJoinApproval) : invite.require_join_approval,
+    require_otp_verification:
+      req.body?.requireOtpVerification !== undefined
+        ? Boolean(req.body.requireOtpVerification)
+        : invite.require_otp_verification,
     updated_at: new Date().toISOString(),
   };
   await sb.from('platform_settings').upsert(
@@ -684,6 +785,7 @@ coopMemberPortalAdminRouter.patch('/members/invite', requireCooperativeAccess('m
   res.json({
     enabled: next.enabled,
     requireJoinApproval: next.require_join_approval,
+    requireOtpVerification: next.require_otp_verification,
     code: next.code,
     invitePath: `/member-join/${next.code}`,
   });

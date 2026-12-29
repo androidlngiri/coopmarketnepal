@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, LogIn, ShieldCheck, Store } from 'lucide-react';
+import { CheckCircle2, Clock, LogIn, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { SafeImage } from '../components/SafeImage';
@@ -19,6 +19,13 @@ interface InvitePreview {
     logo_url?: string | null;
   };
   requireJoinApproval: boolean;
+  requireOtpVerification?: boolean;
+}
+
+function normalizeNpPhone(raw: string): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('977') && digits.length === 13) return digits.slice(3);
+  return digits;
 }
 
 export function MemberJoinPage({ code }: { code: string }) {
@@ -34,12 +41,25 @@ export function MemberJoinPage({ code }: { code: string }) {
   const [phone, setPhone] = useState('');
   const [bioNe, setBioNe] = useState('');
 
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
   useEffect(() => {
     if (user) {
       setNameNe((prev) => prev || user.full_name_ne || user.full_name || '');
       setPhone((prev) => prev || user.phone || '');
     }
   }, [user]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   useEffect(() => {
     setLoading(true);
@@ -52,12 +72,68 @@ export function MemberJoinPage({ code }: { code: string }) {
       .finally(() => setLoading(false));
   }, [code, lang]);
 
+  const normalizedEnteredPhone = normalizeNpPhone(phone);
+  const normalizedAccountPhone = normalizeNpPhone(user?.phone || '');
+  const accountPhoneVerifiedMatch = Boolean(
+    user?.phone_verified_at &&
+      normalizedEnteredPhone &&
+      normalizedAccountPhone &&
+      normalizedEnteredPhone === normalizedAccountPhone
+  );
+  const needsOtp = Boolean((preview?.requireOtpVerification ?? true) && !accountPhoneVerifiedMatch);
+
+  const handleSendOtp = async () => {
+    if (!/^9[678]\d{8}$/.test(normalizedEnteredPhone)) {
+      toast.error(
+        lang === 'ne'
+          ? 'कृपया मान्य १०-अङ्कको नेपाली मोबाइल नम्बर (97/98...) प्रविष्ट गर्नुहोस्।'
+          : 'Please enter a valid 10-digit Nepal mobile number (97/98...).'
+      );
+      return;
+    }
+    setSendingOtp(true);
+    const res = await apiFetch<{
+      ok: boolean;
+      smsSent: boolean;
+      cooldownSeconds?: number;
+      localOtpNotice?: string;
+    }>('/api/member-portal/join/send-otp', {
+      method: 'POST',
+      body: JSON.stringify({ code, phone: normalizedEnteredPhone }),
+    });
+    setSendingOtp(false);
+    if (!res.ok) {
+      if (res.error) toast.error(res.error);
+      return;
+    }
+    setOtpSent(true);
+    setCooldown(res.data.cooldownSeconds || 60);
+    toast.success(
+      res.data.smsSent
+        ? lang === 'ne'
+          ? 'तपाईंको मोबाइलमा ६-अङ्कको OTP पठाइयो।'
+          : '6-digit OTP sent to your mobile.'
+        : lang === 'ne'
+        ? 'OTP तयार भयो। कृपया कोड प्रविष्ट गर्नुहोस्।'
+        : 'OTP issued. Please enter the code.'
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameNe.trim()) {
       toast.error(lang === 'ne' ? 'कृपया पूरा नाम लेख्नुहोस्।' : 'Please enter your full name.');
       return;
     }
+    if (needsOtp && !/^\d{6}$/.test(otpCode.trim())) {
+      toast.error(
+        lang === 'ne'
+          ? 'कृपया पहिले OTP पठाएर ६-अङ्कको कोड प्रविष्ट गर्नुहोस्।'
+          : 'Please send and enter the 6-digit OTP code first.'
+      );
+      return;
+    }
+
     setSubmitting(true);
     const res = await apiFetch<{ ok: boolean; status: 'pending' | 'active'; alreadyMember?: boolean }>(
       '/api/member-portal/join',
@@ -69,6 +145,7 @@ export function MemberJoinPage({ code }: { code: string }) {
           wardOrVillage: wardOrVillage.trim(),
           phone: phone.trim(),
           bioNe: bioNe.trim(),
+          ...(needsOtp ? { otpCode: otpCode.trim() } : {}),
         }),
       }
     );
@@ -223,15 +300,80 @@ export function MemberJoinPage({ code }: { code: string }) {
                 placeholder={lang === 'ne' ? 'जस्तै: सूर्योदय-४, कन्याम' : 'e.g., Suryodaya-4, Kanyam'}
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">
-                {lang === 'ne' ? 'सम्पर्क मोबाइल नम्बर (गोप्य रहन्छ)' : 'Phone Number (Kept Private)'}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-[#18181B]">
+                {lang === 'ne'
+                  ? 'सम्पर्क मोबाइल नम्बर (गोप्य रहन्छ) *'
+                  : 'Mobile Number (Kept Private) *'}
               </label>
-              <Input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="98XXXXXXXX"
-              />
+              <div className="flex gap-2">
+                <Input
+                  required={needsOtp}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setOtpSent(false);
+                    setOtpCode('');
+                  }}
+                  placeholder="98XXXXXXXX"
+                />
+                {needsOtp && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0 whitespace-nowrap"
+                    disabled={sendingOtp || cooldown > 0}
+                    onClick={handleSendOtp}
+                  >
+                    <Smartphone className="w-3.5 h-3.5 mr-1" />
+                    {sendingOtp
+                      ? lang === 'ne'
+                        ? 'पठाउँदै...'
+                        : 'Sending...'
+                      : cooldown > 0
+                      ? `${cooldown}s`
+                      : otpSent
+                      ? lang === 'ne'
+                        ? 'फेरि पठाउनुहोस्'
+                        : 'Resend'
+                      : lang === 'ne'
+                      ? 'OTP पठाउनुहोस्'
+                      : 'Send OTP'}
+                  </Button>
+                )}
+              </div>
+
+              {accountPhoneVerifiedMatch && (
+                <p className="text-xs font-medium text-[#0F6B46] flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>
+                    {lang === 'ne'
+                      ? 'तपाईंको खाताको मोबाइल पहिले नै प्रमाणित छ — फेरि OTP चाहिँदैन।'
+                      : 'Your account phone is already verified — no extra OTP needed.'}
+                  </span>
+                </p>
+              )}
+
+              {needsOtp && (
+                <div className="rounded-lg border border-[#C6DCCE] bg-[#EAF4EE]/60 p-3 space-y-2">
+                  <label className="block text-xs font-semibold text-[#0C2E22]">
+                    {lang === 'ne' ? 'मोबाइलमा आएको ६-अङ्कको OTP कोड *' : '6-digit OTP Code *'}
+                  </label>
+                  <Input
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="000000"
+                    className="font-mono tracking-widest bg-white text-center"
+                  />
+                  <p className="text-[11px] text-[#1F2937]">
+                    {lang === 'ne'
+                      ? 'नक्कली अनुरोध रोक्न र सदस्यता सुरक्षित राख्न मोबाइल OTP जाँच आवश्यक छ।'
+                      : 'Mobile OTP verification helps protect the cooperative from spam requests.'}
+                  </p>
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#18181B] mb-1">

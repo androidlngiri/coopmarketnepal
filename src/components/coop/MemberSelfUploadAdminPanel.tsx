@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 interface InviteInfo {
   enabled: boolean;
   requireJoinApproval: boolean;
+  requireOtpVerification?: boolean;
   code: string;
   invitePath: string;
 }
@@ -101,7 +102,11 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
     );
   };
 
-  const handleToggle = async (patch: { enabled?: boolean; requireJoinApproval?: boolean }) => {
+  const handleToggle = async (patch: {
+    enabled?: boolean;
+    requireJoinApproval?: boolean;
+    requireOtpVerification?: boolean;
+  }) => {
     const res = await apiFetch<InviteInfo>('/api/coop-dashboard/members/invite', {
       method: 'PATCH',
       body: JSON.stringify(patch),
@@ -198,6 +203,16 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
                 className="accent-[#0F6B46]"
               />
               <span>{lang === 'ne' ? 'सदस्य स्वीकृति आवश्यक' : 'Approve Members First'}</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA]">
+              <input
+                type="checkbox"
+                checked={invite?.requireOtpVerification ?? true}
+                disabled={loadingInvite || !invite}
+                onChange={(e) => handleToggle({ requireOtpVerification: e.target.checked })}
+                className="accent-[#0F6B46]"
+              />
+              <span>{lang === 'ne' ? 'OTP जाँच अनिवार्य' : 'Require Mobile OTP'}</span>
             </label>
           </div>
         </div>

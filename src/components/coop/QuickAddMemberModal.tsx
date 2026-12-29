@@ -19,6 +19,7 @@ export interface CoopMemberItem {
   is_active?: boolean;
   user_id?: string | null;
   account_status?: 'none' | 'pending' | 'active' | 'rejected';
+  phone_verified_at?: string | null;
   product_count?: number;
 }
 
