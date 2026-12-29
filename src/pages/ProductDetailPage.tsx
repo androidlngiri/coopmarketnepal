@@ -128,18 +128,43 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       (lang === 'ne' ? p.seo_meta_description_ne : p.seo_meta_description_en) ||
       (lang === 'ne' ? p.short_description_ne || p.description_ne : p.short_description_en || p.description_en) ||
       '';
+    const rawPrice = Number(p.discount_price_npr || p.price_npr || 0);
+    const primaryImg = data.images?.[0]?.image_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
+    const absImg = primaryImg.startsWith('http') ? primaryImg : `${window.location.origin}${primaryImg.startsWith('/') ? '' : '/'}${primaryImg}`;
+    const canonicalUrl = `${window.location.origin}/product/${encodeURIComponent(p.slug)}`;
+    const sellerName = lang === 'ne' ? p.cooperative_name_ne || p.cooperative_name_en : p.cooperative_name_en || p.cooperative_name_ne;
+    const sellerUrl = p.cooperative_slug
+      ? `${window.location.origin}/store/${encodeURIComponent(p.cooperative_slug)}`
+      : `${window.location.origin}/cooperatives`;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) return;
+      let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
     document.title = seoTitle;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && seoDesc) metaDesc.setAttribute('content', seoDesc.slice(0, 160));
+    setMeta('name', 'description', seoDesc.slice(0, 160));
+    setMeta('name', 'robots', 'index, follow');
+    setMeta('property', 'og:type', 'product');
+    setMeta('property', 'og:title', seoTitle);
+    setMeta('property', 'og:description', seoDesc.slice(0, 160));
+    setMeta('property', 'og:image', absImg);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('name', 'twitter:title', seoTitle);
+    setMeta('name', 'twitter:description', seoDesc.slice(0, 160));
+    setMeta('name', 'twitter:image', absImg);
 
     const scriptId = 'ld-json-product';
     document.getElementById(scriptId)?.remove();
     const script = document.createElement('script');
     script.id = scriptId;
     script.type = 'application/ld+json';
-    const rawPrice = Number(p.discount_price_npr || p.price_npr || 0);
-    const primaryImg = data.images?.[0]?.image_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
-    const absImg = primaryImg.startsWith('http') ? primaryImg : `${window.location.origin}${primaryImg.startsWith('/') ? '' : '/'}${primaryImg}`;
     const prodName = lang === 'ne' ? p.name_ne || p.name_en : p.name_en || p.name_ne;
     const schema = {
       '@context': 'https://schema.org',
@@ -149,22 +174,31 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           name: prodName,
           description: seoDesc.slice(0, 300),
           image: [absImg],
-          url: `${window.location.origin}/product/${p.slug}`,
-          ...(p.cooperative_name_ne || p.cooperative_name_en
+          url: canonicalUrl,
+          ...(sellerName
             ? {
                 brand: {
                   '@type': 'Organization',
-                  name: lang === 'ne' ? p.cooperative_name_ne || p.cooperative_name_en : p.cooperative_name_en || p.cooperative_name_ne,
+                  name: sellerName,
                 },
               }
             : {}),
           offers: {
             '@type': 'Offer',
-            url: `${window.location.origin}/product/${p.slug}`,
+            url: canonicalUrl,
             priceCurrency: 'NPR',
             price: rawPrice > 0 ? String(rawPrice) : undefined,
             availability: Number(p.stock_quantity ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: 'https://schema.org/NewCondition',
+            ...(sellerName
+              ? {
+                  seller: {
+                    '@type': 'Organization',
+                    name: sellerName,
+                    url: sellerUrl,
+                  },
+                }
+              : {}),
           },
         },
         {

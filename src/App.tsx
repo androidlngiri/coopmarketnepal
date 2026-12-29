@@ -59,75 +59,91 @@ function RouterView() {
 
   useEffect(() => {
     const brandSuffix = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
-    const routeMeta: Record<string, { title: string; description: string }> = {
+    const routeMeta: Record<string, { title: string; description: string; noindex?: boolean }> = {
       '/': {
-        title: brandSuffix,
+        title: 'सहकारी बजार नेपाल — Sahakari Bazar | Cooperative & Local Producer Marketplace Nepal',
         description:
-          'सहकारी बजार नेपाल — नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी तथा उत्पादक समूहहरूको अनलाइन बजार र थोक B2B प्लेटफर्म।',
+          'Sahakari Bazar Nepal — cooperative marketplace in Nepal connecting Nepal cooperatives, farmers, women entrepreneurs, producer groups, and local producers for agricultural products and B2B wholesale.',
       },
       '/marketplace': {
-        title: `बजार — ${brandSuffix}`,
-        description: 'नेपालभरका सहकारी तथा स्थानीय उत्पादकहरूका शुद्ध कृषि, दुग्ध, चिया, मह, हस्तकला र अन्य उत्पादनहरू ब्राउज गर्नुहोस्।',
+        title: 'स्थानीय र कृषि उत्पादन बजार — Marketplace Nepal | Sahakari Bazar Nepal',
+        description:
+          'नेपालभरका सहकारी संस्था, किसान, महिला उद्यमी र उत्पादक समूहहरूका कृषि तथा स्थानीय उत्पादनहरू। Browse local products, agricultural products in Nepal, and cooperative goods.',
       },
       '/cooperatives': {
-        title: `संस्था तथा समूह निर्देशिका — ${brandSuffix}`,
-        description: 'प्रदेश र जिल्ला अनुसार नेपालका दर्ता भएका सहकारी, किसान समूह र महिला उद्यमी पसलहरूको निर्देशिका हेर्नुहोस्।',
+        title: 'सहकारी र उत्पादक निर्देशिका — Cooperatives Directory Nepal | Sahakari Bazar',
+        description:
+          'प्रदेश र जिल्लाअनुसार नेपालका सहकारी, किसान समूह, महिला उद्यमी र उत्पादकहरूको निर्देशिका। Directory of Nepal cooperatives, cooperative product suppliers, and producer groups.',
       },
       '/register-cooperative': {
-        title: `संस्था तथा समूह दर्ता — ${brandSuffix}`,
-        description: 'आफ्नो सहकारी, किसान समूह, महिला उद्यमी वा घरेलु उद्योगलाई मोबाइल OTP मार्फत छिटो अनलाइन पसल खोल्नुहोस्।',
+        title: 'पसल तथा उत्पादक दर्ता — Sell on Sahakari Bazar Nepal',
+        description:
+          'सहकारी संस्था, किसान समूह, महिला उद्यमी वा घरेलु उत्पादकले मोबाइल OTP बाट निःशुल्क अनलाइन पसल खोल्नुहोस्। Register your cooperative or producer shop in Nepal.',
       },
       '/checkout': {
         title: `चेकआउट — ${brandSuffix}`,
         description: 'सहकारी बजार नेपालमा तपाईंको खुद्रा अर्डर सुरक्षित रूपमा पूरा गर्नुहोस्।',
+        noindex: true,
       },
       '/track-order': {
         title: `अर्डर ट्र्याक — ${brandSuffix}`,
         description: 'अर्डर नम्बर र सुरक्षा टोकन प्रयोग गरी आफ्नो अर्डरको ताजा स्थिति हेर्नुहोस्।',
+        noindex: true,
       },
       '/login': {
         title: `प्रवेश तथा खाता — ${brandSuffix}`,
         description: 'क्रेता, सहकारी, उत्पादक वा एडमिन खातामा प्रवेश गर्नुहोस् वा नयाँ क्रेता खाता खोल्नुहोस्।',
+        noindex: true,
       },
       '/account': {
         title: `मेरो खाता र B2B — ${brandSuffix}`,
         description: 'तपाईंका अर्डर, कोटेशन (RFQ), सामूहिक अर्डर र १:१ संवाद व्यवस्थापन गर्नुहोस्।',
+        noindex: true,
       },
       '/cooperative': {
         title: `संस्था / विक्रेता ड्यासबोर्ड — ${brandSuffix}`,
         description: 'सहकारी पसल, उत्पादन सूची, अर्डर, सदस्यता र थोक B2B कारोबार व्यवस्थापन गर्नुहोस्।',
+        noindex: true,
       },
       '/super-admin': {
         title: `सुपर एडमिन — ${brandSuffix}`,
         description: 'सहकारी बजार नेपाल प्लेटफर्म प्रशासन तथा स्वीकृति प्यानल।',
+        noindex: true,
       },
       '/about': {
-        title: `हाम्रो बारेमा — ${brandSuffix}`,
-        description: 'सहकारी बजार नेपालको उद्देश्य, सेवाहरू र डिजिटल B2B/खुद्रा व्यापार प्रणालीको बारेमा जानकारी।',
+        title: 'हाम्रो बारेमा — About Sahakari Bazar Nepal',
+        description:
+          'Sahakari Bazar Nepal (सहकारी बजार नेपाल) — cooperative & local producer marketplace in Nepal for farmers, women entrepreneurs, cooperatives, and B2B wholesale trade.',
       },
       '/faq': {
-        title: `बारम्बार सोधिने प्रश्न — ${brandSuffix}`,
-        description: 'खरिद, दर्ता, थोक अर्डर, कोटेशन र डेलिभरी सम्बन्धी सामान्य प्रश्नहरूको उत्तर।',
+        title: 'बारम्बार सोधिने प्रश्न (FAQ) — Sahakari Bazar Nepal',
+        description:
+          'खाता नखोली खरिद, अर्डर ट्र्याक, सहकारी/उत्पादक दर्ता, र थोक B2B कोटेशन सम्बन्धी प्रश्नहरूको उत्तर। FAQs on buying and selling on Sahakari Bazar Nepal.',
       },
       '/terms': {
-        title: `प्रयोगका सर्तहरू — ${brandSuffix}`,
+        title: 'प्रयोगका सर्तहरू — Terms of Service | Sahakari Bazar Nepal',
         description: 'सहकारी बजार नेपाल प्रयोग तथा विक्रेता/क्रेता आचारसंहिता र सर्तहरू।',
       },
       '/privacy': {
-        title: `गोपनीयता नीति — ${brandSuffix}`,
+        title: 'गोपनीयता नीति — Privacy Policy | Sahakari Bazar Nepal',
         description: 'सहकारी बजार नेपालमा प्रयोगकर्ताको व्यक्तिगत विवरण, कुकी र डेटा सुरक्षा नीति।',
       },
       '/business': {
-        title: `थोक खरिद तथा व्यवसायी (B2B) — ${brandSuffix}`,
-        description: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि प्रमाणित सहकारी र उत्पादकसँग सिधै थोक अर्डर, कोटेशन (RFQ) र वार्ता।',
+        title: 'थोक कृषि तथा B2B बजार — Wholesale B2B Marketplace Nepal | Sahakari Bazar',
+        description:
+          'होटल, मार्ट र वितरकका लागि सहकारी र उत्पादकसँग सिधै थोक अर्डर र कोटेशन (RFQ)। B2B marketplace in Nepal for wholesale agricultural products and cooperative suppliers.',
       },
       '/member-portal': {
         title: `सदस्य उत्पादन पोर्टल — ${brandSuffix}`,
         description: 'सहकारी सदस्यहरूले आफ्ना उत्पादन अपलोड गर्ने र अनुमोदन स्थिति हेर्ने मोबाइल-मैत्री पोर्टल।',
+        noindex: true,
       },
     };
 
     const meta = routeMeta[pathname];
+    const isPrivateDynamic = pathname.startsWith('/member-join/');
+    const canonicalUrl = `${window.location.origin}${pathname || '/'}`;
+
     if (!pathname.startsWith('/product/') && !pathname.startsWith('/store/')) {
       const pageTitle = meta ? meta.title : `पृष्ठ फेला परेन — ${brandSuffix}`;
       const pageDesc = meta ? meta.description : routeMeta['/'].description;
@@ -135,13 +151,25 @@ function RouterView() {
       setMetaTag('name', 'description', pageDesc);
       setMetaTag('property', 'og:title', pageTitle);
       setMetaTag('property', 'og:description', pageDesc);
+      setMetaTag('property', 'og:url', canonicalUrl);
       setMetaTag('name', 'twitter:title', pageTitle);
       setMetaTag('name', 'twitter:description', pageDesc);
     }
 
+    const shouldNoindex = Boolean(meta?.noindex || isPrivateDynamic);
+    if (!pathname.startsWith('/product/') && !pathname.startsWith('/store/')) {
+      if (shouldNoindex) {
+        setMetaTag('name', 'robots', 'noindex, nofollow');
+      } else if (meta) {
+        setMetaTag('name', 'robots', 'index, follow');
+      } else {
+        setMetaTag('name', 'robots', 'noindex, follow');
+      }
+    }
+
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) {
-      canonical.setAttribute('href', `${window.location.origin}${pathname || '/'}`);
+      canonical.setAttribute('href', canonicalUrl);
     }
   }, [pathname]);
 

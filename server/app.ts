@@ -117,57 +117,64 @@ export function createExpressApp() {
     return fallback;
   };
 
-  const STATIC_PAGE_SEO: Record<string, { title: string; description: string; h1: string; body: string }> = {
+  const STATIC_PAGE_SEO: Record<string, { title: string; description: string; h1: string; body: string; noindex?: boolean }> = {
+    '/': {
+      title: 'सहकारी बजार नेपाल — Sahakari Bazar | Cooperative & Local Producer Marketplace Nepal',
+      description: 'Sahakari Bazar Nepal — cooperative marketplace in Nepal connecting Nepal cooperatives, farmers, women entrepreneurs, producer groups, and local producers for agricultural products and B2B wholesale.',
+      h1: 'सहकारी बजार नेपाल — Cooperative & Local Producer Marketplace in Nepal',
+      body: 'सहकारी बजार नेपाल (sahakaribazar.com) नेपालभरका सहकारी संस्था, किसान, महिला उद्यमी, उत्पादक समूह र स्थानीय उत्पादकहरूलाई क्रेतासँग सिधै जोड्ने डिजिटल खुद्रा तथा थोक B2B बजार हो। Browse Nepal cooperatives, cooperative products, local Nepali goods, agricultural products in Nepal, and wholesale B2B suppliers.',
+    },
     '/marketplace': {
-      title: 'बजार र स्थानीय उत्पादनहरू — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'नेपालभरका सहकारी संस्था, कृषक समूह, महिला उद्यमी तथा घरमै उत्पादन गर्ने उद्यमीहरूका शुद्ध कृषि, दुग्ध, चिया, मह, ढाका र हस्तकला उत्पादनहरू ब्राउज गर्नुहोस्।',
-      h1: 'सहकारी बजार — नेपालका शुद्ध स्थानीय तथा कृषि उत्पादनहरू',
-      body: 'इलामको चिया, जुम्लाको घ्यू र सिमी, पाल्पाली ढाका, शुद्ध मह, अचार, गुन्द्रुक र हस्तकला जस्ता स्थानीय उत्पादनहरू सिधै उत्पादक र सहकारी संस्थाबाट खरिद गर्नुहोस्। खाता नखोली नै अतिथि चेकआउट (Guest Checkout) उपलब्ध छ।',
+      title: 'स्थानीय र कृषि उत्पादन बजार — Marketplace Nepal | Sahakari Bazar Nepal',
+      description: 'नेपालभरका सहकारी संस्था, किसान, महिला उद्यमी र उत्पादक समूहहरूका कृषि तथा स्थानीय उत्पादनहरू। Browse local products, agricultural products in Nepal, and cooperative goods.',
+      h1: 'सहकारी बजार — Local & Agricultural Products Marketplace in Nepal',
+      body: 'नेपालभरका प्रमाणित सहकारी संस्था, कृषक समूह, महिला उद्यमी तथा घरैका उत्पादकहरूका कृषि, दुग्ध, चिया, मह, ढाका, अचार, गुन्द्रुक र हस्तकला उत्पादनहरू सिधै खरिद गर्नुहोस्। Direct retail and wholesale agricultural products from Nepali producers.',
     },
     '/cooperatives': {
-      title: 'सहकारी तथा उत्पादक निर्देशिका — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'प्रदेश र जिल्ला अनुसार नेपालका दर्ता भएका सहकारी, किसान समूह, महिला उद्यमी समूह, घरेलु उद्योग र घरैका उत्पादक पसलहरूको निर्देशिका।',
-      h1: 'नेपालभरका सहकारी संस्था तथा उत्पादक निर्देशिका',
-      body: 'प्रमाणित सहकारी संस्था, कृषक तथा महिला उत्पादक समूह र फोन-प्रमाणित घरमै उत्पादन गर्ने उद्यमीहरूको पसल प्रदेश र जिल्लाअनुसार खोज्नुहोस्।',
+      title: 'सहकारी र उत्पादक निर्देशिका — Cooperatives Directory Nepal | Sahakari Bazar',
+      description: 'प्रदेश र जिल्लाअनुसार नेपालका सहकारी, किसान समूह, महिला उद्यमी र उत्पादकहरूको निर्देशिका। Directory of Nepal cooperatives, cooperative product suppliers, and producer groups.',
+      h1: 'नेपालका सहकारी तथा उत्पादक निर्देशिका (Cooperative Suppliers Directory)',
+      body: 'नेपालका दर्ता भएका सहकारी संस्था, कृषक समूह, महिला उत्पादक समूह, घरेलु उद्योग र घरमै उत्पादन गर्ने उद्यमीहरूको प्रदेश र जिल्लाअनुसारको निर्देशिका। Find verified cooperative product suppliers and local producers across Nepal.',
     },
     '/business': {
-      title: 'थोक खरिद तथा व्यवसायी (B2B) — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'होटल, मार्ट, वितरक र संस्थाहरूका लागि प्रमाणित सहकारी र उत्पादकसँग सिधै थोक अर्डर, कोटेशन माग (RFQ), दरभाउ वार्ता र सामूहिक अर्डर।',
-      h1: 'थोक खरिद तथा व्यावसायिक आपूर्ति (B2B Wholesale)',
-      body: 'रेस्टुरेन्ट, होटल, सुपरमार्केट र वितरकहरूले नेपालका दर्ता भएका सहकारी र उत्पादकहरूसँग सिधै आधिकारिक कोटेशन (RFQ), थोक मूल्य वार्ता र सामूहिक अर्डर (Group Orders) गर्न सक्छन्।',
+      title: 'थोक कृषि तथा B2B बजार — Wholesale B2B Marketplace Nepal | Sahakari Bazar',
+      description: 'होटल, मार्ट र वितरकका लागि सहकारी र उत्पादकसँग सिधै थोक अर्डर र कोटेशन (RFQ)। B2B marketplace in Nepal for wholesale agricultural products and cooperative suppliers.',
+      h1: 'थोक खरिद तथा B2B बजार (Wholesale Agricultural Products in Nepal)',
+      body: 'होटल, रेस्टुरेन्ट, सुपरमार्केट र वितरकहरूले नेपालका सहकारी संस्था र उत्पादकहरूसँग सिधै थोक अर्डर, आधिकारिक कोटेशन (RFQ), मूल्य वार्ता र सामूहिक अर्डर गर्न सक्छन्। Connect directly with cooperative product suppliers in Nepal.',
     },
     '/register-cooperative': {
-      title: 'संस्था, किसान वा घरेलु पसल दर्ता — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'सहकारी संस्था, कृषक समूह, महिला उद्यमी वा घरमै उत्पादन गर्ने उद्यमीले नाम र मोबाइल OTP मार्फत निःशुल्क अनलाइन पसल खोल्नुहोस्।',
-      h1: 'नाम र मोबाइल OTP बाट निःशुल्क अनलाइन पसल खोल्नुहोस्',
-      body: 'प्रारम्भिक निःशुल्क पहुँच (Early Access) अन्तर्गत सहकारी, समूह र घरैका उत्पादकहरूले दर्ता नम्बर बिना नै मोबाइल OTP बाट सुरु गर्न सक्छन्।',
+      title: 'पसल तथा उत्पादक दर्ता — Sell on Sahakari Bazar Nepal',
+      description: 'सहकारी संस्था, किसान समूह, महिला उद्यमी वा घरेलु उत्पादकले मोबाइल OTP बाट निःशुल्क अनलाइन पसल खोल्नुहोस्। Register your cooperative or producer shop in Nepal.',
+      h1: 'सहकारी, किसान, महिला उद्यमी वा घरेलु पसल दर्ता गर्नुहोस्',
+      body: 'प्रारम्भिक निःशुल्क पहुँच (Early Access) अन्तर्गत सहकारी संस्था, कृषक समूह, महिला उद्यमी र घरैका उत्पादकहरूले मोबाइल OTP मार्फत छिट्टै अनलाइन पसल सुरु गर्न सक्छन्।',
     },
     '/track-order': {
-      title: 'अर्डर ट्र्याक — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      title: 'अर्डर ट्र्याक — Track Order | Sahakari Bazar Nepal',
       description: 'अर्डर नम्बर र सुरक्षित ट्र्याकिङ कोड प्रयोग गरी आफ्नो अर्डरको ताजा स्थिति हेर्नुहोस्।',
       h1: 'आफ्नो अर्डरको स्थिति ट्र्याक गर्नुहोस्',
       body: 'चेकआउट पूरा गर्दा प्राप्त अर्डर नम्बर र गोप्य सुरक्षा कोड प्रविष्ट गरी सामानको डेलिभरी अवस्था तुरुन्त जाँच्नुहोस्।',
+      noindex: true,
     },
     '/about': {
-      title: 'हाम्रो बारेमा — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'Sahakari Bazar Nepal (सहकारी बजार नेपाल / Sahakari Bajar / Coop Market Nepal) को उद्देश्य, डिजिटल खुद्रा तथा B2B व्यापार प्रणालीको जानकारी।',
-      h1: 'सहकारी बजार नेपालको बारेमा',
-      body: 'सहकारी बजार नेपाल (sahakaribazar.com), जसलाई Sahakari Bajar, Coop Market वा Coop Bazar Nepal का नामले पनि खोजिन्छ, नेपालका सहकारी संस्था, सहकारी सदस्य (coop members), कृषक समूह, महिला उद्यमी र घरमै उत्पादन गर्ने उद्यमी (home producers) हरूलाई क्रेतासँग सिधै जोड्ने साझा डिजिटल प्लेटफर्म हो।',
+      title: 'हाम्रो बारेमा — About Sahakari Bazar Nepal',
+      description: 'Sahakari Bazar Nepal (सहकारी बजार नेपाल) — cooperative & local producer marketplace in Nepal for farmers, women entrepreneurs, cooperatives, and B2B wholesale trade.',
+      h1: 'सहकारी बजार नेपालको बारेमा (About Sahakari Bazar Nepal)',
+      body: 'सहकारी बजार नेपाल (sahakaribazar.com) नेपालका सहकारी संस्था, सहकारी सदस्य, कृषक समूह, महिला उद्यमी र घरमै उत्पादन गर्ने उत्पादकहरूलाई क्रेतासँग सिधै जोड्ने डिजिटल खुद्रा र B2B बजार हो। We build direct retail and wholesale agricultural market access for Nepali cooperatives and local producers.',
     },
     '/faq': {
-      title: 'बारम्बार सोधिने प्रश्न (FAQ) — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
-      description: 'खाता नखोली खरिद, अर्डर ट्र्याक, घरमै उत्पादन गर्ने पसल दर्ता, थोक B2B कोटेशन र डेलिभरी सम्बन्धी प्रश्नहरूको सरल उत्तर।',
-      h1: 'बारम्बार सोधिने प्रश्नहरू (FAQ)',
-      body: 'ग्राहकले अतिथि चेकआउटबाट खाता नखोली नै सामान किन्न र सुरक्षित कोडबाट ट्र्याक गर्न सक्छन्। किसान, महिला समूह र घरैका उत्पादकहरूले मोबाइल OTP बाट केही मिनेटमै पसल खोल्न सक्छन्।',
+      title: 'बारम्बार सोधिने प्रश्न (FAQ) — Sahakari Bazar Nepal',
+      description: 'खाता नखोली खरिद, अर्डर ट्र्याक, सहकारी/उत्पादक दर्ता, र थोक B2B कोटेशन सम्बन्धी प्रश्नहरूको उत्तर। FAQs on buying and selling on Sahakari Bazar Nepal.',
+      h1: 'बारम्बार सोधिने प्रश्नहरू (Frequently Asked Questions)',
+      body: 'ग्राहकले अतिथि चेकआउटबाट खाता नखोली नै सामान किन्न र सुरक्षित कोडबाट ट्र्याक गर्न सक्छन्। किसान, महिला उद्यमी समूह, सहकारी र घरैका उत्पादकहरूले मोबाइल OTP बाट पसल खोल्न सक्छन्।',
     },
     '/terms': {
-      title: 'प्रयोगका सर्तहरू — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      title: 'प्रयोगका सर्तहरू — Terms of Service | Sahakari Bazar Nepal',
       description: 'सहकारी बजार नेपाल प्रयोग तथा विक्रेता/क्रेता आचारसंहिता र Early Access शुल्क नीति सम्बन्धी सर्तहरू।',
       h1: 'प्रयोगका सर्तहरू',
       body: 'हाल प्रारम्भिक निःशुल्क पहुँच (Early Access) मा दर्ता र आधारभूत प्रयोग निःशुल्क छ। भविष्यमा सशुल्क योजना लागू भएमा कम्तीमा ३० दिनअगाडि सूचना दिइनेछ।',
     },
     '/privacy': {
-      title: 'गोपनीयता नीति — सहकारी बजार नेपाल | Sahakari Bazar Nepal',
+      title: 'गोपनीयता नीति — Privacy Policy | Sahakari Bazar Nepal',
       description: 'सहकारी बजार नेपालमा प्रयोगकर्ताको व्यक्तिगत विवरण, अर्डर डेटा, कुकी र सुरक्षा नीति।',
       h1: 'गोपनीयता नीति',
       body: 'हामी अर्डर, कोटेशन र प्रत्यक्ष संवाद सञ्चालनका लागि अत्यावश्यक विवरण मात्र सुरक्षित रूपमा संकलन गर्छौं।',
@@ -231,7 +238,14 @@ export function createExpressApp() {
     let extraBodyHtml = '';
 
     const sb = getSupabaseAdminClient();
-    if (type === 'page') {
+    if (type === '404') {
+      httpStatus = 404;
+      title = 'पृष्ठ फेला परेन (404) — सहकारी बजार नेपाल';
+      heading = 'यो पृष्ठ फेला परेन (Page Not Found)';
+      bodyText = 'तपाईंले खोज्नुभएको ठेगाना उपलब्ध छैन वा हटाइएको छ। कृपया गृहपृष्ठ, बजार वा सहकारी निर्देशिकामा जानुहोस्।';
+      canonicalUrl = `${canonicalBase}/`;
+      extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
+    } else if (type === 'page') {
       const seo = STATIC_PAGE_SEO[normalizedPagePath];
       if (seo) {
         title = seo.title;
@@ -239,15 +253,46 @@ export function createExpressApp() {
         heading = seo.h1;
         bodyText = seo.body;
         canonicalUrl = `${canonicalBase}${normalizedPagePath}`;
-        jsonLdBlocks.push({
-          '@context': 'https://schema.org',
-          '@type': 'WebPage',
-          url: canonicalUrl,
-          name: title,
-          description,
-          inLanguage: ['ne-NP', 'en-US'],
-          isPartOf: { '@type': 'WebSite', name: 'Sahakari Bazar Nepal', url: `${canonicalBase}/` },
-        });
+        if (seo.noindex) {
+          extraMetaLines.push('<meta name="robots" content="noindex, nofollow" />');
+        }
+        if (normalizedPagePath === '/') {
+          jsonLdBlocks.push(
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'Sahakari Bazar Nepal',
+              alternateName: ['सहकारी बजार नेपाल', 'Sahakari Bazar', 'Sahakari Bajar Nepal', 'Coop Market Nepal'],
+              url: `${canonicalBase}/`,
+              logo: `${canonicalBase}/apple-touch-icon.png`,
+              description,
+              areaServed: { '@type': 'Country', name: 'Nepal' },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'Sahakari Bazar Nepal',
+              alternateName: 'सहकारी बजार नेपाल',
+              url: `${canonicalBase}/`,
+              inLanguage: ['ne-NP', 'en-US'],
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: `${canonicalBase}/marketplace?q={search_term_string}`,
+                'query-input': 'required name=search_term_string',
+              },
+            }
+          );
+        } else {
+          jsonLdBlocks.push({
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            url: canonicalUrl,
+            name: title,
+            description,
+            inLanguage: ['ne-NP', 'en-US'],
+            isPartOf: { '@type': 'WebSite', name: 'Sahakari Bazar Nepal', url: `${canonicalBase}/` },
+          });
+        }
         if (normalizedPagePath === '/faq') {
           jsonLdBlocks.push({
             '@context': 'https://schema.org',
@@ -265,6 +310,92 @@ export function createExpressApp() {
             (item) => `<article><h2>${escapeHtml(item.q)}</h2><p>${escapeHtml(item.a)}</p></article>`
           ).join('')}</section>`;
         }
+
+        // Inject real, published database links on key discovery pages so crawlers can reach every store & product
+        if (sb && ['/', '/marketplace', '/cooperatives', '/business'].includes(normalizedPagePath)) {
+          try {
+            const { data: activeSubs } = await sb
+              .from('subscriptions')
+              .select('cooperative_id')
+              .in('status', ['trial', 'active'])
+              .gt('ends_at', new Date().toISOString());
+            const activeIds = Array.from(
+              new Set((activeSubs || []).map((r: { cooperative_id: string }) => String(r.cooperative_id)))
+            );
+            if (activeIds.length > 0) {
+              const includeStores = true;
+              const includeProducts = normalizedPagePath !== '/cooperatives';
+              const [sRes, pRes] = await Promise.all([
+                includeStores
+                  ? sb
+                      .from('cooperatives')
+                      .select('slug, name_ne, name_en, district, stores!inner(store_name_ne, store_name_en, is_published)')
+                      .in('id', activeIds)
+                      .eq('status', 'approved')
+                      .is('deleted_at', null)
+                      .eq('stores.is_published', true)
+                      .limit(30)
+                  : Promise.resolve({ data: [] }),
+                includeProducts
+                  ? sb
+                      .from('products')
+                      .select('slug, name_ne, name_en, price_npr, discount_price_npr, unit_label_ne, b2b_enabled, cooperatives!inner(status, deleted_at)')
+                      .in('cooperative_id', activeIds)
+                      .eq('status', 'published')
+                      .is('deleted_at', null)
+                      .eq('is_prohibited', false)
+                      .eq('cooperatives.status', 'approved')
+                      .is('cooperatives.deleted_at', null)
+                      .limit(40)
+                  : Promise.resolve({ data: [] }),
+              ]);
+
+              const sections: string[] = [];
+              const storesList = (sRes.data || []) as Array<Record<string, unknown>>;
+              if (storesList.length > 0) {
+                const items = storesList
+                  .map((s) => {
+                    const st = (Array.isArray(s.stores) ? s.stores[0] : s.stores) as Record<string, unknown> | null;
+                    const label = String(st?.store_name_ne || s.name_ne || st?.store_name_en || s.name_en || s.slug);
+                    const enLabel = String(st?.store_name_en || s.name_en || '');
+                    const loc = s.district ? ` (${String(s.district)})` : '';
+                    return `<li><a href="${canonicalBase}/store/${encodeURIComponent(String(s.slug))}">${escapeHtml(label)}${enLabel && enLabel !== label ? ` — ${escapeHtml(enLabel)}` : ''}</a>${escapeHtml(loc)}</li>`;
+                  })
+                  .join('');
+                sections.push(`<section><h2>Active Cooperatives &amp; Local Producers</h2><ul>${items}</ul></section>`);
+              }
+
+              const prodsList = (pRes.data || []) as Array<Record<string, unknown>>;
+              const filteredProds =
+                normalizedPagePath === '/business' ? prodsList.filter((p) => Boolean(p.b2b_enabled)) : prodsList;
+              if (filteredProds.length > 0) {
+                const items = filteredProds
+                  .map((p) => {
+                    const label = String(p.name_ne || p.name_en || p.slug);
+                    const enLabel = String(p.name_en || '');
+                    const amt = Number(p.discount_price_npr || p.price_npr || 0);
+                    const priceText = amt > 0 ? ` — NPR ${amt}${p.unit_label_ne ? ` / ${String(p.unit_label_ne)}` : ''}` : '';
+                    return `<li><a href="${canonicalBase}/product/${encodeURIComponent(String(p.slug))}">${escapeHtml(label)}${enLabel && enLabel !== label ? ` (${escapeHtml(enLabel)})` : ''}</a>${escapeHtml(priceText)}</li>`;
+                  })
+                  .join('');
+                sections.push(
+                  `<section><h2>${normalizedPagePath === '/business' ? 'Wholesale (B2B) Products' : 'Published Local & Agricultural Products'}</h2><ul>${items}</ul></section>`
+                );
+              }
+              if (sections.length > 0) {
+                extraBodyHtml = `${extraBodyHtml}${sections.join('')}`;
+              }
+            }
+          } catch {
+            // Non-blocking SEO link enrichment
+          }
+        }
+      } else {
+        httpStatus = 404;
+        title = 'पृष्ठ फेला परेन (404) — सहकारी बजार नेपाल';
+        heading = 'यो पृष्ठ फेला परेन (Page Not Found)';
+        bodyText = 'तपाईंले खोज्नुभएको पृष्ठ उपलब्ध छैन।';
+        extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
       }
     } else if (sb && slug) {
       if (type === 'store') {
@@ -371,11 +502,16 @@ export function createExpressApp() {
               description,
               image: [imageUrl],
               url: canonicalUrl,
+              brand: {
+                '@type': 'Organization',
+                name: storeName,
+              },
               offers: {
                 '@type': 'Offer',
                 url: canonicalUrl,
                 priceCurrency: 'NPR',
                 price: activePrice,
+                itemCondition: 'https://schema.org/NewCondition',
                 availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 seller: {
                   '@type': 'Organization',
@@ -497,6 +633,9 @@ export function createExpressApp() {
       'Disallow: /cooperative/',
       'Disallow: /super-admin$',
       'Disallow: /super-admin/',
+      'Disallow: /member-portal$',
+      'Disallow: /member-portal/',
+      'Disallow: /member-join/',
       'Disallow: /api/',
     ];
     res.type('text/plain').send(
@@ -538,8 +677,24 @@ export function createExpressApp() {
         ? 'https://sahakaribazar.com'
         : baseUrl;
 
-    let storeSlugs: string[] = [];
-    let productSlugs: string[] = [];
+    const toLastMod = (raw: unknown): string | null => {
+      if (typeof raw !== 'string' || !raw.trim()) return null;
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+    };
+
+    const entries: Array<{ path: string; lastmod?: string | null }> = [
+      { path: '/' },
+      { path: '/cooperatives' },
+      { path: '/marketplace' },
+      { path: '/business' },
+      { path: '/register-cooperative' },
+      { path: '/about' },
+      { path: '/faq' },
+      { path: '/terms' },
+      { path: '/privacy' },
+    ];
+
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data: activeSubs } = await sb
@@ -553,14 +708,14 @@ export function createExpressApp() {
         const [sRes, pRes] = await Promise.all([
           sb
             .from('cooperatives')
-            .select('slug, stores!inner(is_published)')
+            .select('slug, updated_at, stores!inner(is_published, updated_at)')
             .in('id', activeIds)
             .eq('status', 'approved')
             .is('deleted_at', null)
             .eq('stores.is_published', true),
           sb
             .from('products')
-            .select('slug, cooperatives!inner(status, deleted_at)')
+            .select('slug, updated_at, cooperatives!inner(status, deleted_at)')
             .in('cooperative_id', activeIds)
             .eq('status', 'published')
             .is('deleted_at', null)
@@ -568,29 +723,29 @@ export function createExpressApp() {
             .eq('cooperatives.status', 'approved')
             .is('cooperatives.deleted_at', null),
         ]);
-        storeSlugs = (sRes.data || []).map((s: { slug: string }) => s.slug);
-        productSlugs = (pRes.data || []).map((p: { slug: string }) => p.slug);
+        for (const s of (sRes.data || []) as Array<{ slug: string; updated_at?: string; stores?: { updated_at?: string } | Array<{ updated_at?: string }> }>) {
+          const st = Array.isArray(s.stores) ? s.stores[0] : s.stores;
+          entries.push({
+            path: `/store/${encodeURIComponent(s.slug)}`,
+            lastmod: toLastMod(st?.updated_at || s.updated_at),
+          });
+        }
+        for (const p of (pRes.data || []) as Array<{ slug: string; updated_at?: string }>) {
+          entries.push({
+            path: `/product/${encodeURIComponent(p.slug)}`,
+            lastmod: toLastMod(p.updated_at),
+          });
+        }
       }
     }
 
-    const urls = [
-      '/',
-      '/cooperatives',
-      '/marketplace',
-      '/business',
-      '/register-cooperative',
-      '/track-order',
-      '/about',
-      '/faq',
-      '/terms',
-      '/privacy',
-      ...storeSlugs.map((slug) => `/store/${slug}`),
-      ...productSlugs.map((slug) => `/product/${slug}`),
-    ];
-
     const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${escapeXml(`${canonicalBase}${u}`)}</loc></url>`)
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries
+      .map((e) => {
+        const locTag = `<loc>${escapeXml(`${canonicalBase}${e.path}`)}</loc>`;
+        const modTag = e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : '';
+        return `  <url>${locTag}${modTag}</url>`;
+      })
       .join('\n')}\n</urlset>`;
     res.type('application/xml').send(xml);
   });
@@ -667,24 +822,23 @@ export function createExpressApp() {
     const lines = [
       '# Sahakari Bazar Nepal (सहकारी बजार नेपाल)',
       '',
-      '> Also known as Sahakari Bajar, Sahakari Bajaar, Coop Bazar Nepal, Coop Market Nepal, and Coop Mart Nepal. Sahakari Bazar Nepal is Nepal’s digital retail and B2B marketplace connecting registered cooperatives, coop members, farmers’ groups, women’s producer groups, cottage industries, and home-based individual producers directly with buyers across Nepal.',
+      '> Also known as Sahakari Bajar, Sahakari Bajaar, Coop Bazar Nepal, Coop Market Nepal, and Coop Mart Nepal. Sahakari Bazar Nepal is a cooperative and local producer marketplace in Nepal connecting registered cooperatives, coop members, farmers, women entrepreneurs, producer groups, cottage industries, and home-based producers directly with retail shoppers and B2B wholesale buyers for Nepali agricultural and local products.',
       '',
       '## Key Capabilities',
       '- Direct retail checkout (guest checkout supported) with NPR pricing and token-based order tracking.',
-      '- B2B bulk ordering, Request for Quotation (RFQ), price negotiations, and collaborative Group Orders across multiple cooperatives.',
-      '- Welcomes formal cooperatives, community groups, and phone-verified home-based individual producers (home producers).',
+      '- B2B marketplace in Nepal for wholesale agricultural products, Request for Quotation (RFQ), price negotiations, and collaborative Group Orders across multiple cooperative product suppliers.',
+      '- Welcomes Nepal cooperatives, farmers, women entrepreneurs, community producer groups, and phone-verified home-based individual producers.',
       '- Free during Early Access (with at least 30 days advance notice before any future paid plan).',
       '- Bilingual platform in Nepali (नेपाली) and English.',
       '- Official reference links to Nepal wholesale agricultural market prices (AMPIS Nepal) and Department of Cooperatives (deoc.gov.np).',
       '',
       '## Main Pages',
-      `- [Home](${canonicalBase}/): Overview of Sahakari Bazar Nepal.`,
-      `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative, group, and home-based products.`,
+      `- [Home](${canonicalBase}/): Overview of Sahakari Bazar Nepal — cooperative and local producer marketplace in Nepal.`,
+      `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative products, agricultural products in Nepal, and local producer goods.`,
       `- [Homemade Local Goods](${canonicalBase}/marketplace?orgType=home_based_producer): Discover authentic goods made by home-based individual producers.`,
-      `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore registered cooperatives, producer groups, and home producers by province and district.`,
-      `- [B2B Wholesale & Business Buyers](${canonicalBase}/business): Bulk ordering, RFQ quotations, and direct supplier negotiation.`,
-      `- [Register Organization or Home Shop](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, groups, and home-based producers.`,
-      `- [Track Order](${canonicalBase}/track-order): Track retail orders securely.`,
+      `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore Nepal cooperatives, cooperative product suppliers, producer groups, and home producers by province and district.`,
+      `- [B2B Wholesale & Business Buyers](${canonicalBase}/business): Wholesale agricultural products, bulk ordering, RFQ quotations, and direct supplier negotiation.`,
+      `- [Register Organization or Home Shop](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, women entrepreneurs, groups, and home-based producers.`,
       `- [About](${canonicalBase}/about): Mission and platform overview.`,
       `- [FAQ](${canonicalBase}/faq): Answers on buying, guest checkout, B2B quotations, and seller registration.`,
       `- [Privacy Policy](${canonicalBase}/privacy): Data protection and cookie practices.`,

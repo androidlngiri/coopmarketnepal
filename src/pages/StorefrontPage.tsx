@@ -142,28 +142,85 @@ export function StorefrontPage({ slug }: { slug: string }) {
     const sDesc =
       (lang === 'ne' ? s?.tagline_ne || s?.intro_ne : s?.tagline_en || s?.intro_en) ||
       `${sName} — ${c.district ? `${c.district}, ` : ''}Nepal`;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && sDesc) metaDesc.setAttribute('content', String(sDesc).slice(0, 160));
+    const rawLogo = c.logo_url || s?.banner_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
+    const absLogo = rawLogo.startsWith('http') ? rawLogo : `${window.location.origin}${rawLogo.startsWith('/') ? '' : '/'}${rawLogo}`;
+    const sNameAlt =
+      lang === 'ne'
+        ? s?.store_name_en || c.name_en || ''
+        : s?.store_name_ne || c.name_ne || '';
+    const pageTitle = `${sName} — सहकारी बजार नेपाल`;
+    const pageDesc = String(sDesc).slice(0, 160);
+    const canonicalUrl = `${window.location.origin}/store/${encodeURIComponent(slug)}`;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) return;
+      let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    document.title = pageTitle;
+    setMeta('name', 'description', pageDesc);
+    setMeta('name', 'robots', 'index, follow');
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:title', pageTitle);
+    setMeta('property', 'og:description', pageDesc);
+    setMeta('property', 'og:image', absLogo);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('name', 'twitter:title', pageTitle);
+    setMeta('name', 'twitter:description', pageDesc);
+    setMeta('name', 'twitter:image', absLogo);
 
     const scriptId = 'ld-json-store';
     document.getElementById(scriptId)?.remove();
     const script = document.createElement('script');
     script.id = scriptId;
     script.type = 'application/ld+json';
-    const rawLogo = c.logo_url || s?.banner_url || `${window.location.origin}/images/og-sahakari-bazar.jpg`;
-    const absLogo = rawLogo.startsWith('http') ? rawLogo : `${window.location.origin}${rawLogo.startsWith('/') ? '' : '/'}${rawLogo}`;
     script.textContent = JSON.stringify({
       '@context': 'https://schema.org',
-      '@type': 'Store',
-      name: sName,
-      description: String(sDesc).slice(0, 260),
-      url: `${window.location.origin}/store/${slug}`,
-      image: absLogo,
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: c.district || undefined,
-        addressCountry: 'NP',
-      },
+      '@graph': [
+        {
+          '@type': 'Store',
+          name: sName,
+          ...(sNameAlt && sNameAlt !== sName ? { alternateName: sNameAlt } : {}),
+          description: String(sDesc).slice(0, 260),
+          url: canonicalUrl,
+          image: absLogo,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: c.district || undefined,
+            addressRegion: c.province || undefined,
+            addressCountry: 'NP',
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: lang === 'ne' ? 'गृहपृष्ठ' : 'Home',
+              item: `${window.location.origin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: lang === 'ne' ? 'सहकारी निर्देशिका' : 'Cooperatives',
+              item: `${window.location.origin}/cooperatives`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: sName,
+              item: canonicalUrl,
+            },
+          ],
+        },
+      ],
     });
     document.head.appendChild(script);
     return () => {

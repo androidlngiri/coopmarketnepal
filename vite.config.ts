@@ -78,12 +78,26 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webp,jpg}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webp}'],
           globIgnores: ['**/node_modules/**/*', 'sw.js', 'workbox-*.js'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
+            {
+              urlPattern: /\/images\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'static-showcase-images',
+                expiration: {
+                  maxEntries: 24,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
