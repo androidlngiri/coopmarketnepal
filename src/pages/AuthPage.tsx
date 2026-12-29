@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
+import { validateNewPassword } from '../lib/password-policy';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
@@ -265,6 +266,7 @@ export function AuthPage() {
     setOtpNotice('');
     const res = await apiFetch<{
       ok?: boolean;
+      genericNotice?: boolean;
       smsSent?: boolean;
       cooldownSeconds?: number;
       localOtpNotice?: string;
@@ -280,11 +282,23 @@ export function AuthPage() {
       setFormError(msg);
       return;
     }
+    const nextCooldown = Number(res.data.cooldownSeconds) || 90;
     if (res.data.localOtpNotice) {
       setLoginOtpSentTo(normalizedDigits);
       setOtpNotice(res.data.localOtpNotice);
-      setOtpCooldown(60);
+      setOtpCooldown(nextCooldown);
       window.setTimeout(() => loginOtpRef.current?.focus(), 80);
+      return;
+    }
+    if (res.data.genericNotice) {
+      setLoginOtpSentTo(normalizedDigits);
+      setOtpCooldown(nextCooldown);
+      window.setTimeout(() => loginOtpRef.current?.focus(), 80);
+      toast.success(
+        lang === 'ne'
+          ? 'यदि यो नम्बरमा सक्रिय खाता छ भने ६-अंकको OTP पठाइएको छ।'
+          : 'If an active account matches this number, a 6-digit OTP has been sent.'
+      );
       return;
     }
     if (!res.data.smsSent) {
@@ -297,7 +311,7 @@ export function AuthPage() {
       return;
     }
     setLoginOtpSentTo(normalizedDigits);
-    setOtpCooldown(60);
+    setOtpCooldown(nextCooldown);
     window.setTimeout(() => loginOtpRef.current?.focus(), 80);
     toast.success(lang === 'ne' ? '६-अंकको OTP पठाइयो।' : '6-digit OTP sent.');
   };
@@ -332,10 +346,11 @@ export function AuthPage() {
       setFormError(msg);
       return;
     }
+    const resetCooldown = Number(res.data.cooldownSeconds) || 90;
     if (res.data.localOtpNotice) {
       setResetOtpSent(true);
       setOtpNotice(res.data.localOtpNotice);
-      setOtpCooldown(60);
+      setOtpCooldown(resetCooldown);
       window.setTimeout(() => resetOtpRef.current?.focus(), 80);
       return;
     }
@@ -349,11 +364,11 @@ export function AuthPage() {
       return;
     }
     setResetOtpSent(true);
-    setOtpCooldown(60);
+    setOtpCooldown(resetCooldown);
     window.setTimeout(() => resetOtpRef.current?.focus(), 80);
     toast.success(
       lang === 'ne'
-        ? '६-अंकको OTP पठाइयो।'
+        ? 'यदि खाता सक्रिय छ र मोबाइल नम्बर दर्ता छ भने ६-अंकको OTP पठाइएको छ।'
         : '6-digit OTP sent if account matches.'
     );
   };
@@ -369,10 +384,9 @@ export function AuthPage() {
       );
       return;
     }
-    if (resetForm.newPassword.length < 6) {
-      setFormError(
-        lang === 'ne' ? 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' : 'Password must be at least 6 characters.'
-      );
+    const resetPassError = validateNewPassword(resetForm.newPassword, lang);
+    if (resetPassError) {
+      setFormError(resetPassError);
       return;
     }
     if (resetForm.newPassword !== resetForm.confirmPassword) {
@@ -480,10 +494,9 @@ export function AuthPage() {
         return;
       }
     }
-    if (buyerForm.password.length < 6) {
-      setFormError(
-        lang === 'ne' ? 'पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' : 'Password must be at least 6 characters.'
-      );
+    const buyerPassError = validateNewPassword(buyerForm.password, lang);
+    if (buyerPassError) {
+      setFormError(buyerPassError);
       return;
     }
     setLoading(true);
@@ -510,6 +523,11 @@ export function AuthPage() {
   const handleProvisionAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    const adminPassError = validateNewPassword(adminForm.password, lang);
+    if (adminPassError) {
+      setFormError(adminPassError);
+      return;
+    }
     setLoading(true);
     const res = await apiFetch('/api/auth/bootstrap-admin', {
       method: 'POST',
@@ -818,11 +836,16 @@ export function AuthPage() {
 
                   <PasswordField
                     id="reset-new-password"
-                    label={lang === 'ne' ? 'नयाँ पासवर्ड (कम्तीमा ६ अक्षर) *' : 'New Password (min 6 chars) *'}
+                    label={lang === 'ne' ? 'नयाँ पासवर्ड (कम्तीमा ८ अक्षर) *' : 'New Password (min 8 chars) *'}
                     value={resetForm.newPassword}
                     onChange={(v) => setResetForm({ ...resetForm, newPassword: v })}
                     autoComplete="new-password"
-                    minLength={6}
+                    minLength={8}
+                    hint={
+                      lang === 'ne'
+                        ? 'सजिला पासवर्ड (जस्तै 12345678 वा password) नराख्नुहोस्।'
+                        : 'Avoid common passwords like 12345678 or password.'
+                    }
                     lang={lang}
                   />
 
@@ -832,7 +855,7 @@ export function AuthPage() {
                     value={resetForm.confirmPassword}
                     onChange={(v) => setResetForm({ ...resetForm, confirmPassword: v })}
                     autoComplete="new-password"
-                    minLength={6}
+                    minLength={8}
                     lang={lang}
                     hint={
                       resetPasswordsEntered
@@ -962,8 +985,8 @@ export function AuthPage() {
                   {loginOtpSentTo && (
                     <p className="text-[13px] text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-3 py-1.5">
                       {lang === 'ne'
-                        ? `तपाईंको ${loginOtpSentTo} मा ६-अंकको OTP पठाइएको छ।`
-                        : `A 6-digit OTP has been sent to ${loginOtpSentTo}.`}
+                        ? `यदि ${loginOtpSentTo} मा सक्रिय खाता छ भने ६-अंकको OTP पठाइएको छ।`
+                        : `If an active account exists for ${loginOtpSentTo}, a 6-digit OTP has been sent.`}
                     </p>
                   )}
                   {otpNotice && (
@@ -994,11 +1017,19 @@ export function AuthPage() {
                   ) : (
                     <p className="text-[13px] text-[#4B5563]">
                       {lang === 'ne'
-                        ? 'माथि मोबाइल नम्बर लेखेर "OTP पठाउनुहोस्" थिचेपछि ६-अंकको कोड राख्ने बक्स खुल्नेछ।'
-                        : 'Enter your mobile number and tap "Send OTP" above to reveal the 6-digit code input.'}
+                        ? 'माथि मोबाइल नम्बर लेखेर "OTP पठाउनुहोस्" थिच्नुहोस्। दैनिक छिटो र नि:शुल्क लगइनका लागि ड्यासबोर्डबाट पासवर्ड सेट गर्नु राम्रो हुन्छ।'
+                        : 'Enter your mobile number and tap "Send OTP" above. Setting a password in your dashboard enables faster future sign-ins.'}
                     </p>
                   )}
                 </div>
+              )}
+
+              {loginMode === 'password' && (
+                <p className="text-xs text-[#4B5563]">
+                  {lang === 'ne'
+                    ? 'OTP बाट दर्ता भएका सहकारी/सदस्यले पासवर्ड याद नभए माथिको "मोबाइल OTP बाट प्रवेश" प्रयोग गर्न सक्नुहुन्छ।'
+                    : 'Registered via OTP? Tap "Use Mobile OTP" above to sign in anytime.'}
+                </p>
               )}
 
               <Button type="submit" className="w-full h-10" disabled={loading}>
@@ -1092,8 +1123,12 @@ export function AuthPage() {
                 value={buyerForm.password}
                 onChange={(v) => setBuyerForm({ ...buyerForm, password: v })}
                 autoComplete="new-password"
-                minLength={6}
-                hint={lang === 'ne' ? 'कम्तीमा ६ अक्षर वा अंक राख्नुहोस्।' : 'Use at least 6 characters.'}
+                minLength={8}
+                hint={
+                  lang === 'ne'
+                    ? 'कम्तीमा ८ अक्षर (12345678 वा password जस्ता सजिला शब्द नराख्नुहोस्)।'
+                    : 'Use at least 8 characters. Avoid common words or sequences.'
+                }
                 lang={lang}
               />
 

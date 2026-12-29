@@ -23,6 +23,7 @@ import {
   parseBsDateInput,
 } from '../../lib/bs-date';
 import { COOP_TYPES } from '../../lib/i18n';
+import { validateNewPassword } from '../../lib/password-policy';
 import { apiFetch } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input, Select } from '../ui/input';
@@ -263,8 +264,9 @@ export function OrgVerificationAndDocsPanel({
 
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 6) {
-      toast.error(lang === 'ne' ? 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' : 'Password must be at least 6 characters.');
+    const passError = validateNewPassword(newPassword, lang);
+    if (passError) {
+      toast.error(passError);
       return;
     }
     setSavingPassword(true);
@@ -1132,11 +1134,11 @@ export function OrgVerificationAndDocsPanel({
           <form onSubmit={handleSavePassword} className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-col sm:flex-row gap-3 sm:items-end">
             <div className="flex-1">
               <label className="block text-xs font-medium text-[#18181B] mb-1">
-                {lang === 'ne' ? 'नयाँ पासवर्ड (कम्तीमा ६ अक्षर)' : 'New Password (min 6 characters)'}
+                {lang === 'ne' ? 'नयाँ पासवर्ड (कम्तीमा ८ अक्षर)' : 'New Password (min 8 characters)'}
               </label>
               <Input
                 type="password"
-                minLength={6}
+                minLength={8}
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}

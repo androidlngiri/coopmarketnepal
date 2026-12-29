@@ -94,6 +94,7 @@ export function MemberJoinPage({ code }: { code: string }) {
     setSendingOtp(true);
     const res = await apiFetch<{
       ok: boolean;
+      alreadyVerified?: boolean;
       smsSent: boolean;
       cooldownSeconds?: number;
       localOtpNotice?: string;
@@ -106,8 +107,16 @@ export function MemberJoinPage({ code }: { code: string }) {
       if (res.error) toast.error(res.error);
       return;
     }
+    if (res.data.alreadyVerified) {
+      toast.success(
+        lang === 'ne'
+          ? 'तपाईंको मोबाइल नम्बर पहिले नै प्रमाणित छ — OTP चाहिँदैन।'
+          : 'Your mobile number is already verified — no OTP needed.'
+      );
+      return;
+    }
     setOtpSent(true);
-    setCooldown(res.data.cooldownSeconds || 60);
+    setCooldown(res.data.cooldownSeconds || 90);
     toast.success(
       res.data.smsSent
         ? lang === 'ne'

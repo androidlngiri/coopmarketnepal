@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { scoreSmartMatch } from '../../shared/smart-search';
+import { validateNewPassword } from '../lib/password-policy';
 import {
   ArrowDown,
   ArrowUp,
@@ -4430,6 +4431,8 @@ export function CooperativeDashboardPage() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                const staffPassErr = validateNewPassword(newStaff.password, lang);
+                if (staffPassErr) return toast.error(staffPassErr);
                 const res = await apiFetch('/api/coop-dashboard/staff', {
                   method: 'POST',
                   body: JSON.stringify({
@@ -4513,7 +4516,8 @@ export function CooperativeDashboardPage() {
                 <Input
                   required
                   type="password"
-                  placeholder={lang === 'ne' ? 'पासवर्ड' : 'Password'}
+                  minLength={8}
+                  placeholder={lang === 'ne' ? 'पासवर्ड (कम्तीमा ८ अक्षर)' : 'Password (min 8 chars)'}
                   value={newStaff.password}
                   onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
                 />

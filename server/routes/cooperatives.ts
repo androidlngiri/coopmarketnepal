@@ -13,6 +13,7 @@ import {
   translateOrganizationNameWithGemini,
 } from '../gemini.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
+import { validateNewPassword } from '../services/password-policy.ts';
 import { getOrgTypeDef, isValidOrgType } from '../../shared/organization-types.ts';
 
 export const cooperativesRouter = Router();
@@ -206,7 +207,8 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
   const cleanToleAddress = String(toleAddress || '').trim();
   const cleanRepName = String(authorizedRepName || '').trim();
   const cleanRepDesignation = String(authorizedRepDesignation || '').trim() || (cleanRepName ? orgDef.repTitleNe : '');
-  const hasExplicitPassword = Boolean(password && String(password).length >= 6);
+  const explicitPasswordStr = password ? String(password) : '';
+  const hasExplicitPassword = explicitPasswordStr.length > 0;
 
   if (!hasOrgName || !contactPhone) {
     return res.status(400).json({
@@ -214,10 +216,11 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     });
   }
 
-  if (password && String(password).length > 0 && String(password).length < 6) {
-    return res.status(400).json({
-      error: 'पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।',
-    });
+  if (hasExplicitPassword) {
+    const passCheck = validateNewPassword(explicitPasswordStr);
+    if (!passCheck.valid) {
+      return res.status(400).json({ error: passCheck.error });
+    }
   }
 
   if (!req.authUser && (!otpCode || String(otpCode).trim().length < 4)) {

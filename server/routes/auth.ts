@@ -15,6 +15,7 @@ import {
   verifySupabaseUserPassword,
 } from '../supabase-admin.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
+import { validateNewPassword } from '../services/password-policy.ts';
 
 export const authRouter = Router();
 
@@ -90,10 +91,14 @@ authRouter.post('/bootstrap-admin', rateLimit('bootstrap', 5, 15 * 60 * 1000), a
     return res.status(403).json({ error: 'अमान्य बुटस्ट्र्याप गोप्य कुञ्जी।' });
   }
 
-  if (!fullName || !email || !password || String(password).length < 8) {
+  if (!fullName || !email || !password) {
     return res.status(400).json({
-      error: 'पूरा नाम, इमेल र कम्तीमा ८ अक्षरको पासवर्ड आवश्यक छ।',
+      error: 'पूरा नाम, इमेल र कम्तीमा ८ अक्षरको बलियो पासवर्ड आवश्यक छ।',
     });
+  }
+  const adminPassCheck = validateNewPassword(password);
+  if (!adminPassCheck.valid) {
+    return res.status(400).json({ error: adminPassCheck.error });
   }
 
   const normalizedPhone = phone ? normalizeNepalPhone(String(phone)) : null;
@@ -146,12 +151,39 @@ authRouter.post('/bootstrap-admin', rateLimit('bootstrap', 5, 15 * 60 * 1000), a
   res.status(201).json({ user });
 });
 
-authRouter.post('/otp/request', rateLimit('otp_req', 8, 10 * 60 * 1000), async (req, res) => {
+authRouter.post('/otp/request', rateLimit('otp_req', 5, 10 * 60 * 1000), async (req, res) => {
   const { phone, purpose } = req.body || {};
   const allowedPurposes = ['coop_registration', 'login', 'guest_checkout', 'phone_change'];
   if (!phone || !allowedPurposes.includes(purpose)) {
     return res.status(400).json({ error: 'मान्य मोबाइल नम्बर र उद्देश्य आवश्यक छ।' });
   }
+
+  // Save SMS tokens: for login OTP, never send an SMS if no active account matches that mobile number.
+  // Return a uniform response to prevent phone-number enumeration.
+  if (purpose === 'login') {
+    const normalizedPhone = normalizeNepalPhone(String(phone));
+    if (!isValidNepalMobile(normalizedPhone)) {
+      return res.status(400).json({ error: 'अमान्य नेपाली मोबाइल नम्बर (९८/९७/९६ बाट सुरु हुने १० अंक आवश्यक)।' });
+    }
+    const sb = requireSupabaseAdmin();
+    const { data: matchedUser } = await sb
+      .from('profiles')
+      .select('id, is_active')
+      .eq('phone', normalizedPhone)
+      .limit(1)
+      .maybeSingle();
+
+    if (!matchedUser || !matchedUser.is_active) {
+      return res.json({
+        ok: true,
+        genericNotice: true,
+        smsSent: false,
+        cooldownSeconds: 90,
+        expiresInSeconds: 300,
+      });
+    }
+  }
+
   const result = await issueOtp({
     phone: String(phone),
     purpose,
@@ -180,8 +212,12 @@ authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), a
   if (typeof hpField === 'string' && hpField.trim().length > 0) {
     return res.status(400).json({ error: 'अमान्य अनुरोध।' });
   }
-  if (!fullName || String(fullName).trim().length < 2 || !password || String(password).length < 6 || (!email && !phone)) {
-    return res.status(400).json({ error: 'नाम, इमेल वा फोन र कम्तीमा ६ अक्षरको पासवर्ड आवश्यक छ।' });
+  if (!fullName || String(fullName).trim().length < 2 || !password || (!email && !phone)) {
+    return res.status(400).json({ error: 'नाम, इमेल वा फोन र कम्तीमा ८ अक्षरको बलियो पासवर्ड आवश्यक छ।' });
+  }
+  const buyerPassCheck = validateNewPassword(password);
+  if (!buyerPassCheck.valid) {
+    return res.status(400).json({ error: buyerPassCheck.error });
   }
 
   const normalizedPhone = phone ? normalizeNepalPhone(String(phone)) : null;
@@ -235,8 +271,6 @@ authRouter.post('/register-buyer', rateLimit('reg_buyer', 10, 15 * 60 * 1000), a
     bodyNe: `${cleanName} (${contact}) ले क्रेता खाता खोल्नुभएको छ।`,
     bodyEn: `${cleanName} (${contact}) created a new buyer account.`,
     actionUrl: '/super-admin?tab=users',
-    smsText: `Sahakari Bazar Nepal Alert: New Buyer ${cleanName} (${contact}) registered.`,
-    smsPurpose: 'admin_alert_buyer_registered',
   });
 
   res.status(201).json({ user });
@@ -268,6 +302,9 @@ authRouter.post('/login', rateLimit('login', 15, 10 * 60 * 1000), async (req, re
     return res.status(401).json({ error: 'गलत इमेल/फोन वा पासवर्ड।' });
   }
 
+  const currentIp = req.ip || null;
+  const currentUa = req.get('user-agent')?.slice(0, 200) || null;
+
   if (mode === 'otp') {
     if (!user.phone || !otpCode) {
       return res.status(400).json({ error: 'OTP लगइनका लागि दर्ता भएको मोबाइल नम्बर र कोड आवश्यक छ।' });
@@ -282,9 +319,69 @@ authRouter.post('/login', rateLimit('login', 15, 10 * 60 * 1000), async (req, re
       return res.status(401).json({ error: otpCheck.error || 'गलत OTP कोड।' });
     }
   } else {
+    // Per-account failed password lockout (0 SMS cost): block after 8 failures in the last 15 min
+    const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { data: recentLogs } = await sb
+      .from('login_activities')
+      .select('success, created_at, failure_reason')
+      .eq('user_id', String(user.id))
+      .gt('created_at', fifteenMinAgo)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    let consecutivePasswordFailures = 0;
+    for (const row of recentLogs || []) {
+      if (row.success) break;
+      if (row.failure_reason === 'invalid_password') {
+        consecutivePasswordFailures += 1;
+      }
+    }
+    if (consecutivePasswordFailures >= 8) {
+      await logAttempt(false, 'account_locked_password');
+      return res.status(429).json({
+        error: 'धेरै पटक गलत पासवर्ड हालिएकोले सुरक्षा कारणले पासवर्ड लगइन १५ मिनेटका लागि अस्थायी रूपमा रोकिएको छ। कृपया केही समयपछि वा OTP बाट प्रयास गर्नुहोस्।',
+      });
+    }
+
     if (!password || !(await verifySupabaseUserPassword(String(user.id), String(password)))) {
       await logAttempt(false, 'invalid_password');
       return res.status(401).json({ error: 'गलत इमेल/फोन वा पासवर्ड।' });
+    }
+  }
+
+  // Zero-SMS in-app new-device login alert for cooperative admins, staff, and super admins
+  if (
+    user.role === 'cooperative_admin' ||
+    user.role === 'cooperative_staff' ||
+    user.role === 'super_admin'
+  ) {
+    try {
+      const { data: prevLogins } = await sb
+        .from('login_activities')
+        .select('ip_address, user_agent')
+        .eq('user_id', String(user.id))
+        .eq('success', true)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (prevLogins && prevLogins.length > 0) {
+        const recognized = prevLogins.some(
+          (row) => row.ip_address === currentIp && row.user_agent === currentUa
+        );
+        if (!recognized) {
+          await sb.from('notifications').insert({
+            recipient_user_id: String(user.id),
+            type: 'security_new_device_login',
+            title_ne: 'नयाँ डिभाइसबाट लगइन भयो',
+            title_en: 'New Device Sign-In Detected',
+            body_ne: `तपाईंको खातामा नयाँ डिभाइस वा स्थान (${currentIp || 'अज्ञात IP'}) बाट लगइन भएको छ। यदि यो तपाईं होइन भने तुरुन्त पासवर्ड परिवर्तन गर्नुहोस्।`,
+            body_en: `Your account was signed in from a new device or IP (${currentIp || 'unknown'}). Change your password if this was not you.`,
+            action_url: user.role === 'super_admin' ? '/super-admin' : '/cooperative',
+          });
+        }
+      }
+    } catch {
+      // Non-blocking security alert safeguard
     }
   }
 
@@ -396,8 +493,9 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
     return res.status(400).json({ error: 'इमेल/फोन, OTP कोड र नयाँ पासवर्ड सबै आवश्यक छन्।' });
   }
 
-  if (String(newPassword).length < 6) {
-    return res.status(400).json({ error: 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' });
+  const resetPassCheck = validateNewPassword(newPassword);
+  if (!resetPassCheck.valid) {
+    return res.status(400).json({ error: resetPassCheck.error });
   }
 
   const sb = requireSupabaseAdmin();
@@ -414,9 +512,6 @@ authRouter.post('/password-reset/confirm', rateLimit('pwd_reset_conf', 10, 10 * 
       return res.status(403).json({
         error: 'सुपर एडमिन खाताको पासवर्ड सुरक्षा कारणले SMS OTP बाट रिसेट गर्न मिल्दैन। कृपया प्रशासक कन्सोलबाट पुनःस्थापना गर्नुहोस्।',
       });
-    }
-    if (String(newPassword).length < 8) {
-      return res.status(400).json({ error: 'सुपर एडमिन पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।' });
     }
   }
 

@@ -23,6 +23,7 @@ import {
 } from '../supabase-admin.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
+import { validateNewPassword } from '../services/password-policy.ts';
 import { isValidOrgType } from '../../shared/organization-types.ts';
 import {
   buildMemberRecord,
@@ -401,8 +402,9 @@ coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('man
   const hasNewPassword = b.newPassword !== undefined && String(b.newPassword).length > 0;
   if (hasNewPassword) {
     const rawPass = String(b.newPassword);
-    if (rawPass.length < 6 || rawPass.length > 100) {
-      return res.status(400).json({ error: 'नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।' });
+    const passCheck = validateNewPassword(rawPass);
+    if (!passCheck.valid) {
+      return res.status(400).json({ error: passCheck.error });
     }
     const { error: passErr } = await sb.auth.admin.updateUserById(req.authUser!.id, {
       password: rawPass,
@@ -2071,8 +2073,12 @@ coopDashboardRouter.post('/staff', requireCooperativeAccess('manage_staff'), asy
   }
 
   const { fullName, email, phone, password, staffRole, permissions } = req.body || {};
-  if (!fullName || !password || String(password).length < 6 || (!email && !phone)) {
-    return res.status(400).json({ error: 'कर्मचारीको नाम, इमेल/फोन र कम्तीमा ६ अक्षरको पासवर्ड आवश्यक छ।' });
+  if (!fullName || !password || (!email && !phone)) {
+    return res.status(400).json({ error: 'कर्मचारीको नाम, इमेल/फोन र कम्तीमा ८ अक्षरको बलियो पासवर्ड आवश्यक छ।' });
+  }
+  const staffPassCheck = validateNewPassword(password);
+  if (!staffPassCheck.valid) {
+    return res.status(400).json({ error: staffPassCheck.error });
   }
 
   const cleanEmail = email ? String(email).trim().toLowerCase() : null;

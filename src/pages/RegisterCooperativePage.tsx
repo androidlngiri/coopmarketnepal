@@ -146,9 +146,10 @@ export function RegisterCooperativePage() {
       toast.error(res.error || (lang === 'ne' ? 'OTP पठाउन सकिएन।' : 'Failed to send OTP.'));
       return;
     }
+    const nextCooldown = Number(res.data.cooldownSeconds) || 90;
     if (res.data.localOtpNotice) {
       setOtpSent(true);
-      setOtpCooldown(60);
+      setOtpCooldown(nextCooldown);
       setOtpNotice(res.data.localOtpNotice);
       window.setTimeout(() => otpInputRef.current?.focus(), 80);
       return;
@@ -163,7 +164,7 @@ export function RegisterCooperativePage() {
       return;
     }
     setOtpSent(true);
-    setOtpCooldown(60);
+    setOtpCooldown(nextCooldown);
     window.setTimeout(() => otpInputRef.current?.focus(), 80);
     toast.success(lang === 'ne' ? 'Akash SMS मार्फत ६-अंकको OTP पठाइयो।' : '6-digit OTP sent via Akash SMS.');
   };

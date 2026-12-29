@@ -221,7 +221,7 @@ export async function issueOtp(params: {
     };
   }
 
-  // Resend cooldown: 60 seconds (scoped so password_reset and login don't block each other's flow)
+  // Resend cooldown: 90 seconds (scoped so password_reset and login don't block each other's flow)
   const { data: recentRows } = await sb
     .from('otp_verifications')
     .select('created_at, code_hash')
@@ -238,12 +238,12 @@ export async function issueOtp(params: {
 
   if (matchingRecent) {
     const elapsedSec = (Date.now() - new Date(String(matchingRecent.created_at)).getTime()) / 1000;
-    if (elapsedSec < 60) {
+    if (elapsedSec < 90) {
       return {
         ok: false,
         statusCode: 429,
-        error: `कृपया ${Math.ceil(60 - elapsedSec)} सेकेन्ड पर्खनुहोस्।`,
-        cooldownSeconds: Math.ceil(60 - elapsedSec),
+        error: `कृपया ${Math.ceil(90 - elapsedSec)} सेकेन्ड पर्खनुहोस्।`,
+        cooldownSeconds: Math.ceil(90 - elapsedSec),
         smsConfigured: isAkashSmsConfigured(),
         smsSent: false,
         expiresInSeconds: 0,
@@ -251,7 +251,7 @@ export async function issueOtp(params: {
     }
   }
 
-  // Hourly rate limit: max 5 OTPs per phone per hour
+  // Hourly rate limit: max 3 OTPs per phone per hour (protects SMS tokens)
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const { count: hourlyCount } = await sb
     .from('otp_verifications')
@@ -259,11 +259,30 @@ export async function issueOtp(params: {
     .eq('phone', phone)
     .gt('created_at', oneHourAgo);
 
-  if ((hourlyCount || 0) >= 5) {
+  if ((hourlyCount || 0) >= 3) {
     return {
       ok: false,
       statusCode: 429,
       error: 'अत्यधिक OTP अनुरोध। कृपया १ घण्टापछि पुनः प्रयास गर्नुहोस्।',
+      smsConfigured: isAkashSmsConfigured(),
+      smsSent: false,
+      expiresInSeconds: 0,
+    };
+  }
+
+  // Daily rate limit: max 5 OTPs per phone per 24 hours (prevents slow token drain)
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: dailyCount } = await sb
+    .from('otp_verifications')
+    .select('*', { count: 'exact', head: true })
+    .eq('phone', phone)
+    .gt('created_at', oneDayAgo);
+
+  if ((dailyCount || 0) >= 5) {
+    return {
+      ok: false,
+      statusCode: 429,
+      error: 'आजको OTP सीमा (५ पटक) पूरा भएको छ। कृपया पासवर्ड प्रयोग गर्नुहोस् वा भोलि प्रयास गर्नुहोस्।',
       smsConfigured: isAkashSmsConfigured(),
       smsSent: false,
       expiresInSeconds: 0,
@@ -341,6 +360,7 @@ export async function issueOtp(params: {
     ok: true,
     smsConfigured: smsResult.configured,
     smsSent: smsResult.sent,
+    cooldownSeconds: 90,
     expiresInSeconds: 300,
     ...(!smsResult.configured && isLocalDev
       ? {

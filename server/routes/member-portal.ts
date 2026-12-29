@@ -107,6 +107,19 @@ memberPortalRouter.post('/join/send-otp', requireAuth, rateLimit('member_join_ot
       return res.status(400).json({ error: 'कृपया मान्य १०-अङ्कको नेपाली मोबाइल नम्बर (97/98...) प्रविष्ट गर्नुहोस्।' });
     }
 
+    const authUser = req.authUser!;
+    const accountPhoneNorm = authUser.phone ? normalizeNepalPhone(authUser.phone) : '';
+    if (authUser.phone_verified_at && accountPhoneNorm && accountPhoneNorm === normalizedPhone) {
+      return res.json({
+        ok: true,
+        alreadyVerified: true,
+        smsSent: false,
+        smsConfigured: true,
+        expiresInSeconds: 0,
+        cooldownSeconds: 0,
+      });
+    }
+
     const result = await issueOtp({
       phone: normalizedPhone,
       purpose: 'phone_change',
@@ -123,7 +136,7 @@ memberPortalRouter.post('/join/send-otp', requireAuth, rateLimit('member_join_ot
       smsSent: result.smsSent,
       smsConfigured: result.smsConfigured,
       expiresInSeconds: result.expiresInSeconds,
-      cooldownSeconds: result.cooldownSeconds ?? 60,
+      cooldownSeconds: result.cooldownSeconds ?? 90,
       ...(result.localOtpNotice ? { localOtpNotice: result.localOtpNotice } : {}),
     });
   } catch (err) {
