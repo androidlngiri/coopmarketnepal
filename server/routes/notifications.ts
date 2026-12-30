@@ -25,7 +25,7 @@ notificationsRouter.get('/', async (req, res) => {
       .from('notifications')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(25);
+      .limit(50);
 
     if (user.cooperative_id) {
       notifQuery = notifQuery.or(`recipient_user_id.eq.${user.id},cooperative_id.eq.${user.cooperative_id}`);
@@ -40,7 +40,8 @@ notificationsRouter.get('/', async (req, res) => {
     const smartAlerts: SmartAlertItem[] = [];
 
     if (user.role === 'super_admin') {
-      const [pendingCoopsRes, pendingPaysRes, openTicketsRes] = await Promise.all([
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const [pendingCoopsRes, pendingPaysRes, openTicketsRes, failedSmsRes] = await Promise.all([
         sb
           .from('cooperatives')
           .select('*', { count: 'exact', head: true })
@@ -48,11 +49,17 @@ notificationsRouter.get('/', async (req, res) => {
           .is('deleted_at', null),
         sb.from('subscription_payments').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
         sb.from('support_tickets').select('*', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
+        sb
+          .from('sms_logs')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'failed')
+          .gt('created_at', oneDayAgo),
       ]);
 
       const pendingCoops = pendingCoopsRes.count || 0;
       const pendingPays = pendingPaysRes.count || 0;
       const openTickets = openTicketsRes.count || 0;
+      const failedSms = failedSmsRes.count || 0;
 
       if (pendingCoops > 0) {
         smartAlerts.push({
@@ -74,6 +81,17 @@ notificationsRouter.get('/', async (req, res) => {
           body_ne: 'सहकारी सदस्यता नवीकरण भौचर पुष्टि गर्नुहोस्।',
           body_en: 'Verify cooperative subscription payment vouchers.',
           action_url: '/super-admin?tab=plans',
+        });
+      }
+      if (failedSms > 0) {
+        smartAlerts.push({
+          id: 'alert_failed_sms',
+          severity: 'warning',
+          title_ne: `पछिल्लो २४ घण्टामा ${failedSms} SMS असफल / समीक्षामा`,
+          title_en: `${failedSms} Failed / Held SMS (Last 24h)`,
+          body_ne: 'लग्स ट्याबमा SMS वितरण वा Aakash समीक्षा स्थिति हेर्नुहोस्।',
+          body_en: 'Check SMS delivery or Aakash review status in Logs.',
+          action_url: '/super-admin?tab=logs',
         });
       }
       if (openTickets > 0) {
@@ -195,6 +213,32 @@ notificationsRouter.post('/read-all', async (req, res) => {
       .or(`recipient_user_id.eq.${user.id},cooperative_id.eq.${user.cooperative_id}`);
   } else {
     await sb.from('notifications').update({ is_read: true }).eq('recipient_user_id', user.id);
+  }
+  res.json({ ok: true });
+});
+
+notificationsRouter.post('/read-batch', async (req, res) => {
+  const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+  const ids = rawIds
+    .filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0)
+    .slice(0, 100);
+  if (ids.length === 0) {
+    return res.status(400).json({ error: 'सूचना ID आवश्यक छ।' });
+  }
+  const sb = requireSupabaseAdmin();
+  const user = req.authUser!;
+  if (user.cooperative_id) {
+    await sb
+      .from('notifications')
+      .update({ is_read: true })
+      .in('id', ids)
+      .or(`recipient_user_id.eq.${user.id},cooperative_id.eq.${user.cooperative_id}`);
+  } else {
+    await sb
+      .from('notifications')
+      .update({ is_read: true })
+      .in('id', ids)
+      .eq('recipient_user_id', user.id);
   }
   res.json({ ok: true });
 });

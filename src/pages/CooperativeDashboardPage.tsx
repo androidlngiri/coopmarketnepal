@@ -65,7 +65,6 @@ import {
   type ProductRichFormFields,
 } from '../components/coop/ProductRichFieldsEditor';
 import type { ProductAiDetails } from '../components/ProductCard';
-import { NotificationBell } from '../components/NotificationBell';
 import { B2BWorkspaceTab } from '../components/b2b/B2BWorkspaceTab';
 import { DashboardLaunchChecklist } from '../components/coop/DashboardLaunchChecklist';
 import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationAndDocsPanel';
@@ -1463,7 +1462,6 @@ export function CooperativeDashboardPage() {
               </p>
             </div>
           </div>
-          <NotificationBell compact />
         </div>
 
         <nav className="space-y-1">

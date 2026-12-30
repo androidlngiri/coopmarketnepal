@@ -32,7 +32,6 @@ import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { DataCleanupMaintenancePanel } from '../components/admin/DataCleanupMaintenancePanel';
 import { AdminOutreachTab } from '../components/admin/AdminOutreachTab';
 import { AdminB2BMonitorTab } from '../components/admin/AdminB2BMonitorTab';
-import { NotificationBell } from '../components/NotificationBell';
 import { toast } from 'sonner';
 
 type AdminTab = 'overview' | 'cooperatives' | 'outreach' | 'b2b' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
@@ -405,7 +404,6 @@ export function SuperAdminDashboardPage() {
             <p className="font-semibold text-sm text-[#18181B] truncate">{user.full_name}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <NotificationBell compact />
             <Button
               type="button"
               size="sm"
