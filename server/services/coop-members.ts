@@ -52,6 +52,7 @@ export interface MemberInviteConfig {
   code: string;
   code_hash: string;
   enabled: boolean;
+  is_custom?: boolean;
   require_join_approval: boolean;
   require_otp_verification: boolean;
   created_at: string;
@@ -229,7 +230,8 @@ export async function getMemberInvite(
     code: String(parsed.code),
     code_hash: String(parsed.code_hash),
     enabled: parsed.enabled !== false,
-    require_join_approval: parsed.require_join_approval !== false,
+    is_custom: Boolean(parsed.is_custom),
+    require_join_approval: parsed.is_custom ? true : parsed.require_join_approval !== false,
     require_otp_verification: parsed.require_otp_verification !== false,
     created_at: String(parsed.created_at || new Date().toISOString()),
     updated_at: String(parsed.updated_at || new Date().toISOString()),
@@ -253,6 +255,7 @@ export async function rotateMemberInvite(
     code,
     code_hash,
     enabled: options?.enabled ?? existing?.enabled ?? true,
+    is_custom: false,
     require_join_approval: options?.requireJoinApproval ?? existing?.require_join_approval ?? true,
     require_otp_verification: options?.requireOtpVerification ?? existing?.require_otp_verification ?? true,
     created_at: existing?.created_at || now,
@@ -268,26 +271,118 @@ export async function rotateMemberInvite(
   return next;
 }
 
+const RESERVED_INVITE_SLUGS = new Set([
+  'admin', 'super-admin', 'login', 'logout', 'signup', 'register', 'auth', 'api',
+  'marketplace', 'cooperatives', 'business', 'checkout', 'account', 'member-portal',
+  'member-join', 'store', 'product', 'about', 'faq', 'terms', 'privacy', 'support',
+  'help', 'coop', 'cooperative', 'sahakari', 'sahakaribazar', 'official', 'system',
+  'test', 'demo', 'null', 'undefined', 'home', 'search', 'track-order',
+]);
+
+export function normalizeCustomInviteSlug(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export async function setCustomMemberInviteSlug(
+  sb: SupabaseClient,
+  cooperativeId: string,
+  rawSlug: string
+): Promise<{ ok: true; invite: MemberInviteConfig } | { ok: false; status: number; error: string }> {
+  const slug = normalizeCustomInviteSlug(rawSlug);
+  if (slug.length < 4 || slug.length > 40 || !/^[a-z0-9][a-z0-9-]{2,38}[a-z0-9]$/.test(slug)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'कृपया अङ्ग्रेजी अक्षर (a-z), अङ्क (0-9) र ड्यास (-) मात्र प्रयोग गरी ४ देखि ४० अक्षरको नाम राख्नुहोस्।',
+    };
+  }
+  if (RESERVED_INVITE_SLUGS.has(slug)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'यो नाम प्रणालीका लागि सुरक्षित राखिएको छ। कृपया अर्को नाम छान्नुहोस्।',
+    };
+  }
+
+  const newHash = hashInviteCode(slug);
+  const existing = await getMemberInvite(sb, cooperativeId);
+  const { data: tokRow } = await sb
+    .from('platform_settings')
+    .select('value_json')
+    .eq('key', memberInviteTokenKey(newHash))
+    .maybeSingle();
+
+  if (tokRow?.value_json) {
+    const parsed = parseJsonField<{ cooperative_id?: string }>(tokRow.value_json, {});
+    if (parsed?.cooperative_id && String(parsed.cooperative_id) !== cooperativeId) {
+      return {
+        ok: false,
+        status: 409,
+        error: 'यो नाम अर्को संस्थाले लिइसकेको छ। कृपया अलि फरक नाम राख्नुहोस् (जस्तै: नामको पछाडि जिल्ला वा वर्ष)।',
+      };
+    }
+  }
+
+  if (existing?.code_hash && existing.code_hash !== newHash) {
+    await sb.from('platform_settings').delete().eq('key', memberInviteTokenKey(existing.code_hash));
+  }
+
+  const now = new Date().toISOString();
+  const next: MemberInviteConfig = {
+    cooperative_id: cooperativeId,
+    code: slug,
+    code_hash: newHash,
+    enabled: existing?.enabled ?? true,
+    is_custom: true,
+    require_join_approval: true, // Always required on human-readable links
+    require_otp_verification: existing?.require_otp_verification ?? true,
+    created_at: existing?.created_at || now,
+    updated_at: now,
+  };
+
+  await sb.from('platform_settings').upsert(
+    [
+      { key: memberInviteKey(cooperativeId), value_json: next, updated_at: now },
+      { key: memberInviteTokenKey(newHash), value_json: { cooperative_id: cooperativeId, created_at: now }, updated_at: now },
+    ],
+    { onConflict: 'key' }
+  );
+  return { ok: true, invite: next };
+}
+
 export async function resolveCoopIdByInviteCode(
   sb: SupabaseClient,
   code: string
 ): Promise<{ cooperativeId: string; invite: MemberInviteConfig } | null> {
   const trimmed = String(code || '').trim();
-  if (!trimmed || trimmed.length < 12 || trimmed.length > 80) return null;
-  const codeHash = hashInviteCode(trimmed);
-  const { data } = await sb
-    .from('platform_settings')
-    .select('value_json')
-    .eq('key', memberInviteTokenKey(codeHash))
-    .maybeSingle();
-  const parsed = data?.value_json ? parseJsonField<{ cooperative_id?: string }>(data.value_json, {}) : {};
-  const coopId = parsed?.cooperative_id ? String(parsed.cooperative_id) : '';
-  if (!coopId) return null;
-  const invite = await getMemberInvite(sb, coopId);
-  if (!invite || !invite.enabled || !timingSafeEqualStr(invite.code_hash, codeHash)) {
-    return null;
+  if (!trimmed || trimmed.length < 4 || trimmed.length > 80) return null;
+
+  const candidates = [trimmed];
+  const lower = trimmed.toLowerCase();
+  if (lower !== trimmed) candidates.push(lower);
+
+  for (const cand of candidates) {
+    const codeHash = hashInviteCode(cand);
+    const { data } = await sb
+      .from('platform_settings')
+      .select('value_json')
+      .eq('key', memberInviteTokenKey(codeHash))
+      .maybeSingle();
+    const parsed = data?.value_json ? parseJsonField<{ cooperative_id?: string }>(data.value_json, {}) : {};
+    const coopId = parsed?.cooperative_id ? String(parsed.cooperative_id) : '';
+    if (!coopId) continue;
+    const invite = await getMemberInvite(sb, coopId);
+    if (invite && invite.enabled && timingSafeEqualStr(invite.code_hash, codeHash)) {
+      return { cooperativeId: coopId, invite };
+    }
   }
-  return { cooperativeId: coopId, invite };
+  return null;
 }
 
 export async function listUserMemberLinks(

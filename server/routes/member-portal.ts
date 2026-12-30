@@ -19,9 +19,11 @@ import {
   listCoopMembers,
   listUserMemberLinks,
   memberInviteKey,
+  normalizeCustomInviteSlug,
   resolveCoopIdByInviteCode,
   rotateMemberInvite,
   saveCoopMembers,
+  setCustomMemberInviteSlug,
   upsertUserMemberLink,
 } from '../services/coop-members.ts';
 
@@ -815,7 +817,10 @@ memberPortalRouter.delete('/products/:id', requireAuth, async (req, res) => {
 coopMemberPortalAdminRouter.get('/members/invite', requireCooperativeAccess('manage_products'), async (req, res) => {
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
-  let invite = await getMemberInvite(sb, coopId);
+  let [invite, coopRes] = await Promise.all([
+    getMemberInvite(sb, coopId),
+    sb.from('cooperatives').select('slug').eq('id', coopId).maybeSingle(),
+  ]);
   if (!invite) {
     invite = await rotateMemberInvite(sb, coopId, {
       enabled: true,
@@ -823,25 +828,55 @@ coopMemberPortalAdminRouter.get('/members/invite', requireCooperativeAccess('man
       requireOtpVerification: true,
     });
   }
+  const suggestedSlug = normalizeCustomInviteSlug(String(coopRes.data?.slug || ''));
   res.json({
     enabled: invite.enabled,
+    isCustom: Boolean(invite.is_custom),
     requireJoinApproval: invite.require_join_approval,
     requireOtpVerification: invite.require_otp_verification,
     code: invite.code,
     invitePath: `/member-join/${invite.code}`,
+    suggestedSlug: suggestedSlug.length >= 4 && suggestedSlug.length <= 40 ? suggestedSlug : '',
   });
 });
 
 coopMemberPortalAdminRouter.post('/members/invite/rotate', requireCooperativeAccess('manage_products'), async (req, res) => {
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
-  const invite = await rotateMemberInvite(sb, coopId);
+  const [invite, coopRes] = await Promise.all([
+    rotateMemberInvite(sb, coopId),
+    sb.from('cooperatives').select('slug').eq('id', coopId).maybeSingle(),
+  ]);
+  const suggestedSlug = normalizeCustomInviteSlug(String(coopRes.data?.slug || ''));
   res.json({
     enabled: invite.enabled,
+    isCustom: Boolean(invite.is_custom),
     requireJoinApproval: invite.require_join_approval,
     requireOtpVerification: invite.require_otp_verification,
     code: invite.code,
     invitePath: `/member-join/${invite.code}`,
+    suggestedSlug: suggestedSlug.length >= 4 && suggestedSlug.length <= 40 ? suggestedSlug : '',
+  });
+});
+
+coopMemberPortalAdminRouter.post('/members/invite/custom', requireCooperativeAccess('manage_products'), async (req, res) => {
+  const coopId = req.cooperativeId!;
+  const sb = requireSupabaseAdmin();
+  const result = await setCustomMemberInviteSlug(sb, coopId, String(req.body?.slug || ''));
+  if (!result.ok) {
+    return res.status(result.status).json({ error: result.error });
+  }
+  const coopRes = await sb.from('cooperatives').select('slug').eq('id', coopId).maybeSingle();
+  const suggestedSlug = normalizeCustomInviteSlug(String(coopRes.data?.slug || ''));
+  const invite = result.invite;
+  res.json({
+    enabled: invite.enabled,
+    isCustom: Boolean(invite.is_custom),
+    requireJoinApproval: invite.require_join_approval,
+    requireOtpVerification: invite.require_otp_verification,
+    code: invite.code,
+    invitePath: `/member-join/${invite.code}`,
+    suggestedSlug: suggestedSlug.length >= 4 && suggestedSlug.length <= 40 ? suggestedSlug : '',
   });
 });
 
@@ -852,11 +887,19 @@ coopMemberPortalAdminRouter.patch('/members/invite', requireCooperativeAccess('m
   if (!invite) {
     invite = await rotateMemberInvite(sb, coopId);
   }
+  if (invite.is_custom && req.body?.requireJoinApproval === false) {
+    return res.status(400).json({
+      error: 'सजिलो/कस्टम लिङ्क प्रयोग गर्दा सुरक्षाका लागि एडमिन स्वीकृति अनिवार्य हुन्छ। पहिले रन्डम लिङ्कमा फर्कनुहोस्।',
+    });
+  }
   const next = {
     ...invite,
     enabled: req.body?.enabled !== undefined ? Boolean(req.body.enabled) : invite.enabled,
-    require_join_approval:
-      req.body?.requireJoinApproval !== undefined ? Boolean(req.body.requireJoinApproval) : invite.require_join_approval,
+    require_join_approval: invite.is_custom
+      ? true
+      : req.body?.requireJoinApproval !== undefined
+      ? Boolean(req.body.requireJoinApproval)
+      : invite.require_join_approval,
     require_otp_verification:
       req.body?.requireOtpVerification !== undefined
         ? Boolean(req.body.requireOtpVerification)
@@ -867,12 +910,16 @@ coopMemberPortalAdminRouter.patch('/members/invite', requireCooperativeAccess('m
     { key: memberInviteKey(coopId), value_json: next, updated_at: next.updated_at },
     { onConflict: 'key' }
   );
+  const coopRes = await sb.from('cooperatives').select('slug').eq('id', coopId).maybeSingle();
+  const suggestedSlug = normalizeCustomInviteSlug(String(coopRes.data?.slug || ''));
   res.json({
     enabled: next.enabled,
+    isCustom: Boolean(next.is_custom),
     requireJoinApproval: next.require_join_approval,
     requireOtpVerification: next.require_otp_verification,
     code: next.code,
     invitePath: `/member-join/${next.code}`,
+    suggestedSlug: suggestedSlug.length >= 4 && suggestedSlug.length <= 40 ? suggestedSlug : '',
   });
 });
 

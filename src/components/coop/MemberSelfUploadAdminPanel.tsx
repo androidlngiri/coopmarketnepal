@@ -18,10 +18,12 @@ import { toast } from 'sonner';
 
 interface InviteInfo {
   enabled: boolean;
+  isCustom?: boolean;
   requireJoinApproval: boolean;
   requireOtpVerification?: boolean;
   code: string;
   invitePath: string;
+  suggestedSlug?: string;
 }
 
 interface MemberSubmission {
@@ -55,6 +57,8 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
   const [submissions, setSubmissions] = useState<MemberSubmission[]>([]);
   const [loadingInvite, setLoadingInvite] = useState(true);
   const [rotating, setRotating] = useState(false);
+  const [customSlugInput, setCustomSlugInput] = useState('');
+  const [savingCustom, setSavingCustom] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -65,7 +69,10 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
       apiFetch<InviteInfo>('/api/coop-dashboard/members/invite'),
       apiFetch<{ submissions: MemberSubmission[] }>('/api/coop-dashboard/member-submissions'),
     ]);
-    if (invRes.ok) setInvite(invRes.data);
+    if (invRes.ok) {
+      setInvite(invRes.data);
+      setCustomSlugInput(invRes.data.isCustom ? invRes.data.code : invRes.data.suggestedSlug || '');
+    }
     if (subRes.ok) setSubmissions(subRes.data.submissions || []);
     setLoadingInvite(false);
   }, []);
@@ -95,10 +102,33 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
       return;
     }
     setInvite(res.data);
+    setCustomSlugInput(res.data.suggestedSlug || '');
     toast.success(
       lang === 'ne'
-        ? 'नयाँ लिङ्क बन्यो (पुरानो लिङ्क निष्क्रिय भयो)।'
-        : 'New invite link generated (previous link revoked).'
+        ? 'नयाँ गोप्य लिङ्क बन्यो (पुरानो लिङ्क निष्क्रिय भयो)।'
+        : 'New secret invite link generated (previous link revoked).'
+    );
+  };
+
+  const handleSaveCustomSlug = async () => {
+    const raw = customSlugInput.trim();
+    if (!raw) return;
+    setSavingCustom(true);
+    const res = await apiFetch<InviteInfo>('/api/coop-dashboard/members/invite/custom', {
+      method: 'POST',
+      body: JSON.stringify({ slug: raw }),
+    });
+    setSavingCustom(false);
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'कस्टम लिङ्क सेभ गर्न सकिएन।' : 'Could not save custom link.'));
+      return;
+    }
+    setInvite(res.data);
+    setCustomSlugInput(res.data.code);
+    toast.success(
+      lang === 'ne'
+        ? 'सजिलो नामको लिङ्क सुरक्षित भयो! (सुरक्षाका लागि सदस्य स्वीकृति अनिवार्य राखिएको छ।)'
+        : 'Custom invite link saved! (Admin approval stays required for safety.)'
     );
   };
 
@@ -194,11 +224,20 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
               />
               <span>{lang === 'ne' ? 'लिङ्क सक्रिय' : 'Link Active'}</span>
             </label>
-            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA]">
+            <label
+              className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA]"
+              title={
+                invite?.isCustom
+                  ? lang === 'ne'
+                    ? 'कस्टम नाम भएको लिङ्कमा एडमिन स्वीकृति अनिवार्य रहन्छ।'
+                    : 'Admin approval is required when using a custom link.'
+                  : undefined
+              }
+            >
               <input
                 type="checkbox"
                 checked={invite?.requireJoinApproval ?? true}
-                disabled={loadingInvite || !invite}
+                disabled={loadingInvite || !invite || Boolean(invite?.isCustom)}
                 onChange={(e) => handleToggle({ requireJoinApproval: e.target.checked })}
                 className="accent-[#0F6B46]"
               />
@@ -246,12 +285,51 @@ export function MemberSelfUploadAdminPanel({ lang, onChanged }: MemberSelfUpload
               variant="outline"
               disabled={rotating}
               onClick={handleRotate}
-              title={lang === 'ne' ? 'पुरानो लिङ्क रद्द गरी नयाँ बनाउनुहोस्' : 'Revoke old link and create a new one'}
+              title={lang === 'ne' ? 'पुरानो लिङ्क रद्द गरी नयाँ गोप्य कोड बनाउनुहोस्' : 'Revoke old link and create a secret random link'}
             >
               <RefreshCw className={`w-3.5 h-3.5 mr-1 ${rotating ? 'animate-spin' : ''}`} />
-              {lang === 'ne' ? 'नयाँ लिङ्क' : 'Rotate'}
+              {lang === 'ne' ? 'नयाँ गोप्य लिङ्क' : 'Rotate'}
             </Button>
           </div>
+        </div>
+
+        <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="flex items-center flex-1 min-w-0 rounded-lg border border-[#E5E7EB] bg-white overflow-hidden">
+              <span className="px-2.5 py-2 text-xs text-[#6B7280] bg-[#F3F4F6] border-r border-[#E5E7EB] whitespace-nowrap shrink-0">
+                /member-join/
+              </span>
+              <input
+                type="text"
+                value={customSlugInput}
+                onChange={(e) => setCustomSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-\s_]/g, ''))}
+                placeholder={lang === 'ne' ? 'hamro-samuha (जस्तै: ilam-tea-coop)' : 'your-group-name'}
+                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono text-[#18181B] focus:outline-none"
+                maxLength={40}
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={savingCustom || !customSlugInput.trim() || loadingInvite}
+              onClick={handleSaveCustomSlug}
+              className="shrink-0"
+            >
+              {savingCustom
+                ? lang === 'ne'
+                  ? 'सेभ हुँदैछ...'
+                  : 'Saving...'
+                : lang === 'ne'
+                ? 'सजिलो नाम राख्नुहोस्'
+                : 'Save Custom Link'}
+            </Button>
+          </div>
+          <p className="text-[11px] text-[#4B5563]">
+            {lang === 'ne'
+              ? 'संस्था वा समूहको छोटो अङ्ग्रेजी नाम (a-z, 0-9, -) राख्नुहोस्। सजिलो नाम प्रयोग गर्दा नचिनेका व्यक्ति सिधै सदस्य बन्न नसकून् भनी एडमिन स्वीकृति अनिवार्य रहन्छ।'
+              : 'Use a short name (a-z, 0-9, -). Admin approval stays enabled on custom links so strangers cannot auto-join.'}
+          </p>
         </div>
       </div>
 
