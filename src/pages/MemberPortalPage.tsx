@@ -7,6 +7,7 @@ import {
   Package,
   Pencil,
   Plus,
+  Sparkles,
   Store,
   Trash2,
   XCircle,
@@ -69,6 +70,7 @@ export function MemberPortalPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [aiDrafting, setAiDrafting] = useState(false);
 
   const [form, setForm] = useState({
     nameNe: '',
@@ -379,6 +381,70 @@ export function MemberPortalPage() {
             onImageSelect={(dataUrl) => setForm((prev) => ({ ...prev, imageBase64: dataUrl }))}
             onClearNewImage={() => setForm((prev) => ({ ...prev, imageBase64: '' }))}
           />
+
+          {form.imageBase64 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0F6B46]/20 bg-[#0F6B46]/[0.05] px-3 py-2">
+              <p className="text-xs text-[#1F2937]">
+                {lang === 'ne'
+                  ? 'फोटोबाट उत्पादनको नाम, एकाइ र विवरण स्वतः भर्न चाहनुहुन्छ?'
+                  : 'Want AI to draft product name, unit, and description from this photo?'}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={aiDrafting}
+                onClick={async () => {
+                  setAiDrafting(true);
+                  try {
+                    const r = await apiFetch<{
+                      draft: {
+                        nameNe: string;
+                        unitLabelNe: string;
+                        descriptionNe: string;
+                        globalCategoryId: string;
+                      };
+                    }>('/api/member-portal/ai-draft-from-image', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        imageBase64: form.imageBase64,
+                        hint: form.nameNe || undefined,
+                        language: lang,
+                      }),
+                    });
+                    if (r.ok && r.data?.draft) {
+                      const d = r.data.draft;
+                      setForm((prev) => ({
+                        ...prev,
+                        nameNe: d.nameNe || prev.nameNe,
+                        unitLabelNe: d.unitLabelNe || prev.unitLabelNe,
+                        descriptionNe: d.descriptionNe || prev.descriptionNe,
+                        globalCategoryId: d.globalCategoryId || prev.globalCategoryId,
+                      }));
+                      toast.success(
+                        lang === 'ne'
+                          ? 'फोटोबाट ड्राफ्ट भरियो — कृपया मूल्य र मात्रा जाँचेर पठाउनुहोस्।'
+                          : 'Draft filled from photo — please confirm price and quantity.'
+                      );
+                    } else {
+                      toast.error(r.error || (lang === 'ne' ? 'AI ड्राफ्ट तयार हुन सकेन।' : 'Could not draft from photo.'));
+                    }
+                  } finally {
+                    setAiDrafting(false);
+                  }
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5 mr-1 text-[#0F6B46]" />
+                {aiDrafting
+                  ? lang === 'ne'
+                    ? 'विश्लेषण हुँदैछ...'
+                    : 'Analyzing...'
+                  : lang === 'ne'
+                  ? 'फोटोबाट विवरण भर्नुहोस्'
+                  : 'Draft from Photo'}
+              </Button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="sm:col-span-2">

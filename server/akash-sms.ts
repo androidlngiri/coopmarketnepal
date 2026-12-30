@@ -57,6 +57,16 @@ export function formatSingleSegmentSms(rawText: string, maxLen = 158): string {
   return `${ascii.slice(0, Math.max(0, maxLen - 3)).trimEnd()}...`;
 }
 
+export function sanitizeAlertSmsText(rawText: string, maxLen = 158): string {
+  // Prevent Aakash SMS admin content review holds caused by emails, URLs, or dot-adjacent tokens.
+  const cleaned = String(rawText || '')
+    .replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '')
+    .replace(/\bhttps?:\/\/\S+/gi, '')
+    .replace(/\bwww\.\S+/gi, '')
+    .replace(/\./g, ' ');
+  return formatSingleSegmentSms(cleaned, maxLen);
+}
+
 function isHeldForReviewResponse(
   parsed: { error?: boolean; message?: string; data?: Record<string, unknown> } | null,
   rawText: string
@@ -81,7 +91,9 @@ export async function sendAkashSms(params: {
   const sb = requireSupabaseAdmin();
   const normalizedPhone = normalizeNepalPhone(params.to);
   const authToken = getAkashAuthToken();
-  const smsText = formatSingleSegmentSms(params.text);
+  const smsText = String(params.purpose || '').startsWith('admin_alert_')
+    ? sanitizeAlertSmsText(params.text)
+    : formatSingleSegmentSms(params.text);
 
   if (!isValidNepalMobile(normalizedPhone)) {
     return {

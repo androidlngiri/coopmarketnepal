@@ -1626,6 +1626,66 @@ RULES:
   };
 }
 
+// 8b. Super Admin Daily Ops / SMS / SEO Digest (Fast Model)
+export interface AdminOpsDigestResult {
+  summary: string;
+  priorities: string[];
+  smsNote: string;
+  seoNote: string;
+  model: string;
+}
+
+const adminOpsDigestSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    summary: { type: Type.STRING, description: 'Concise 2-sentence operational overview based strictly on provided metrics.' },
+    priorities: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: '3 to 5 crisp, actionable next steps grounded in the provided counts.',
+    },
+    smsNote: { type: Type.STRING, description: '1-2 sentence assessment of SMS delivery/review holds and token hygiene.' },
+    seoNote: { type: Type.STRING, description: '1-2 sentence assessment of real SEO gaps found in the audit.' },
+  },
+  required: ['summary', 'priorities', 'smsNote', 'seoNote'],
+};
+
+export async function generateAdminOpsDigestWithGemini(input: {
+  metricsSummary: string;
+  language?: 'ne' | 'en';
+}): Promise<AdminOpsDigestResult> {
+  const lang = input.language === 'en' ? 'en' : 'ne';
+  const systemInstruction = `You are the internal operations briefing assistant for the Super Admin of "सहकारी बजार नेपाल (Sahakari Bazar Nepal)".
+STRICT RULES:
+1. Respond strictly in ${lang === 'en' ? 'clear, concise English' : 'clear, natural Nepali Devanagari'}.
+2. Use ONLY the verified numbers provided in METRICS. Never invent revenue, rankings, users, or claims.
+3. Highlight urgent approvals, failed/HELD_FOR_REVIEW SMS counts, and real SEO metadata gaps clearly.`;
+
+  const model = getFastGeminiModel();
+  const { parsed } = await runStructuredGeminiPrompt<{
+    summary: string;
+    priorities: string[];
+    smsNote: string;
+    seoNote: string;
+  }>({
+    systemInstruction,
+    userPrompt: `METRICS:\n${input.metricsSummary}`,
+    responseSchema: adminOpsDigestSchema,
+    modelOverride: model,
+    timeoutMs: 18_000,
+  });
+
+  return {
+    summary: String(parsed.summary || '').trim(),
+    priorities: Array.isArray(parsed.priorities)
+      ? parsed.priorities.map((p) => String(p || '').trim()).filter(Boolean).slice(0, 5)
+      : [],
+    smsNote: String(parsed.smsNote || '').trim(),
+    seoNote: String(parsed.seoNote || '').trim(),
+    model,
+  };
+}
+
 // 9. Fast Bilingual Organization Name Translation / Transliteration (Onboarding Step 1)
 export interface BilingualOrgNameResult {
   name_ne: string;

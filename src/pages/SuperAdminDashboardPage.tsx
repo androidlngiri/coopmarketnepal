@@ -32,6 +32,7 @@ import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { DataCleanupMaintenancePanel } from '../components/admin/DataCleanupMaintenancePanel';
 import { AdminOutreachTab } from '../components/admin/AdminOutreachTab';
 import { AdminB2BMonitorTab } from '../components/admin/AdminB2BMonitorTab';
+import { AdminAiOpsDigestPanel } from '../components/admin/AdminAiOpsDigestPanel';
 import { toast } from 'sonner';
 
 type AdminTab = 'overview' | 'cooperatives' | 'outreach' | 'b2b' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
@@ -560,6 +561,8 @@ export function SuperAdminDashboardPage() {
                 </p>
               </div>
             </div>
+
+            <AdminAiOpsDigestPanel lang={lang} />
 
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">

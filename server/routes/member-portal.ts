@@ -10,6 +10,7 @@ import {
 } from '../akash-sms.ts';
 import { uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { getSupabaseAdminClient, parseJsonField, requireSupabaseAdmin } from '../supabase-admin.ts';
+import { extractProductFromImageWithGemini, GeminiAssistantError, isGeminiConfigured } from '../gemini.ts';
 import {
   buildMemberRecord,
   extractMemberSubmission,
@@ -363,6 +364,77 @@ memberPortalRouter.get('/categories', requireAuth, async (_req, res) => {
     res.json({ categories: [] });
   }
 });
+
+memberPortalRouter.post(
+  '/ai-draft-from-image',
+  requireAuth,
+  rateLimit('member_ai_photo_draft', 8, 15 * 60 * 1000),
+  async (req, res) => {
+    try {
+      if (!isGeminiConfigured()) {
+        return res.status(503).json({ error: 'AI सेवा हाल उपलब्ध छैन। कृपया विवरण हातैले भर्नुहोस्।' });
+      }
+      const sb = requireSupabaseAdmin();
+      const user = req.authUser!;
+      const imageDataUrl = String(req.body?.imageBase64 || '').trim();
+      const hint = String(req.body?.hint || '').trim().slice(0, 200);
+      const language: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+      if (!imageDataUrl.startsWith('data:image/')) {
+        return res.status(400).json({ error: 'कृपया पहिले उत्पादनको तस्बिर छान्नुहोस्।' });
+      }
+
+      const links = await listUserMemberLinks(sb, user.id);
+      const activeLink = links.find((l) => l.status === 'active');
+      if (!activeLink) {
+        return res.status(403).json({ error: 'सक्रिय सहकारी सदस्यता आवश्यक छ।' });
+      }
+
+      const [coopRes, catsRes] = await Promise.all([
+        sb
+          .from('cooperatives')
+          .select('name_ne, name_en, district')
+          .eq('id', activeLink.cooperative_id)
+          .maybeSingle(),
+        sb.from('global_categories').select('id, slug, name_ne, name_en').eq('is_active', true),
+      ]);
+
+      const globalCategories = (catsRes.data || []) as Array<{
+        id: string;
+        slug: string;
+        name_ne: string;
+        name_en: string;
+      }>;
+      const result = await extractProductFromImageWithGemini({
+        imageDataUrl,
+        language,
+        cooperativeName: String(coopRes.data?.name_ne || coopRes.data?.name_en || ''),
+        cooperativeDistrict: String(coopRes.data?.district || ''),
+        hint: hint || undefined,
+        globalCategories,
+      });
+
+      const d = result.data;
+      const matchedCat = globalCategories.find((c) => c.slug === d.suggested_category_slug);
+      res.json({
+        draft: {
+          nameNe: d.refined_name_ne || d.refined_name_en || '',
+          nameEn: d.refined_name_en || d.refined_name_ne || '',
+          unitLabelNe: d.unit_label_ne || d.unit_label_en || 'के.जी.',
+          descriptionNe: d.short_description_ne || d.detailed_description_ne || '',
+          globalCategoryId: matchedCat?.id || '',
+          needsConfirmation: Array.isArray(d.needs_confirmation) ? d.needs_confirmation : [],
+        },
+        model: result.model,
+      });
+    } catch (err) {
+      if (err instanceof GeminiAssistantError) {
+        return res.status(err.httpStatus || 400).json({ error: err.message });
+      }
+      console.error('[POST /member-portal/ai-draft-from-image] Error:', err);
+      res.status(500).json({ error: 'तस्बिरबाट विवरण तयार गर्न सकिएन। कृपया हातैले भर्नुहोस्।' });
+    }
+  }
+);
 
 memberPortalRouter.get('/products', requireAuth, async (req, res) => {
   try {

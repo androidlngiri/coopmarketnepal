@@ -463,7 +463,7 @@ export function createExpressApp() {
         canonicalUrl = `${canonicalBase}/product/${encodeURIComponent(slug)}`;
         const { data: prod } = await sb
           .from('products')
-          .select('name_ne, name_en, short_description_ne, short_description_en, description_ne, description_en, price_npr, discount_price_npr, unit_label_ne, unit_label_en, stock_quantity, status, deleted_at, is_prohibited, product_images(image_url, is_primary, sort_order), cooperatives!inner(slug, name_ne, name_en, district, status, deleted_at, stores!inner(store_name_ne, store_name_en, is_published))')
+          .select('name_ne, name_en, seo_title_ne, seo_title_en, seo_meta_description_ne, seo_meta_description_en, short_description_ne, short_description_en, description_ne, description_en, price_npr, discount_price_npr, unit_label_ne, unit_label_en, stock_quantity, status, deleted_at, is_prohibited, product_images(image_url, is_primary, sort_order), cooperatives!inner(slug, name_ne, name_en, district, status, deleted_at, stores!inner(store_name_ne, store_name_en, is_published))')
           .eq('slug', slug)
           .eq('status', 'published')
           .is('deleted_at', null)
@@ -479,14 +479,17 @@ export function createExpressApp() {
           const unitNe = String(prod.unit_label_ne || prod.unit_label_en || '');
           const prodNameNe = String(prod.name_ne || prod.name_en);
           const prodNameEn = String(prod.name_en || prodNameNe);
-          title = `${prodNameNe} (रु. ${activePrice}${unitNe ? `/${unitNe}` : ''}) — ${storeName}`;
+          const customSeoTitle = String(prod.seo_title_ne || prod.seo_title_en || '').trim();
+          title = customSeoTitle || `${prodNameNe} (रु. ${activePrice}${unitNe ? `/${unitNe}` : ''}) — ${storeName}`;
           heading = prodNameNe;
           const descCandidate =
+            prod.seo_meta_description_ne ||
+            prod.seo_meta_description_en ||
             prod.short_description_ne ||
             prod.description_ne ||
             prod.short_description_en ||
             `${storeName} बाट प्रमाणित ${prodNameNe} सिधै अर्डर गर्नुहोस्।`;
-          description = String(descCandidate).slice(0, 160);
+          description = String(descCandidate).trim().slice(0, 160);
           bodyText = `${prodNameNe} (${prodNameEn}) — मूल्य: रु. ${activePrice}${unitNe ? ` / ${unitNe}` : ''} · विक्रेता: ${storeName}${coop.district ? ` (${String(coop.district)})` : ''}। ${String(prod.description_ne || descCandidate)}`;
           const imgs = (prod.product_images as Array<{ image_url: string; is_primary?: boolean; sort_order?: number }>) || [];
           const sortedImgs = [...imgs].sort((a, b) => (Boolean(b.is_primary) ? 1 : 0) - (Boolean(a.is_primary) ? 1 : 0));

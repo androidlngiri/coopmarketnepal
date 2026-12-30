@@ -4,6 +4,7 @@ import { requireSuperAdmin, writeAuditLog } from '../auth.ts';
 import { isAkashSmsConfigured, sendAkashSms } from '../akash-sms.ts';
 import {
   GeminiAssistantError,
+  generateAdminOpsDigestWithGemini,
   generateNepaliOutreachEmailWithGemini,
   getGeminiModel,
   isGeminiConfigured,
@@ -1380,3 +1381,191 @@ adminRouter.get('/b2b/overview', async (_req, res) => {
   });
 });
 
+async function computePlatformSeoAudit(sb: ReturnType<typeof requireSupabaseAdmin>) {
+  const [prodsRes, storesRes] = await Promise.all([
+    sb
+      .from('products')
+      .select('id, slug, name_ne, name_en, seo_title_ne, seo_title_en, seo_meta_description_ne, seo_meta_description_en, short_description_ne, description_ne, product_images(image_url, alt_text)')
+      .eq('status', 'published')
+      .is('deleted_at', null)
+      .eq('is_prohibited', false)
+      .limit(250),
+    sb
+      .from('cooperatives')
+      .select('id, slug, name_ne, name_en, district, stores!inner(is_published, tagline_ne, tagline_en, intro_ne)')
+      .eq('status', 'approved')
+      .is('deleted_at', null)
+      .limit(250),
+  ]);
+
+  const products = prodsRes.data || [];
+  const coops = storesRes.data || [];
+
+  const missingSeoTitle: Array<{ slug: string; name: string }> = [];
+  const missingSeoDesc: Array<{ slug: string; name: string }> = [];
+  const shortDesc: Array<{ slug: string; name: string }> = [];
+  const missingImage: Array<{ slug: string; name: string }> = [];
+  const missingEnglishName: Array<{ slug: string; name: string }> = [];
+
+  for (const p of products) {
+    const label = String(p.name_ne || p.name_en || p.slug);
+    if (!String(p.seo_title_ne || '').trim() && !String(p.seo_title_en || '').trim()) {
+      missingSeoTitle.push({ slug: String(p.slug), name: label });
+    }
+    if (!String(p.seo_meta_description_ne || '').trim() && !String(p.seo_meta_description_en || '').trim()) {
+      missingSeoDesc.push({ slug: String(p.slug), name: label });
+    }
+    const descLen = String(p.description_ne || p.short_description_ne || '').trim().length;
+    if (descLen < 40) {
+      shortDesc.push({ slug: String(p.slug), name: label });
+    }
+    const imgs = (p.product_images as Array<{ image_url?: string }>) || [];
+    if (imgs.length === 0) {
+      missingImage.push({ slug: String(p.slug), name: label });
+    }
+    if (!String(p.name_en || '').trim() || String(p.name_en).trim() === String(p.name_ne || '').trim()) {
+      missingEnglishName.push({ slug: String(p.slug), name: label });
+    }
+  }
+
+  const publishedStores = coops.filter((c) => {
+    const st = Array.isArray(c.stores) ? c.stores[0] : c.stores;
+    return Boolean((st as { is_published?: boolean } | null)?.is_published);
+  });
+  const storesMissingTagline = publishedStores
+    .filter((c) => {
+      const st = (Array.isArray(c.stores) ? c.stores[0] : c.stores) as { tagline_ne?: string; tagline_en?: string; intro_ne?: string } | null;
+      return !String(st?.tagline_ne || st?.tagline_en || st?.intro_ne || '').trim();
+    })
+    .map((c) => ({ slug: String(c.slug), name: String(c.name_ne || c.name_en || c.slug) }));
+
+  return {
+    totalPublishedProducts: products.length,
+    totalPublishedStores: publishedStores.length,
+    issues: {
+      missingSeoTitleCount: missingSeoTitle.length,
+      missingSeoDescCount: missingSeoDesc.length,
+      shortDescCount: shortDesc.length,
+      missingImageCount: missingImage.length,
+      missingEnglishNameCount: missingEnglishName.length,
+      storesMissingTaglineCount: storesMissingTagline.length,
+    },
+    samples: {
+      missingSeoTitle: missingSeoTitle.slice(0, 6),
+      missingSeoDesc: missingSeoDesc.slice(0, 6),
+      shortDesc: shortDesc.slice(0, 6),
+      missingImage: missingImage.slice(0, 6),
+      storesMissingTagline: storesMissingTagline.slice(0, 6),
+    },
+  };
+}
+
+adminRouter.get('/seo-audit', async (_req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const audit = await computePlatformSeoAudit(sb);
+    res.json(audit);
+  } catch (err) {
+    console.error('[GET /api/admin/seo-audit] Error:', err);
+    res.status(500).json({ error: 'SEO अडिट लोड गर्न सकिएन।' });
+  }
+});
+
+adminRouter.post('/ai-ops-digest', async (req, res) => {
+  try {
+    const lang: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+    const sb = requireSupabaseAdmin();
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const [seoAudit, smsLogsRes, pendingCoopsRes, pendingPaysRes, openTicketsRes] = await Promise.all([
+      computePlatformSeoAudit(sb),
+      sb
+        .from('sms_logs')
+        .select('status, purpose, provider_response')
+        .gt('created_at', oneDayAgo)
+        .limit(300),
+      sb
+        .from('cooperatives')
+        .select('*', { count: 'exact', head: true })
+        .in('status', ['pending_review', 'pending_otp'])
+        .is('deleted_at', null),
+      sb.from('subscription_payments').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+      sb.from('support_tickets').select('*', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
+    ]);
+
+    const smsRows = smsLogsRes.data || [];
+    const smsSent = smsRows.filter((r) => r.status === 'sent').length;
+    const smsFailed = smsRows.filter((r) => r.status === 'failed').length;
+    const smsHeld = smsRows.filter((r) => String(r.provider_response || '').includes('HELD_FOR_REVIEW')).length;
+    const pendingCoops = pendingCoopsRes.count || 0;
+    const pendingPays = pendingPaysRes.count || 0;
+    const openTickets = openTicketsRes.count || 0;
+
+    const fallback = {
+      usedAi: false,
+      model: 'rule-based',
+      summary:
+        lang === 'ne'
+          ? `अहिले ${pendingCoops} सहकारी स्वीकृति, ${pendingPays} भुक्तानी र ${openTickets} टिकट बाँकी छन्। पछिल्लो २४ घण्टामा ${smsSent} SMS पठाइयो र ${smsFailed} असफल (${smsHeld} समीक्षामा) भए।`
+          : `Currently ${pendingCoops} cooperative(s), ${pendingPays} payment(s), and ${openTickets} ticket(s) await action. Last 24h SMS: ${smsSent} sent, ${smsFailed} failed (${smsHeld} held).`,
+      priorities: [
+        pendingCoops > 0
+          ? lang === 'ne'
+            ? `${pendingCoops} सहकारी आवेदन समीक्षा गर्नुहोस्।`
+            : `Review ${pendingCoops} pending cooperative application(s).`
+          : null,
+        pendingPays > 0
+          ? lang === 'ne'
+            ? `${pendingPays} सदस्यता भुक्तानी पुष्टि गर्नुहोस्।`
+            : `Verify ${pendingPays} pending subscription payment(s).`
+          : null,
+        smsHeld > 0 || smsFailed > 0
+          ? lang === 'ne'
+            ? `लग्स ट्याबमा ${smsFailed} असफल / ${smsHeld} HELD_FOR_REVIEW SMS जाँच गर्नुहोस्।`
+            : `Inspect ${smsFailed} failed / ${smsHeld} held SMS entries in Logs.`
+          : null,
+        seoAudit.issues.missingSeoTitleCount > 0 || seoAudit.issues.missingSeoDescCount > 0
+          ? lang === 'ne'
+            ? `${seoAudit.issues.missingSeoTitleCount} उत्पादनमा SEO शीर्षक र ${seoAudit.issues.missingSeoDescCount} मा SEO विवरण थप्नुहोस्।`
+            : `Add SEO titles to ${seoAudit.issues.missingSeoTitleCount} and descriptions to ${seoAudit.issues.missingSeoDescCount} product(s).`
+          : null,
+      ].filter(Boolean) as string[],
+      smsNote:
+        lang === 'ne'
+          ? `२४ घण्टा: ${smsSent} सफल, ${smsFailed} असफल, ${smsHeld} HELD_FOR_REVIEW।`
+          : `Last 24h: ${smsSent} sent, ${smsFailed} failed, ${smsHeld} held for review.`,
+      seoNote:
+        lang === 'ne'
+          ? `प्रकाशित ${seoAudit.totalPublishedProducts} उत्पादनमध्ये ${seoAudit.issues.shortDescCount} मा विवरण छोटो र ${seoAudit.issues.missingImageCount} मा तस्बिर छैन।`
+          : `Out of ${seoAudit.totalPublishedProducts} published products, ${seoAudit.issues.shortDescCount} have short descriptions and ${seoAudit.issues.missingImageCount} lack images.`,
+    };
+
+    if (!isGeminiConfigured()) {
+      return res.json({ digest: fallback, audit: seoAudit });
+    }
+
+    const metricsSummary = [
+      `Pending cooperatives (review/OTP): ${pendingCoops}`,
+      `Pending subscription payments: ${pendingPays}`,
+      `Open support tickets: ${openTickets}`,
+      `SMS last 24h: sent=${smsSent}, failed=${smsFailed}, held_for_review=${smsHeld}`,
+      `SEO Audit: published_products=${seoAudit.totalPublishedProducts}, published_stores=${seoAudit.totalPublishedStores}`,
+      `Missing SEO title: ${seoAudit.issues.missingSeoTitleCount}`,
+      `Missing SEO meta description: ${seoAudit.issues.missingSeoDescCount}`,
+      `Short description (<40 chars): ${seoAudit.issues.shortDescCount}`,
+      `Missing product image: ${seoAudit.issues.missingImageCount}`,
+      `Missing distinct English name: ${seoAudit.issues.missingEnglishNameCount}`,
+      `Stores missing tagline/intro: ${seoAudit.issues.storesMissingTaglineCount}`,
+    ].join('\n');
+
+    try {
+      const digest = await generateAdminOpsDigestWithGemini({ metricsSummary, language: lang });
+      return res.json({ digest: { ...digest, usedAi: true }, audit: seoAudit });
+    } catch {
+      return res.json({ digest: fallback, audit: seoAudit });
+    }
+  } catch (err) {
+    console.error('[POST /api/admin/ai-ops-digest] Error:', err);
+    res.status(500).json({ error: 'AI सारांश तयार गर्न सकिएन।' });
+  }
+});
