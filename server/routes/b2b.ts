@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { Router } from 'express';
 import { requireAuth, writeAuditLog } from '../auth.ts';
 import { sendAkashSms } from '../akash-sms.ts';
+import { isGeminiConfigured, structureB2bRfqWithGemini } from '../gemini.ts';
 import { broadcastB2BUpdate } from '../realtime.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { requireSupabaseAdmin } from '../supabase-admin.ts';
@@ -1923,3 +1924,40 @@ b2bRouter.patch('/group-orders/:id/status', async (req, res) => {
     res.status(500).json({ error: 'स्थिति परिवर्तन गर्न सकिएन।' });
   }
 });
+
+b2bRouter.post('/ai-structure-rfq', async (req, res) => {
+  const rawText = String(req.body?.rawText || '').trim();
+  if (rawText.length < 4) {
+    return res.status(400).json({ error: 'कृपया कोटेशन (RFQ) सन्देश लेख्नुहोस्।' });
+  }
+  if (rawText.length > 2500) {
+    return res.status(400).json({ error: 'सन्देश २५०० अक्षरभन्दा छोटो हुनुपर्छ।' });
+  }
+  const lang: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+
+  if (isGeminiConfigured()) {
+    try {
+      const structured = await structureB2bRfqWithGemini({ rawText, language: lang });
+      return res.json({ ...structured, aiGenerated: true });
+    } catch {
+      // Fall back gracefully to deterministic extraction
+    }
+  }
+
+  const qtyMatch = rawText.match(/(\d+(?:\.\d+)?)\s*(kg|kilo|क्विन्टल|quintal|केजी|लिटर|liter|ltr|pcs|पिस|बक्स|crate|बोरा|bag|प्याकेट|packet)?/i);
+  const parsedQty = qtyMatch ? Number(qtyMatch[1]) : null;
+  return res.json({
+    itemSummary: rawText.slice(0, 180),
+    quantity: parsedQty && Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : null,
+    unit: qtyMatch?.[2] ? String(qtyMatch[2]).trim() : '',
+    district: '',
+    deliveryWindow: '',
+    suggestedReplyNe:
+      'तपाईंको थोक माग प्राप्त भयो। उपलब्ध परिमाण, मूल्य र डेलिभरी समय यकिन गरेर छिट्टै कोटेशन पठाउनेछौं।',
+    suggestedReplyEn:
+      'Thank you for your wholesale inquiry. We will confirm availability, pricing, and delivery schedule shortly.',
+    model: 'template-fallback',
+    aiGenerated: false,
+  });
+});
+

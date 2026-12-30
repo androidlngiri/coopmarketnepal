@@ -60,6 +60,7 @@ interface IntegrationsStatus {
   supabase?: { message: string; connected: boolean; migrationsApplied: boolean };
   akashSms?: { configured: boolean; endpoint: string };
   gemini?: { configured: boolean; model: string };
+  email?: { configured: boolean };
 }
 
 interface AiUsagePayload {
@@ -156,6 +157,7 @@ export function SuperAdminDashboardPage() {
   }>({ auditLogs: [], loginActivities: [], smsLogs: [], tickets: [], smsConfigured: false });
   const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
   const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
+  const [draftingTicketId, setDraftingTicketId] = useState<string | null>(null);
 
   const [diagStatus, setDiagStatus] = useState<IntegrationsStatus | null>(null);
   const [checkingDiag, setCheckingDiag] = useState(false);
@@ -1989,13 +1991,52 @@ export function SuperAdminDashboardPage() {
                         </div>
                       )}
 
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap sm:flex-nowrap gap-2">
                         <Input
                           value={ticketReplies[tkId] || ''}
                           onChange={(e) => setTicketReplies({ ...ticketReplies, [tkId]: e.target.value })}
                           placeholder={lang === 'ne' ? 'प्रतिक्रिया लेख्नुहोस्...' : 'Write reply...'}
                           className="h-8 text-xs"
                         />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={draftingTicketId === tkId || sendingReplyId === tkId}
+                          onClick={async () => {
+                            setDraftingTicketId(tkId);
+                            try {
+                              const res = await apiFetch<{
+                                reply: string;
+                                suggestedStatus?: string;
+                                aiGenerated?: boolean;
+                              }>(`/api/admin/tickets/${tkId}/ai-draft-reply`, {
+                                method: 'POST',
+                                body: JSON.stringify({ language: lang }),
+                              });
+                              if (!res.ok) return toast.error(res.error || 'ड्राफ्ट तयार गर्न सकिएन');
+                              setTicketReplies((prev) => ({ ...prev, [tkId]: res.data.reply || '' }));
+                              toast.success(
+                                res.data.aiGenerated
+                                  ? lang === 'ne'
+                                    ? 'AI उत्तर ड्राफ्ट भरियो — पठाउनु अघि जाँच्नुहोस्'
+                                    : 'AI draft ready — review before sending'
+                                  : lang === 'ne'
+                                  ? 'टेम्पलेट ड्राफ्ट भरियो — पठाउनु अघि जाँच्नुहोस्'
+                                  : 'Template draft ready — review before sending'
+                              );
+                            } finally {
+                              setDraftingTicketId(null);
+                            }
+                          }}
+                          className="shrink-0 h-8 text-xs gap-1"
+                        >
+                          {draftingTicketId === tkId ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" />
+                          )}
+                          {lang === 'ne' ? 'AI उत्तर ड्राफ्ट' : 'AI Draft'}
+                        </Button>
                         <Button
                           size="sm"
                           disabled={sendingReplyId === tkId || !(ticketReplies[tkId] || '').trim()}
@@ -2032,7 +2073,7 @@ export function SuperAdminDashboardPage() {
 
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold text-sm">Akash SMS, Gemini AI & Supabase Diagnostics</h3>
+                <h3 className="font-semibold text-sm">Akash SMS, Gemini AI, Email & Supabase Diagnostics</h3>
                 <Button
                   size="sm"
                   variant="outline"
@@ -2046,7 +2087,7 @@ export function SuperAdminDashboardPage() {
                         toast.info(
                           `Supabase: ${r.data.supabase?.message || 'OK'} · Gemini: ${
                             r.data.gemini?.configured ? 'Configured' : 'Unconfigured'
-                          }`
+                          } · Email: ${r.data.email?.configured ? 'Configured' : 'Unconfigured'}`
                         );
                       } else {
                         toast.error(r.error || 'Diagnostics check failed');

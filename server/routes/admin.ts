@@ -4,12 +4,14 @@ import { requireSuperAdmin, writeAuditLog } from '../auth.ts';
 import { isAkashSmsConfigured, sendAkashSms } from '../akash-sms.ts';
 import {
   GeminiAssistantError,
+  draftSupportReplyWithGemini,
   generateAdminOpsDigestWithGemini,
   generateNepaliOutreachEmailWithGemini,
   getGeminiModel,
   isGeminiConfigured,
   reviewCooperativeApplicationWithGemini,
 } from '../gemini.ts';
+import { isEmailConfigured } from '../services/email.ts';
 import {
   parseJsonField,
   requireSupabaseAdmin,
@@ -816,6 +818,63 @@ adminRouter.post('/tickets/:id/reply', async (req, res) => {
   res.json({ ok: true });
 });
 
+adminRouter.post('/tickets/:id/ai-draft-reply', async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const lang: 'ne' | 'en' = req.body?.language === 'en' ? 'en' : 'ne';
+
+  const { data: ticket, error: ticketErr } = await sb
+    .from('support_tickets')
+    .select('id, subject, status, cooperatives (name_ne, name_en), support_messages (sender_role, message, created_at)')
+    .eq('id', req.params.id)
+    .maybeSingle();
+
+  if (ticketErr) return res.status(500).json({ error: ticketErr.message });
+  if (!ticket) return res.status(404).json({ error: 'सहायता टिकट फेला परेन।' });
+
+  const coop = (Array.isArray(ticket.cooperatives) ? ticket.cooperatives[0] : ticket.cooperatives) as {
+    name_ne?: string;
+    name_en?: string;
+  } | null;
+  const coopName = (lang === 'en' ? coop?.name_en || coop?.name_ne : coop?.name_ne || coop?.name_en) || '';
+  const sortedMsgs = ((ticket.support_messages as Array<Record<string, unknown>>) || [])
+    .sort((a, b) => new Date(String(a.created_at)).getTime() - new Date(String(b.created_at)).getTime())
+    .slice(-12);
+
+  const messagesSummary = sortedMsgs
+    .map((m) => `${String(m.sender_role || 'user')}: ${String(m.message || '').trim()}`)
+    .filter(Boolean)
+    .join('\n');
+
+  if (isGeminiConfigured()) {
+    try {
+      const draft = await draftSupportReplyWithGemini({
+        subject: String(ticket.subject || ''),
+        cooperativeName: coopName,
+        messagesSummary,
+        language: lang,
+      });
+      if (draft.reply) {
+        return res.json({ ...draft, aiGenerated: true });
+      }
+    } catch {
+      // Fall back gracefully to a safe polite response template
+    }
+  }
+
+  const subjectLabel = String(ticket.subject || '').trim().slice(0, 80);
+  const fallbackReply =
+    lang === 'en'
+      ? `Thank you for contacting Sahakari Bazar Nepal regarding "${subjectLabel}". Our team has received your ticket and is reviewing the details. Please reply here if you have any additional information to share.`
+      : `सहकारी बजार नेपालमा "${subjectLabel}" विषयमा सम्पर्क गर्नुभएकोमा धन्यवाद। तपाईंको अनुरोध हाम्रो टिमले समीक्षा गरिरहेको छ। थप विवरण वा कागजात भए कृपया यही टिकटमा जवाफ दिनुहोला।`;
+
+  return res.json({
+    reply: fallbackReply,
+    suggestedStatus: 'in_progress' as const,
+    model: 'template-fallback',
+    aiGenerated: false,
+  });
+});
+
 adminRouter.get('/integrations-status', async (_req, res) => {
   const supabase = await verifySupabaseConnection();
   res.json({
@@ -830,6 +889,9 @@ adminRouter.get('/integrations-status', async (_req, res) => {
     gemini: {
       configured: isGeminiConfigured(),
       model: getGeminiModel(),
+    },
+    email: {
+      configured: isEmailConfigured(),
     },
   });
 });

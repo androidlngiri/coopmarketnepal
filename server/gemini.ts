@@ -1884,6 +1884,142 @@ export async function resolveBilingualOrgNames(input: {
   };
 }
 
+// 10. Super Admin Support Ticket Reply Drafter (Fast Model)
+export interface AiSupportReplyDraftResult {
+  reply: string;
+  suggestedStatus: 'in_progress' | 'resolved';
+  model: string;
+}
+
+const supportReplyDraftSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    reply: {
+      type: Type.STRING,
+      description: 'Polite, concise, practical response (2-4 sentences) ready for a human admin to review before sending.',
+    },
+    suggestedStatus: {
+      type: Type.STRING,
+      description: 'Either "in_progress" (if more follow-up/info needed) or "resolved" (if complete answer given).',
+    },
+  },
+  required: ['reply', 'suggestedStatus'],
+};
+
+export async function draftSupportReplyWithGemini(input: {
+  subject: string;
+  cooperativeName?: string;
+  messagesSummary: string;
+  language?: 'ne' | 'en';
+}): Promise<AiSupportReplyDraftResult> {
+  const lang: 'ne' | 'en' = input.language === 'en' ? 'en' : 'ne';
+  const model = getFastGeminiModel();
+
+  const systemInstruction = `You draft helpful, respectful support replies for the Super Admin of "सहकारी बजार नेपाल (Sahakari Bazar Nepal)".
+STRICT RULES:
+1. Write strictly in ${lang === 'en' ? 'clear, polite English' : 'clear, polite Nepali Devanagari'}.
+2. Keep it concise (2-4 sentences), actionable, and human-friendly.
+3. NEVER invent payment confirmations, refund approvals, phone numbers, dates, or legal promises not present in the ticket history. If account verification or admin review is needed, state that clearly.
+4. Set suggestedStatus to "resolved" only when the query can be answered directly without waiting for more action/proof, else "in_progress".`;
+
+  const userPrompt = [
+    `Ticket Subject: ${String(input.subject || '').slice(0, 200)}`,
+    input.cooperativeName ? `Organization: ${String(input.cooperativeName).slice(0, 140)}` : null,
+    `Conversation History:\n${String(input.messagesSummary || '(no messages yet)').slice(0, 3000)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const { parsed } = await runStructuredGeminiPrompt<{
+    reply: string;
+    suggestedStatus: string;
+  }>({
+    systemInstruction,
+    userPrompt,
+    responseSchema: supportReplyDraftSchema,
+    modelOverride: model,
+    timeoutMs: 15_000,
+  });
+
+  const suggestedStatus = parsed.suggestedStatus === 'resolved' ? 'resolved' : 'in_progress';
+  return {
+    reply: String(parsed.reply || '').trim(),
+    suggestedStatus,
+    model,
+  };
+}
+
+// 11. B2B / RFQ Free-Text Message Structurer (Fast Model)
+export interface AiStructuredRfqResult {
+  itemSummary: string;
+  quantity: number | null;
+  unit: string;
+  district: string;
+  deliveryWindow: string;
+  suggestedReplyNe: string;
+  suggestedReplyEn: string;
+  model: string;
+}
+
+const b2bRfqStructureSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    itemSummary: { type: Type.STRING, description: 'Concise item/product requirement summary.' },
+    quantity: { type: Type.NUMBER, nullable: true, description: 'Numeric quantity only if explicitly mentioned, else null.' },
+    unit: { type: Type.STRING, description: 'Unit like kg, quintal, liter, packet, crate, pcs, or empty string if absent.' },
+    district: { type: Type.STRING, description: 'Delivery district/city in Nepal if mentioned, else empty string.' },
+    deliveryWindow: { type: Type.STRING, description: 'Delivery timeline/date hint if mentioned, else empty string.' },
+    suggestedReplyNe: { type: Type.STRING, description: 'Short polite Nepali quotation/inquiry acknowledgement (1-2 sentences).' },
+    suggestedReplyEn: { type: Type.STRING, description: 'Short polite English quotation/inquiry acknowledgement (1-2 sentences).' },
+  },
+  required: [
+    'itemSummary',
+    'unit',
+    'district',
+    'deliveryWindow',
+    'suggestedReplyNe',
+    'suggestedReplyEn',
+  ],
+};
+
+export async function structureB2bRfqWithGemini(input: {
+  rawText: string;
+  language?: 'ne' | 'en';
+}): Promise<AiStructuredRfqResult> {
+  const model = getFastGeminiModel();
+
+  const systemInstruction = `You extract structured B2B wholesale quotation (RFQ) fields from a free-text message written in Nepali Devanagari, Romanized Nepali, or English for Sahakari Bazar Nepal.
+STRICT RULES:
+1. Extract ONLY facts explicitly stated in the message. Return null for quantity and "" for missing fields — NEVER invent prices, quantities, dates, or districts.
+2. Provide concise, polite acknowledgement replies in both Nepali ("suggestedReplyNe") and English ("suggestedReplyEn") that avoid committing to unverified prices or stock.`;
+
+  const { parsed } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+    systemInstruction,
+    userPrompt: `Preferred UI Language: ${input.language === 'en' ? 'en' : 'ne'}\nBuyer/Seller RFQ Message:\n${String(input.rawText || '').slice(0, 2000)}`,
+    responseSchema: b2bRfqStructureSchema,
+    modelOverride: model,
+    timeoutMs: 12_000,
+  });
+
+  const rawQty = parsed.quantity;
+  const parsedQty =
+    rawQty !== null && rawQty !== undefined && Number.isFinite(Number(rawQty)) && Number(rawQty) > 0
+      ? Number(rawQty)
+      : null;
+
+  return {
+    itemSummary: String(parsed.itemSummary || '').trim().slice(0, 240),
+    quantity: parsedQty,
+    unit: String(parsed.unit || '').trim().slice(0, 40),
+    district: String(parsed.district || '').trim().slice(0, 80),
+    deliveryWindow: String(parsed.deliveryWindow || '').trim().slice(0, 120),
+    suggestedReplyNe: String(parsed.suggestedReplyNe || '').trim().slice(0, 400),
+    suggestedReplyEn: String(parsed.suggestedReplyEn || '').trim().slice(0, 400),
+    model,
+  };
+}
+
+
 
 
 
