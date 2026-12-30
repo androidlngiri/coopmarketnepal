@@ -2348,38 +2348,46 @@ coopDashboardRouter.delete('/members/:id', requireCooperativeAccess('manage_prod
     return res.status(404).json({ error: 'सदस्य फेला परेन।' });
   }
 
+  // Check ALL products (including archived/soft-deleted) and order_items to protect sales/audit history
+  const { data: prodRows } = await sb
+    .from('products')
+    .select('id, ai_details_json')
+    .eq('cooperative_id', coopId);
+
+  const linkedProducts = (prodRows || []).filter((p) => {
+    const meta = extractProducerMeta(p.ai_details_json);
+    return meta.type === 'member' && meta.member_id === memberId;
+  });
+
+  let orderItemCount = 0;
+  if (linkedProducts.length > 0) {
+    const prodIds = linkedProducts.map((p) => String(p.id));
+    const { count } = await sb
+      .from('order_items')
+      .select('*', { count: 'exact', head: true })
+      .in('product_id', prodIds);
+    orderItemCount = count || 0;
+  }
+
+  if (linkedProducts.length > 0 || orderItemCount > 0) {
+    return res.status(409).json({
+      error:
+        orderItemCount > 0
+          ? `यो सदस्यसँग ${linkedProducts.length} उत्पादन र ${orderItemCount} बिक्री/अर्डर इतिहास जोडिएको छ — स्थायी डिलिट गर्न मिल्दैन। कृपया 'निष्क्रिय (Deactivate)' गर्नुहोस्।`
+          : `यो सदस्यसँग ${linkedProducts.length} उत्पादन जोडिएका छन् — इतिहास जोगाउन स्थायी डिलिटको सट्टा 'निष्क्रिय (Deactivate)' गर्नुहोस्।`,
+      canDeactivate: true,
+      productCount: linkedProducts.length,
+      orderItemCount,
+    });
+  }
+
   await saveCoopMembers(sb, coopId, nextMembers);
   if (removed.user_id) {
     const { removeUserMemberLink } = await import('../services/coop-members.ts');
     await removeUserMemberLink(sb, removed.user_id, coopId);
   }
 
-  // Safely detach from any products linked to this deleted member
-  const { data: prodRows } = await sb
-    .from('products')
-    .select('id, ai_details_json')
-    .eq('cooperative_id', coopId)
-    .is('deleted_at', null);
-
-  const updates = (prodRows || []).filter((p) => {
-    const meta = extractProducerMeta(p.ai_details_json);
-    return meta.type === 'member' && meta.member_id === memberId;
-  });
-
-  if (updates.length > 0) {
-    await Promise.all(
-      updates.map((p) => {
-        const cur = (parseJsonField(p.ai_details_json, {}) || {}) as Record<string, unknown>;
-        return sb
-          .from('products')
-          .update({ ai_details_json: { ...cur, producer_meta: { type: 'cooperative', member_id: null } } })
-          .eq('id', p.id)
-          .eq('cooperative_id', coopId);
-      })
-    );
-  }
-
-  res.json({ ok: true, detachedProducts: updates.length });
+  res.json({ ok: true, detachedProducts: 0 });
 });
 
 // 10. Subscription, Billing, Notifications, Documents & Support

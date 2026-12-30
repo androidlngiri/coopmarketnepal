@@ -7,6 +7,8 @@ import {
   MapPin,
   Package,
   Pencil,
+  PowerOff,
+  RotateCcw,
   Search,
   Trash2,
   Upload,
@@ -189,9 +191,36 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug =
     await onRefresh();
   };
 
+  const handleToggleActive = async (member: CoopMemberItem, nextActive: boolean) => {
+    const res = await apiFetch<{ member: CoopMemberItem }>(`/api/coop-dashboard/members/${member.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: nextActive }),
+    });
+    if (!res.ok) {
+      toast.error(res.error || (lang === 'ne' ? 'स्थिति बदल्न सकिएन।' : 'Could not update member status.'));
+      return;
+    }
+    toast.success(
+      nextActive
+        ? lang === 'ne'
+          ? 'सदस्य पुनः सक्रिय गरियो।'
+          : 'Member reactivated.'
+        : lang === 'ne'
+        ? 'सदस्य निष्क्रिय गरियो (पुरानो उत्पादन र कारोबार इतिहास सुरक्षित छ)।'
+        : 'Member deactivated (past product & order history preserved).'
+    );
+    await onRefresh();
+  };
+
   const handleDeleteConfirm = async () => {
     if (!deleting) return;
     setBusyDelete(true);
+    if ((deleting.product_count || 0) > 0) {
+      await handleToggleActive(deleting, false);
+      setBusyDelete(false);
+      setDeleting(null);
+      return;
+    }
     const res = await apiFetch<{ ok: boolean }>(`/api/coop-dashboard/members/${deleting.id}`, { method: 'DELETE' });
     setBusyDelete(false);
     setDeleting(null);
@@ -418,9 +447,35 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug =
                       type="button"
                       size="icon"
                       variant="ghost"
+                      className={`w-7 h-7 ${m.is_active === false ? 'text-[#0F6B46] hover:bg-emerald-50' : 'text-amber-700 hover:bg-amber-50'}`}
+                      onClick={() => handleToggleActive(m, m.is_active === false)}
+                      title={
+                        m.is_active === false
+                          ? lang === 'ne'
+                            ? 'पुनः सक्रिय गर्नुहोस्'
+                            : 'Reactivate'
+                          : lang === 'ne'
+                          ? 'निष्क्रिय गर्नुहोस्'
+                          : 'Deactivate'
+                      }
+                    >
+                      {m.is_active === false ? <RotateCcw className="w-3.5 h-3.5" /> : <PowerOff className="w-3.5 h-3.5" />}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
                       className="w-7 h-7 text-[#DC2626] hover:bg-red-50"
                       onClick={() => setDeleting(m)}
-                      title={lang === 'ne' ? 'हटाउनुहोस्' : 'Delete'}
+                      title={
+                        (m.product_count || 0) > 0
+                          ? lang === 'ne'
+                            ? 'निष्क्रिय गर्नुहोस् (उत्पादन इतिहास छ)'
+                            : 'Deactivate (has products)'
+                          : lang === 'ne'
+                          ? 'हटाउनुहोस्'
+                          : 'Delete'
+                      }
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
@@ -445,15 +500,35 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug =
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={lang === 'ne' ? 'सदस्य हटाउने हो?' : 'Remove member?'}
-        description={
-          lang === 'ne'
-            ? 'यो सदस्य हटाएमा ट्याग गरिएका उत्पादनहरू सुरक्षित रूपमा सहकारीको नाममा फर्किनेछन्।'
-            : 'Products tagged to this member will safely revert to cooperative ownership.'
+        title={
+          deleting && (deleting.product_count || 0) > 0
+            ? lang === 'ne'
+              ? 'स्थायी डिलिट नगरी निष्क्रिय गर्ने?'
+              : 'Deactivate member instead?'
+            : lang === 'ne'
+            ? 'सदस्य हटाउने हो?'
+            : 'Remove member?'
         }
-        confirmLabel={lang === 'ne' ? 'हटाउनुहोस्' : 'Remove'}
+        description={
+          deleting && (deleting.product_count || 0) > 0
+            ? lang === 'ne'
+              ? 'यो सदस्यसँग उत्पादन/कारोबार इतिहास जोडिएकाले स्थायी डिलिट गर्न मिल्दैन। निष्क्रिय गर्दा नयाँ अपलोड रोकिन्छ, तर पुरानो लेखा र उत्पादन रेकर्ड सुरक्षित रहन्छ।'
+              : 'This member has products/history attached, so permanent deletion is blocked. Deactivating blocks new uploads while preserving history.'
+            : lang === 'ne'
+            ? 'यो सदस्यसँग कुनै उत्पादन वा कारोबार जोडिएको छैन। सदस्य सूचीबाट स्थायी रूपमा हटाइनेछ।'
+            : 'This member has no attached products or transactions and will be permanently removed.'
+        }
+        confirmLabel={
+          deleting && (deleting.product_count || 0) > 0
+            ? lang === 'ne'
+              ? 'निष्क्रिय गर्नुहोस्'
+              : 'Deactivate'
+            : lang === 'ne'
+            ? 'हटाउनुहोस्'
+            : 'Remove'
+        }
         cancelLabel={lang === 'ne' ? 'रद्द' : 'Cancel'}
-        variant="destructive"
+        variant={deleting && (deleting.product_count || 0) > 0 ? 'default' : 'destructive'}
         loading={busyDelete}
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleting(null)}
