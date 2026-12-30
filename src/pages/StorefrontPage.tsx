@@ -26,6 +26,7 @@ import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
+import { SocialShareWidget } from '../components/SocialShareWidget';
 import { Button } from '../components/ui/button';
 
 interface StorePayload {
@@ -803,6 +804,28 @@ export function StorefrontPage({ slug }: { slug: string }) {
 
         return null;
       })}
+
+      {/* Direct Social Share Bar & Link Preview Widget */}
+      <SocialShareWidget
+        id="store-share-widget"
+        lang={lang}
+        kind="store"
+        url={
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/store/${cooperative.slug}`
+            : `https://sahakaribazar.com/store/${cooperative.slug}`
+        }
+        title={lang === 'ne' ? store.store_name_ne || cooperative.name_ne : store.store_name_en || cooperative.name_en}
+        description={
+          lang === 'ne'
+            ? store.tagline_ne || store.intro_ne || ''
+            : store.tagline_en || store.intro_en || ''
+        }
+        imageUrl={store.banner_url || store.logo_url || cooperative.logo_url || ''}
+        metaLine={cooperative.district || ''}
+        accentColor={primaryColor}
+        onOpenQr={() => setShareOpen(true)}
+      />
 
       {footerText && (
         <div className={`border-t ${activeTheme.cardBorder} pt-5 text-xs text-[#1F2937] text-center`}>

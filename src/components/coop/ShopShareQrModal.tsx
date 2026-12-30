@@ -553,7 +553,7 @@ export function ShopShareQrModal({
             <p className="text-xs font-semibold text-[#18181B]">
               {lang === 'ne' ? 'सोसल मिडियामा सेयर गर्नुहोस्:' : 'Share on Social Media:'}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <Button type="button" size="sm" onClick={handleNativeShare} className="w-full">
                 <Share2 className="w-3.5 h-3.5" />
                 {lang === 'ne' ? 'सेयर' : 'Share'}
@@ -562,21 +562,32 @@ export function ShopShareQrModal({
                 href={waShareHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[#B6DCC9] bg-[#E8F4EE] text-[#0F6B46] text-xs font-semibold hover:bg-[#D1EADF] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[#B6DCC9] bg-[#E8F4EE] text-[#0F6B46] text-xs font-semibold hover:bg-[#D1EADF] transition-colors whitespace-nowrap"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 WhatsApp
               </a>
               <a
+                href={`viber://forward?text=${encodeURIComponent(activeCaption)}`}
+                onClick={() => {
+                  navigator.clipboard?.writeText(activeCaption).catch(() => {});
+                  toast.info(lang === 'ne' ? 'Viber खुल्दैछ — सन्देश कपी गरियो।' : 'Opening Viber — caption copied.');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] text-[#5E4BD8] text-xs font-semibold hover:bg-[#EDE9FE] transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Viber
+              </a>
+              <a
                 href={fbShareHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4E89] text-xs font-semibold hover:bg-[#DBEAFE] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4E89] text-xs font-semibold hover:bg-[#DBEAFE] transition-colors whitespace-nowrap"
               >
                 <Facebook className="w-3.5 h-3.5" />
                 Facebook
               </a>
-              <Button type="button" size="sm" variant="outline" onClick={handleCopy} className="w-full">
+              <Button type="button" size="sm" variant="outline" onClick={handleCopy} className="w-full col-span-2 sm:col-span-1">
                 {copied ? <Check className="w-3.5 h-3.5 text-[#0F6B46]" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? (lang === 'ne' ? 'कपी भयो' : 'Copied') : lang === 'ne' ? 'लिंक कपी' : 'Copy Link'}
               </Button>

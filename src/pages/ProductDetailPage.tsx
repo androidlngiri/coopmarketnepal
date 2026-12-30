@@ -34,6 +34,7 @@ import { SafeImage } from '../components/SafeImage';
 import { ProductCard, type ProductAiDetails, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { ProductReviewsSection } from '../components/ProductReviewsSection';
+import { SocialShareWidget } from '../components/SocialShareWidget';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
 
@@ -342,25 +343,11 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     );
   };
 
-  const handleShareWhatsApp = async () => {
-    const url = window.location.href;
-    const storeLabel = resolveStoreDisplayName(product, lang);
-    const text =
-      lang === 'ne'
-        ? `${title} — ${formatNPR(effectivePrice, 'ne')} (${storeLabel})\nसहकारी बजार नेपालमा हेर्नुहोस्:\n${url}`
-        : `${title} — ${formatNPR(effectivePrice, 'en')} (${storeLabel})\nView on Sahakari Bazar Nepal:\n${url}`;
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    try {
-      await navigator.clipboard?.writeText(text);
-      toast.success(lang === 'ne' ? 'लिंक र सन्देश कपी गरियो — WhatsApp खुल्दैछ।' : 'Promo message copied.');
-    } catch {
-      // Ignore clipboard failure
+  const handleShareScroll = () => {
+    const el = document.getElementById('product-share-widget');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    const a = document.createElement('a');
-    a.href = waUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.click();
   };
 
   const handleAskProduct = async (questionText?: string) => {
@@ -729,9 +716,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               type="button"
               variant="outline"
               size="icon"
-              onClick={handleShareWhatsApp}
-              aria-label={lang === 'ne' ? 'WhatsApp मा सेयर गर्नुहोस्' : 'Share on WhatsApp'}
-              title={lang === 'ne' ? 'WhatsApp / लिंक सेयर' : 'Share on WhatsApp'}
+              onClick={handleShareScroll}
+              aria-label={lang === 'ne' ? 'फेसबुक, ह्वाट्सएप वा भाइबरमा सेयर गर्नुहोस्' : 'Share product'}
+              title={lang === 'ne' ? 'फेसबुक, ह्वाट्सएप वा भाइबरमा सेयर' : 'Share product'}
             >
               <Share2 className="w-4 h-4 text-[#0F6B46]" />
             </Button>
@@ -852,6 +839,18 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           )}
         </div>
       </div>
+
+      {/* Direct Social Share Bar & Link Preview Widget */}
+      <SocialShareWidget
+        id="product-share-widget"
+        lang={lang}
+        kind="product"
+        url={typeof window !== 'undefined' ? `${window.location.origin}/product/${product.slug}` : `https://sahakaribazar.com/product/${product.slug}`}
+        title={title}
+        description={shortDesc || fullDesc}
+        imageUrl={activeImage || images[0]?.image_url || ''}
+        metaLine={`${formatNPR(effectivePrice, lang)} · ${resolveStoreDisplayName(product, lang)}`}
+      />
 
       {/* Rich Structured Product Details */}
       {hasRichDetails && (
