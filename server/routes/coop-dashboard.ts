@@ -30,7 +30,7 @@ import {
   extractProducerMeta,
   isSafeMemberPhotoUrl,
   listCoopMembers,
-  saveCoopMembers,
+  mutateCoopMembers,
 } from '../services/coop-members.ts';
 
 export const coopDashboardRouter = Router();
@@ -2200,16 +2200,23 @@ coopDashboardRouter.post('/members', requireCooperativeAccess('manage_products')
     }
   }
 
-  const members = await listCoopMembers(sb, coopId);
-  if (members.length >= 1000) {
+  const outcome = await mutateCoopMembers<{ limitHit: boolean; record: ReturnType<typeof buildMemberRecord> | null }>(
+    sb,
+    coopId,
+    (members) => {
+      if (members.length >= 1000) {
+        return { result: { limitHit: true, record: null } };
+      }
+      const record = buildMemberRecord(coopId, { ...b, nameNe, nameEn, photoUrl }, coopRow?.district || null);
+      members.unshift(record);
+      return { next: members, result: { limitHit: false, record } };
+    }
+  );
+  if (outcome.limitHit || !outcome.record) {
     return res.status(400).json({ error: 'अधिकतम १,००० सदस्य मात्र दर्ता गर्न सकिन्छ।' });
   }
 
-  const record = buildMemberRecord(coopId, { ...b, nameNe, nameEn, photoUrl }, coopRow?.district || null);
-  members.unshift(record);
-  await saveCoopMembers(sb, coopId, members);
-
-  res.status(201).json({ member: { ...record, product_count: 0 } });
+  res.status(201).json({ member: { ...outcome.record, product_count: 0 } });
 });
 
 coopDashboardRouter.post('/members/import', requireCooperativeAccess('manage_products'), async (req, res) => {
@@ -2224,44 +2231,49 @@ coopDashboardRouter.post('/members/import', requireCooperativeAccess('manage_pro
   }
 
   const { data: coopRow } = await sb.from('cooperatives').select('district').eq('id', coopId).maybeSingle();
-  const existing = await listCoopMembers(sb, coopId);
-  const existingKeys = new Set(
-    existing.map((m) => `${(m.name_ne || m.name_en).toLowerCase()}::${(m.phone || '').replace(/\D/g, '')}`)
-  );
+  const summary = await mutateCoopMembers(sb, coopId, (existing) => {
+    const existingKeys = new Set(
+      existing.map((m) => `${(m.name_ne || m.name_en).toLowerCase()}::${(m.phone || '').replace(/\D/g, '')}`)
+    );
 
-  let added = 0;
-  let skipped = 0;
-  const created = [];
+    let added = 0;
+    let skipped = 0;
+    const created = [];
 
-  for (const raw of rows) {
-    if (!raw || typeof raw !== 'object') {
-      skipped++;
-      continue;
+    for (const raw of rows) {
+      if (!raw || typeof raw !== 'object') {
+        skipped++;
+        continue;
+      }
+      const r = raw as Record<string, unknown>;
+      const nameNe = String(r.nameNe ?? r.name_ne ?? r.name ?? '').trim();
+      const nameEn = String(r.nameEn ?? r.name_en ?? nameNe).trim();
+      if (!nameNe && !nameEn) {
+        skipped++;
+        continue;
+      }
+      const phoneDigits = String(r.phone || '').replace(/\D/g, '');
+      const key = `${(nameNe || nameEn).toLowerCase()}::${phoneDigits}`;
+      if (existingKeys.has(key) || existing.length + added >= 1000) {
+        skipped++;
+        continue;
+      }
+      const rec = buildMemberRecord(coopId, { ...r, nameNe, nameEn }, coopRow?.district || null);
+      existingKeys.add(key);
+      created.push(rec);
+      added++;
     }
-    const r = raw as Record<string, unknown>;
-    const nameNe = String(r.nameNe ?? r.name_ne ?? r.name ?? '').trim();
-    const nameEn = String(r.nameEn ?? r.name_en ?? nameNe).trim();
-    if (!nameNe && !nameEn) {
-      skipped++;
-      continue;
-    }
-    const phoneDigits = String(r.phone || '').replace(/\D/g, '');
-    const key = `${(nameNe || nameEn).toLowerCase()}::${phoneDigits}`;
-    if (existingKeys.has(key) || existing.length + added >= 1000) {
-      skipped++;
-      continue;
-    }
-    const rec = buildMemberRecord(coopId, { ...r, nameNe, nameEn }, coopRow?.district || null);
-    existingKeys.add(key);
-    created.push(rec);
-    added++;
-  }
 
-  if (created.length > 0) {
-    await saveCoopMembers(sb, coopId, [...created, ...existing]);
-  }
+    if (created.length === 0) {
+      return { result: { added, skipped, total: existing.length } };
+    }
+    return {
+      next: [...created, ...existing],
+      result: { added, skipped, total: existing.length + added },
+    };
+  });
 
-  res.status(201).json({ added, skipped, total: existing.length + added });
+  res.status(201).json(summary);
 });
 
 coopDashboardRouter.patch('/members/:id', requireCooperativeAccess('manage_products'), async (req, res) => {
@@ -2303,38 +2315,43 @@ coopDashboardRouter.patch('/members/:id', requireCooperativeAccess('manage_produ
     return res.status(400).json({ error: 'सदस्यको नाम खाली हुन सक्दैन।' });
   }
 
-  const updated = {
-    ...current,
-    member_code:
-      b.memberCode !== undefined || b.member_code !== undefined
-        ? String(b.memberCode ?? b.member_code ?? '').trim().slice(0, 40) || null
-        : current.member_code,
-    name_ne: nextNameNe || nextNameEn,
-    name_en: nextNameEn || nextNameNe,
-    ward_or_village:
-      b.wardOrVillage !== undefined || b.ward_or_village !== undefined
-        ? String(b.wardOrVillage ?? b.ward_or_village ?? '').trim().slice(0, 120) || null
-        : current.ward_or_village,
-    district:
-      b.district !== undefined ? String(b.district || '').trim().slice(0, 60) || null : current.district,
-    phone: b.phone !== undefined ? String(b.phone || '').trim().slice(0, 25) || null : current.phone,
-    bio_ne:
-      b.bioNe !== undefined || b.bio_ne !== undefined
-        ? String(b.bioNe ?? b.bio_ne ?? '').trim().slice(0, 220) || null
-        : current.bio_ne,
-    bio_en:
-      b.bioEn !== undefined || b.bio_en !== undefined
-        ? String(b.bioEn ?? b.bio_en ?? '').trim().slice(0, 220) || null
-        : current.bio_en,
-    photo_url: nextPhoto,
-    is_active: b.isActive !== undefined ? Boolean(b.isActive) : current.is_active,
-    updated_at: new Date().toISOString(),
-  };
+  const patchOutcome = await mutateCoopMembers(sb, coopId, (list) => {
+    const targetIdx = list.findIndex((m) => m.id === req.params.id);
+    if (targetIdx < 0) return { result: null };
+    const cur = list[targetIdx];
+    const nextRec = {
+      ...cur,
+      member_code:
+        b.memberCode !== undefined || b.member_code !== undefined
+          ? String(b.memberCode ?? b.member_code ?? '').trim().slice(0, 40) || null
+          : cur.member_code,
+      name_ne: nextNameNe || nextNameEn,
+      name_en: nextNameEn || nextNameNe,
+      ward_or_village:
+        b.wardOrVillage !== undefined || b.ward_or_village !== undefined
+          ? String(b.wardOrVillage ?? b.ward_or_village ?? '').trim().slice(0, 120) || null
+          : cur.ward_or_village,
+      district:
+        b.district !== undefined ? String(b.district || '').trim().slice(0, 60) || null : cur.district,
+      phone: b.phone !== undefined ? String(b.phone || '').trim().slice(0, 25) || null : cur.phone,
+      bio_ne:
+        b.bioNe !== undefined || b.bio_ne !== undefined
+          ? String(b.bioNe ?? b.bio_ne ?? '').trim().slice(0, 220) || null
+          : cur.bio_ne,
+      bio_en:
+        b.bioEn !== undefined || b.bio_en !== undefined
+          ? String(b.bioEn ?? b.bio_en ?? '').trim().slice(0, 220) || null
+          : cur.bio_en,
+      photo_url: nextPhoto,
+      is_active: b.isActive !== undefined ? Boolean(b.isActive) : cur.is_active,
+      updated_at: new Date().toISOString(),
+    };
+    list[targetIdx] = nextRec;
+    return { next: list, result: nextRec };
+  });
 
-  members[idx] = updated;
-  await saveCoopMembers(sb, coopId, members);
-
-  res.json({ member: updated });
+  if (!patchOutcome) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
+  res.json({ member: patchOutcome });
 });
 
 coopDashboardRouter.delete('/members/:id', requireCooperativeAccess('manage_products'), async (req, res) => {
@@ -2381,10 +2398,14 @@ coopDashboardRouter.delete('/members/:id', requireCooperativeAccess('manage_prod
     });
   }
 
-  await saveCoopMembers(sb, coopId, nextMembers);
-  if (removed.user_id) {
+  const delOutcome = await mutateCoopMembers(sb, coopId, (list) => {
+    const target = list.find((m) => m.id === memberId);
+    if (!target) return { result: null };
+    return { next: list.filter((m) => m.id !== memberId), result: target };
+  });
+  if (delOutcome?.user_id) {
     const { removeUserMemberLink } = await import('../services/coop-members.ts');
-    await removeUserMemberLink(sb, removed.user_id, coopId);
+    await removeUserMemberLink(sb, delOutcome.user_id, coopId);
   }
 
   res.json({ ok: true, detachedProducts: 0 });

@@ -152,18 +152,9 @@ export function extractMemberSubmission(aiDetailsJson: unknown): MemberSubmissio
   };
 }
 
-export async function listCoopMembers(
-  sb: SupabaseClient,
-  cooperativeId: string
-): Promise<CoopMemberPrivate[]> {
-  const { data } = await sb
-    .from('platform_settings')
-    .select('value_json')
-    .eq('key', membersSettingKey(cooperativeId))
-    .maybeSingle();
-
-  if (!data?.value_json) return [];
-  const parsed = parseJsonField<{ members?: unknown[] }>(data.value_json, {});
+function parseMembersRows(cooperativeId: string, valueJson: unknown): CoopMemberPrivate[] {
+  if (!valueJson) return [];
+  const parsed = parseJsonField<{ members?: unknown[] }>(valueJson, {});
   const rawList = Array.isArray(parsed?.members) ? parsed.members : [];
   return rawList
     .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object' && (x as Record<string, unknown>).id))
@@ -194,23 +185,108 @@ export async function listCoopMembers(
     .filter((m) => Boolean(m.name_ne || m.name_en));
 }
 
+function nextMonotonicTimestamp(prevIso: string | null | undefined): string {
+  const prevMs = prevIso ? Date.parse(prevIso) : 0;
+  const nowMs = Date.now();
+  return new Date(Math.max(nowMs, Number.isFinite(prevMs) ? prevMs + 1 : 0)).toISOString();
+}
+
+export async function listCoopMembers(
+  sb: SupabaseClient,
+  cooperativeId: string
+): Promise<CoopMemberPrivate[]> {
+  const { data } = await sb
+    .from('platform_settings')
+    .select('value_json')
+    .eq('key', membersSettingKey(cooperativeId))
+    .maybeSingle();
+  return parseMembersRows(cooperativeId, data?.value_json);
+}
+
 export async function saveCoopMembers(
   sb: SupabaseClient,
   cooperativeId: string,
   members: CoopMemberPrivate[]
 ): Promise<void> {
   const key = membersSettingKey(cooperativeId);
+  const ts = new Date().toISOString();
   const { error } = await sb.from('platform_settings').upsert(
     {
       key,
-      value_json: { members, updated_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
+      value_json: { members, updated_at: ts },
+      updated_at: ts,
     },
     { onConflict: 'key' }
   );
   if (error) {
     throw new Error(error.message || 'सदस्य विवरण सुरक्षित गर्न सकिएन।');
   }
+}
+
+/**
+ * Optimistic Compare-And-Swap mutation for coop_members JSON list.
+ * Retries safely when two members join or an admin updates simultaneously.
+ */
+export async function mutateCoopMembers<T>(
+  sb: SupabaseClient,
+  cooperativeId: string,
+  mutator: (current: CoopMemberPrivate[]) => { next?: CoopMemberPrivate[]; result: T } | Promise<{ next?: CoopMemberPrivate[]; result: T }>,
+  maxAttempts = 6
+): Promise<T> {
+  const key = membersSettingKey(cooperativeId);
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const { data, error: readErr } = await sb
+      .from('platform_settings')
+      .select('value_json, updated_at')
+      .eq('key', key)
+      .maybeSingle();
+    if (readErr) {
+      throw new Error(readErr.message || 'सदस्य विवरण पढ्न सकिएन।');
+    }
+
+    const current = parseMembersRows(cooperativeId, data?.value_json);
+    const working = current.map((m) => ({ ...m }));
+    const outcome = await mutator(working);
+
+    if (!outcome.next) {
+      return outcome.result;
+    }
+
+    const nextTs = nextMonotonicTimestamp(data?.updated_at ? String(data.updated_at) : null);
+    const payload = { members: outcome.next, updated_at: nextTs };
+
+    if (!data) {
+      const { error: insErr } = await sb
+        .from('platform_settings')
+        .insert({ key, value_json: payload, updated_at: nextTs });
+      if (!insErr) return outcome.result;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 20 + Math.floor(Math.random() * 60)));
+        continue;
+      }
+      throw new Error(insErr.message || 'सदस्य विवरण सुरक्षित गर्न सकिएन।');
+    }
+
+    const { data: updated, error: updErr } = await sb
+      .from('platform_settings')
+      .update({ value_json: payload, updated_at: nextTs })
+      .eq('key', key)
+      .eq('updated_at', String(data.updated_at))
+      .select('key')
+      .maybeSingle();
+
+    if (updErr) {
+      throw new Error(updErr.message || 'सदस्य विवरण सुरक्षित गर्न सकिएन।');
+    }
+    if (updated) {
+      return outcome.result;
+    }
+
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, 25 + Math.floor(Math.random() * 75)));
+    }
+  }
+  throw new Error('एकै समयमा धेरै अनुरोध आयो। कृपया एक क्षणपछि पुनः प्रयास गर्नुहोस्।');
 }
 
 export async function getMemberInvite(
@@ -401,23 +477,65 @@ export async function listUserMemberLinks(
     : [];
 }
 
+async function mutateUserMemberLinks(
+  sb: SupabaseClient,
+  userId: string,
+  mutator: (current: MemberLinkEntry[]) => MemberLinkEntry[],
+  maxAttempts = 5
+): Promise<void> {
+  const key = userMemberLinksKey(userId);
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const { data } = await sb
+      .from('platform_settings')
+      .select('value_json, updated_at')
+      .eq('key', key)
+      .maybeSingle();
+    const parsed = data?.value_json ? parseJsonField<{ memberships?: MemberLinkEntry[] }>(data.value_json, {}) : {};
+    const current = Array.isArray(parsed?.memberships)
+      ? parsed.memberships.filter((x) => x && x.cooperative_id && x.member_id)
+      : [];
+    const next = mutator([...current]);
+    const nextTs = nextMonotonicTimestamp(data?.updated_at ? String(data.updated_at) : null);
+    const payload = { memberships: next, updated_at: nextTs };
+
+    if (!data) {
+      const { error: insErr } = await sb
+        .from('platform_settings')
+        .insert({ key, value_json: payload, updated_at: nextTs });
+      if (!insErr) return;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 20 + Math.floor(Math.random() * 50)));
+        continue;
+      }
+      throw new Error(insErr.message || 'सदस्यता लिङ्क सुरक्षित गर्न सकिएन।');
+    }
+
+    const { data: updated, error: updErr } = await sb
+      .from('platform_settings')
+      .update({ value_json: payload, updated_at: nextTs })
+      .eq('key', key)
+      .eq('updated_at', String(data.updated_at))
+      .select('key')
+      .maybeSingle();
+    if (updErr) throw new Error(updErr.message || 'सदस्यता लिङ्क सुरक्षित गर्न सकिएन।');
+    if (updated) return;
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, 20 + Math.floor(Math.random() * 50)));
+    }
+  }
+}
+
 export async function upsertUserMemberLink(
   sb: SupabaseClient,
   userId: string,
   entry: MemberLinkEntry
 ): Promise<void> {
-  const links = await listUserMemberLinks(sb, userId);
-  const idx = links.findIndex((l) => l.cooperative_id === entry.cooperative_id);
-  if (idx >= 0) links[idx] = entry;
-  else links.push(entry);
-  await sb.from('platform_settings').upsert(
-    {
-      key: userMemberLinksKey(userId),
-      value_json: { memberships: links, updated_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'key' }
-  );
+  await mutateUserMemberLinks(sb, userId, (links) => {
+    const idx = links.findIndex((l) => l.cooperative_id === entry.cooperative_id);
+    if (idx >= 0) links[idx] = entry;
+    else links.push(entry);
+    return links;
+  });
 }
 
 export async function removeUserMemberLink(
@@ -425,16 +543,7 @@ export async function removeUserMemberLink(
   userId: string,
   cooperativeId: string
 ): Promise<void> {
-  const links = await listUserMemberLinks(sb, userId);
-  const next = links.filter((l) => l.cooperative_id !== cooperativeId);
-  await sb.from('platform_settings').upsert(
-    {
-      key: userMemberLinksKey(userId),
-      value_json: { memberships: next, updated_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'key' }
-  );
+  await mutateUserMemberLinks(sb, userId, (links) => links.filter((l) => l.cooperative_id !== cooperativeId));
 }
 
 export function buildMemberRecord(

@@ -19,10 +19,10 @@ import {
   listCoopMembers,
   listUserMemberLinks,
   memberInviteKey,
+  mutateCoopMembers,
   normalizeCustomInviteSlug,
   resolveCoopIdByInviteCode,
   rotateMemberInvite,
-  saveCoopMembers,
   setCustomMemberInviteSlug,
   upsertUserMemberLink,
 } from '../services/coop-members.ts';
@@ -219,38 +219,32 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
 
     const phone = isValidNepalMobile(normalizedPhone) ? normalizedPhone : rawPhone;
 
-    const members = await listCoopMembers(sb, coopId);
-    const existingIdx = members.findIndex((m) => m.user_id && m.user_id === user.id);
     const now = new Date().toISOString();
     const nextAccountStatus: 'pending' | 'active' = resolved.invite.require_join_approval ? 'pending' : 'active';
 
-    let targetMember = existingIdx >= 0 ? members[existingIdx] : null;
-    if (targetMember) {
-      if (targetMember.account_status === 'active') {
-        await upsertUserMemberLink(sb, user.id, {
-          cooperative_id: coopId,
-          member_id: targetMember.id,
-          status: 'active',
-          joined_at: targetMember.created_at,
-          updated_at: now,
-        });
-        return res.json({ ok: true, status: 'active', memberId: targetMember.id, alreadyMember: true });
+    const joinOutcome = await mutateCoopMembers(sb, coopId, (members) => {
+      const existingIdx = members.findIndex((m) => m.user_id && m.user_id === user.id);
+      const existing = existingIdx >= 0 ? members[existingIdx] : null;
+      if (existing && existing.account_status === 'active') {
+        return { result: { alreadyMember: true, member: existing } };
       }
-      targetMember = {
-        ...targetMember,
-        name_ne: nameNe,
-        name_en: nameEn,
-        ward_or_village: wardOrVillage || targetMember.ward_or_village,
-        phone: phone || targetMember.phone,
-        bio_ne: bioNe || targetMember.bio_ne,
-        account_status: nextAccountStatus,
-        is_active: nextAccountStatus === 'active',
-        phone_verified_at: verifiedAt || targetMember.phone_verified_at || null,
-        updated_at: now,
-      };
-      members[existingIdx] = targetMember;
-    } else {
-      targetMember = buildMemberRecord(
+      if (existing) {
+        const updated = {
+          ...existing,
+          name_ne: nameNe,
+          name_en: nameEn,
+          ward_or_village: wardOrVillage || existing.ward_or_village,
+          phone: phone || existing.phone,
+          bio_ne: bioNe || existing.bio_ne,
+          account_status: nextAccountStatus,
+          is_active: nextAccountStatus === 'active',
+          phone_verified_at: verifiedAt || existing.phone_verified_at || null,
+          updated_at: now,
+        };
+        members[existingIdx] = updated;
+        return { next: members, result: { alreadyMember: false, member: updated } };
+      }
+      const created = buildMemberRecord(
         coopId,
         {
           nameNe,
@@ -266,10 +260,22 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
         },
         coop.district
       );
-      members.push(targetMember);
+      members.push(created);
+      return { next: members, result: { alreadyMember: false, member: created } };
+    });
+
+    const targetMember = joinOutcome.member;
+    if (joinOutcome.alreadyMember) {
+      await upsertUserMemberLink(sb, user.id, {
+        cooperative_id: coopId,
+        member_id: targetMember.id,
+        status: 'active',
+        joined_at: targetMember.created_at,
+        updated_at: now,
+      });
+      return res.json({ ok: true, status: 'active', memberId: targetMember.id, alreadyMember: true });
     }
 
-    await saveCoopMembers(sb, coopId, members);
     await upsertUserMemberLink(sb, user.id, {
       cooperative_id: coopId,
       member_id: targetMember.id,
@@ -927,20 +933,23 @@ coopMemberPortalAdminRouter.post('/members/:id/approve-access', requireCooperati
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
   const memberId = String(req.params.id);
-  const members = await listCoopMembers(sb, coopId);
-  const idx = members.findIndex((m) => m.id === memberId);
-  if (idx < 0) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
   const now = new Date().toISOString();
-  members[idx] = { ...members[idx], account_status: 'active', is_active: true, updated_at: now };
-  await saveCoopMembers(sb, coopId, members);
+  const approved = await mutateCoopMembers(sb, coopId, (members) => {
+    const idx = members.findIndex((m) => m.id === memberId);
+    if (idx < 0) return { result: null };
+    const nextMember = { ...members[idx], account_status: 'active' as const, is_active: true, updated_at: now };
+    members[idx] = nextMember;
+    return { next: members, result: nextMember };
+  });
+  if (!approved) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
 
-  const userId = members[idx].user_id;
+  const userId = approved.user_id;
   if (userId) {
     await upsertUserMemberLink(sb, userId, {
       cooperative_id: coopId,
       member_id: memberId,
       status: 'active',
-      joined_at: members[idx].created_at,
+      joined_at: approved.created_at,
       updated_at: now,
     });
     await sb.from('notifications').insert({
@@ -954,31 +963,34 @@ coopMemberPortalAdminRouter.post('/members/:id/approve-access', requireCooperati
     });
   }
 
-  res.json({ ok: true, member: members[idx] });
+  res.json({ ok: true, member: approved });
 });
 
 coopMemberPortalAdminRouter.post('/members/:id/reject-access', requireCooperativeAccess('manage_products'), async (req, res) => {
   const coopId = req.cooperativeId!;
   const sb = requireSupabaseAdmin();
   const memberId = String(req.params.id);
-  const members = await listCoopMembers(sb, coopId);
-  const idx = members.findIndex((m) => m.id === memberId);
-  if (idx < 0) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
   const now = new Date().toISOString();
-  members[idx] = { ...members[idx], account_status: 'rejected', is_active: false, updated_at: now };
-  await saveCoopMembers(sb, coopId, members);
+  const rejected = await mutateCoopMembers(sb, coopId, (members) => {
+    const idx = members.findIndex((m) => m.id === memberId);
+    if (idx < 0) return { result: null };
+    const nextMember = { ...members[idx], account_status: 'rejected' as const, is_active: false, updated_at: now };
+    members[idx] = nextMember;
+    return { next: members, result: nextMember };
+  });
+  if (!rejected) return res.status(404).json({ error: 'सदस्य फेला परेन।' });
 
-  const userId = members[idx].user_id;
+  const userId = rejected.user_id;
   if (userId) {
     await upsertUserMemberLink(sb, userId, {
       cooperative_id: coopId,
       member_id: memberId,
       status: 'rejected',
-      joined_at: members[idx].created_at,
+      joined_at: rejected.created_at,
       updated_at: now,
     });
   }
-  res.json({ ok: true, member: members[idx] });
+  res.json({ ok: true, member: rejected });
 });
 
 coopMemberPortalAdminRouter.get('/member-submissions', requireCooperativeAccess('manage_products'), async (req, res) => {
