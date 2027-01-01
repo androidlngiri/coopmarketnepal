@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Award,
+  BarChart3,
   Bell,
   Boxes,
   Briefcase,
@@ -73,6 +74,7 @@ import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationA
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { CoopMembersTab } from '../components/coop/CoopMembersTab';
 import { SocialContributionsPanel } from '../components/coop/SocialContributionsPanel';
+import { SellerInsightsPanel } from '../components/coop/SellerInsightsPanel';
 import { QuickAddMemberModal, type CoopMemberItem } from '../components/coop/QuickAddMemberModal';
 import { AmpisCommodityPickerModal } from '../components/coop/AmpisCommodityPickerModal';
 import { AMPIS_SOURCE_URL, type AmpisCommodity } from '../../shared/ampis-commodities';
@@ -1431,7 +1433,7 @@ export function CooperativeDashboardPage() {
       icon: <Briefcase className="w-4 h-4" />,
     },
     { id: 'customers', ne: 'ग्राहकहरू', en: 'Customers', icon: <Users className="w-4 h-4" /> },
-    { id: 'reports', ne: 'बिक्री प्रतिवेदन', en: 'Sales Reports', icon: <FileText className="w-4 h-4" /> },
+    { id: 'reports', ne: 'इनसाइट्स र प्रतिवेदन', en: 'Insights & Reports', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'promotions', ne: 'कूपन र छुट', en: 'Promotions', icon: <Tag className="w-4 h-4" /> },
     { id: 'delivery', ne: 'डेलिभरी सेटिङ', en: 'Delivery', icon: <Truck className="w-4 h-4" /> },
     {
@@ -1900,6 +1902,10 @@ export function CooperativeDashboardPage() {
                     {lang === 'ne' ? 'पसल सेयर / QR प्रिन्ट' : 'Share Shop / QR'}
                   </Button>
                 )}
+                <Button size="sm" variant="outline" onClick={() => setTab('reports')}>
+                  <BarChart3 className="w-3.5 h-3.5 text-[#0F6B46]" />
+                  {lang === 'ne' ? 'इनसाइट्स र प्रदर्शन' : 'Shop Insights'}
+                </Button>
                 <Button size="sm" variant="outline" onClick={() => setTab('products')}>
                   <Sparkles className="w-3.5 h-3.5" />
                   {lang === 'ne' ? 'AI बाट उत्पादन थप्नुहोस्' : 'Add Product with AI'}
@@ -4192,48 +4198,49 @@ export function CooperativeDashboardPage() {
           </div>
         )}
 
-        {/* TAB: REPORTS */}
+        {/* TAB: REPORTS & SELLER INSIGHTS */}
         {tab === 'reports' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between bg-white border border-[#E5E7EB] rounded-xl p-5">
-              <div>
-                <h2 className="font-semibold text-base">{lang === 'ne' ? 'बिक्री तथा अर्डर प्रतिवेदन' : 'Sales Reports'}</h2>
-                <p className="text-xs text-[#1F2937]">
-                  {lang === 'ne' ? 'मासिक र उत्पादन-अनुसारको वास्तविक डाटाबेस रिपोर्ट।' : 'Real-time database revenue and product breakdown.'}
-                </p>
-              </div>
-              <a
-                href="/api/coop-dashboard/reports/export.csv"
-                className="h-9 px-4 rounded-lg bg-[#0C2E22] text-white text-xs font-medium inline-flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {lang === 'ne' ? 'CSV डाउनलोड' : 'Export CSV'}
-              </a>
-            </div>
+            <SellerInsightsPanel
+              lang={lang}
+              onNavigateTab={(target) => setTab(target)}
+              onOpenShare={() => setShareQrOpen(true)}
+            />
 
-            <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
-              <h3 className="font-semibold text-sm mb-3">{lang === 'ne' ? 'उत्पादन अनुसार बिक्री' : 'Product-wise Sales'}</h3>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5E7EB] text-left text-xs text-[#4B5563]">
-                    <th className="py-2">SKU</th>
-                    <th className="py-2">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
-                    <th className="py-2 text-right">{lang === 'ne' ? 'बिक्री संख्या' : 'Units'}</th>
-                    <th className="py-2 text-right">{lang === 'ne' ? 'कुल आम्दानी' : 'Revenue'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F3F4F6]">
-                  {reports.productWise.map((pw) => (
-                    <tr key={pw.sku}>
-                      <td className="py-2 font-mono text-xs">{pw.sku}</td>
-                      <td className="py-2">{lang === 'ne' ? pw.product_name_ne : pw.product_name_en}</td>
-                      <td className="py-2 text-right tabular-nums">{pw.units_sold}</td>
-                      <td className="py-2 text-right tabular-nums font-semibold">{formatNPR(pw.gross_revenue, lang)}</td>
+            {reports.productWise.length > 0 && (
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 overflow-x-auto">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="font-semibold text-sm text-[#18181B]">
+                      {lang === 'ne' ? 'समग्र उत्पादन बिक्री खाता (सबै समय)' : 'All-Time Product Sales Ledger'}
+                    </h3>
+                    <p className="text-xs text-[#4B5563]">
+                      {lang === 'ne' ? 'डाटाबेसबाट संकलित सुरुदेखि हालसम्मको बिक्री विवरण।' : 'Cumulative product-wise sales from day one.'}
+                    </p>
+                  </div>
+                </div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E5E7EB] text-left text-xs text-[#4B5563]">
+                      <th className="py-2">SKU</th>
+                      <th className="py-2">{lang === 'ne' ? 'उत्पादन' : 'Product'}</th>
+                      <th className="py-2 text-right">{lang === 'ne' ? 'बिक्री संख्या' : 'Units'}</th>
+                      <th className="py-2 text-right">{lang === 'ne' ? 'कुल आम्दानी' : 'Revenue'}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {reports.productWise.map((pw) => (
+                      <tr key={pw.sku}>
+                        <td className="py-2 font-mono text-xs">{pw.sku}</td>
+                        <td className="py-2">{lang === 'ne' ? pw.product_name_ne : pw.product_name_en}</td>
+                        <td className="py-2 text-right tabular-nums">{pw.units_sold}</td>
+                        <td className="py-2 text-right tabular-nums font-semibold">{formatNPR(pw.gross_revenue, lang)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 

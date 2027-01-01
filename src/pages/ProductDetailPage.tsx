@@ -28,6 +28,7 @@ import {
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch, resolveStoreDisplayName, safeExternalUrl, toNepalViberUrl, toNepalWhatsAppUrl } from '../lib/utils';
+import { trackPlatformEvent } from '../lib/analytics';
 import { formatNPR, normalizeUnitLabel, toNepaliDigits } from '../lib/bs-date';
 import { COOP_TYPES, labelFor, STATUS_LABELS, t } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -97,6 +98,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     apiFetch<ProductDetailResponse>(`/api/public/products/${slug}`).then((res) => {
       if (res.ok) {
         setData(res.data);
+        if (res.data.product?.id) {
+          trackPlatformEvent({
+            eventType: 'product_view',
+            productId: res.data.product.id,
+            cooperativeId: res.data.product.cooperative_id || undefined,
+          });
+        }
         setActiveImage(res.data.images[0]?.image_url || '');
         const pStock = Math.max(1, Math.floor(Number(res.data.product.stock_quantity || 1)));
         const pMoq = Math.max(1, Math.floor(Number(res.data.product.min_order_qty || 1)));
@@ -853,6 +861,8 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         description={shortDesc || fullDesc}
         imageUrl={activeImage || images[0]?.image_url || ''}
         metaLine={`${formatNPR(effectivePrice, lang)} · ${resolveStoreDisplayName(product, lang)}`}
+        cooperativeId={product.cooperative_id || undefined}
+        productId={product.id}
       />
 
       {/* Rich Structured Product Details */}

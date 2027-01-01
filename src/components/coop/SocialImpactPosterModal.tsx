@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, Loader2, RefreshCw, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { trackPlatformEvent } from '../../lib/analytics';
 import {
   getSocialShareCode,
   resolveDisplaySocialCategory,
@@ -798,6 +799,12 @@ export function SocialImpactPosterModal({
   };
 
   const copyText = async (text: string, which: 'caption' | 'link') => {
+    trackPlatformEvent({
+      eventType: 'share_click',
+      channel: 'copy',
+      cooperativeId: item.cooperative_id || undefined,
+      socialId: item.id,
+    });
     try {
       await navigator.clipboard.writeText(text);
       if (which === 'caption') {
@@ -815,6 +822,12 @@ export function SocialImpactPosterModal({
   };
 
   const openFacebookShare = () => {
+    trackPlatformEvent({
+      eventType: 'share_click',
+      channel: 'facebook',
+      cooperativeId: item.cooperative_id || undefined,
+      socialId: item.id,
+    });
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
       '_blank',

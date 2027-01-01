@@ -44,6 +44,7 @@ import {
   mutateSocialContributions,
   validateSocialContributionInput,
 } from '../services/social-contributions.ts';
+import { getCooperativeInsights, parseInsightsDays } from '../services/insights.ts';
 
 export const coopDashboardRouter = Router();
 
@@ -1856,7 +1857,19 @@ coopDashboardRouter.get('/customers', requireCooperativeAccess(), async (req, re
   res.json({ customers: Array.from(byPhone.values()) });
 });
 
-// 7. Reports & CSV Export
+// 7. Reports, Insights & CSV Export
+coopDashboardRouter.get('/insights', requireCooperativeAccess('view_reports'), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const days = parseInsightsDays(req.query.days);
+    const data = await getCooperativeInsights(sb, req.cooperativeId!, days);
+    res.json(data);
+  } catch (err) {
+    console.error('[GET /api/coop-dashboard/insights] Error:', err);
+    res.status(500).json({ error: 'पसलको प्रदर्शन इनसाइट्स लोड गर्न सकिएन।' });
+  }
+});
+
 coopDashboardRouter.get('/reports', requireCooperativeAccess('view_reports'), async (req, res) => {
   const sb = requireSupabaseAdmin();
   const { data } = await sb.rpc('get_coop_reports', { p_cooperative_id: req.cooperativeId! });

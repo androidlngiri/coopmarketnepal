@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  BarChart3,
   Briefcase,
   Building2,
   CreditCard,
@@ -35,10 +36,11 @@ import { AdminOutreachTab } from '../components/admin/AdminOutreachTab';
 import { AdminB2BMonitorTab } from '../components/admin/AdminB2BMonitorTab';
 import { AdminAiOpsDigestPanel } from '../components/admin/AdminAiOpsDigestPanel';
 import { AdminSocialImpactPanel } from '../components/admin/AdminSocialImpactPanel';
+import { AdminInsightsPanel } from '../components/admin/AdminInsightsPanel';
 import { toast } from 'sonner';
 
-type AdminTab = 'overview' | 'cooperatives' | 'outreach' | 'b2b' | 'social_impact' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
-const VALID_ADMIN_TABS: AdminTab[] = ['overview', 'cooperatives', 'outreach', 'b2b', 'social_impact', 'plans', 'marketplace', 'users', 'logs', 'maintenance'];
+type AdminTab = 'overview' | 'insights' | 'cooperatives' | 'outreach' | 'b2b' | 'social_impact' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
+const VALID_ADMIN_TABS: AdminTab[] = ['overview', 'insights', 'cooperatives', 'outreach', 'b2b', 'social_impact', 'plans', 'marketplace', 'users', 'logs', 'maintenance'];
 
 function resolveAdminTabFromUrl(): AdminTab {
   const param = new URLSearchParams(window.location.search).get('tab') as AdminTab | null;
@@ -304,6 +306,7 @@ export function SuperAdminDashboardPage() {
 
   const navItems: Array<{ id: AdminTab; ne: string; en: string; icon: React.ReactNode }> = [
     { id: 'overview', ne: 'प्लेटफर्म अवलोकन', en: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'insights', ne: 'इनसाइट्स र विश्लेषण', en: 'Platform Insights', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'cooperatives', ne: 'संस्था तथा समूह प्रशासन', en: 'Organizations & Groups', icon: <Building2 className="w-4 h-4" /> },
     { id: 'outreach', ne: 'सम्पर्क र समन्वय (Outreach)', en: 'Outreach & Comms', icon: <Mail className="w-4 h-4" /> },
     { id: 'b2b', ne: 'राष्ट्रिय B2B व्यापार अनुगमन', en: 'B2B Trade Monitor', icon: <Briefcase className="w-4 h-4" /> },
@@ -571,6 +574,28 @@ export function SuperAdminDashboardPage() {
                     : `Unconfigured (${diagStatus?.gemini?.model || 'GEMINI_API_KEY needed'})`}
                 </p>
               </div>
+            </div>
+
+            <div className="bg-[#0C2E22] text-white rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-[#DDA638]" />
+                  {lang === 'ne' ? 'विस्तृत प्लेटफर्म इनसाइट्स तयार छ' : 'Detailed Platform Insights Available'}
+                </h2>
+                <p className="text-xs text-white/80">
+                  {lang === 'ne'
+                    ? 'भ्यु, सेयर क्लिक, कारोबार प्रवृत्ति, शीर्ष पसल/उत्पादन, जिल्ला वितरण र सामाजिक पहुँच हेर्नुहोस्।'
+                    : 'Track views, share clicks, GMV trends, top shops/products, districts, and social reach.'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setTab('insights')}
+                className="bg-[#DDA638] text-[#0C2E22] hover:bg-[#e5b34c] font-semibold shrink-0"
+              >
+                {lang === 'ne' ? 'इनसाइट्स खोल्नुहोस् →' : 'Open Insights →'}
+              </Button>
             </div>
 
             <AdminAiOpsDigestPanel lang={lang} />
@@ -2205,6 +2230,12 @@ export function SuperAdminDashboardPage() {
           </div>
         )}
 
+        {tab === 'insights' && (
+          <AdminInsightsPanel
+            lang={lang}
+            onNavigateTab={(target) => setTab(target)}
+          />
+        )}
         {tab === 'social_impact' && <AdminSocialImpactPanel lang={lang} />}
         {tab === 'maintenance' && <DataCleanupMaintenancePanel />}
       </div>

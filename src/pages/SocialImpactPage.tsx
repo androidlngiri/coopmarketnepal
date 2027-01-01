@@ -27,6 +27,7 @@ import { useApp } from '../context/AppContext';
 import { formatDateBS, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { useBodyScrollLock } from '../lib/scroll-lock';
 import { apiFetch, safeExternalUrl } from '../lib/utils';
+import { trackPlatformEvent } from '../lib/analytics';
 import { Button } from '../components/ui/button';
 import { Input, Select } from '../components/ui/input';
 import { BrandLogo } from '../components/BrandLogo';
@@ -137,6 +138,11 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
           return;
         }
         setDetailItem(res.data.item);
+        trackPlatformEvent({
+          eventType: 'social_impact_view',
+          socialId: res.data.item.id,
+          cooperativeId: res.data.item.cooperative_id || undefined,
+        });
         const org = res.data.item.cooperative_name_ne || res.data.item.cooperative_name_en;
         document.title = `${res.data.item.title} — ${org} | सहकारी बजार नेपाल`;
       })
@@ -334,6 +340,8 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
           description={entry.description.slice(0, 140)}
           imageUrl={entry.poster_cache_url || entry.poster_banner_url || entry.photos?.[0] || entry.cooperative_logo_url}
           metaLine={lang === 'ne' ? 'सामाजिक योगदान अभिलेख' : 'Community Contribution'}
+          cooperativeId={entry.cooperative_id || undefined}
+          socialId={entry.id}
         />
       </div>
     );

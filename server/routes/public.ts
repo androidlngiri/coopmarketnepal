@@ -29,6 +29,12 @@ import {
   filterSocialContributions,
   listAllSocialContributions,
 } from '../services/social-contributions.ts';
+import {
+  isLikelyBotUserAgent,
+  recordAnalyticsEvent,
+  shouldRecordDeduped,
+  validateTrackPayload,
+} from '../services/analytics.ts';
 
 const AI_INTENT_CACHE_TTL_MS = 30 * 60 * 1000;
 const AI_INTENT_CACHE_MAX = 250;
@@ -1618,4 +1624,33 @@ publicRouter.get('/cooperatives/:slug/social-impact', async (req, res) => {
   }
 });
 
+publicRouter.post('/track', rateLimit('public_analytics_track', 60, 60 * 1000), async (req, res) => {
+  try {
+    const validated = validateTrackPayload(req.body);
+    if (!validated) {
+      return res.status(400).json({ error: 'Invalid tracking event' });
+    }
 
+    const ua = String(req.headers['user-agent'] || '');
+    if (isLikelyBotUserAgent(ua)) {
+      return res.status(204).end();
+    }
+
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const visitorSeed = `${forwarded || req.ip || 'anon'}|${ua.slice(0, 64)}`;
+    if (!shouldRecordDeduped(visitorSeed, validated)) {
+      return res.status(204).end();
+    }
+
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.status(204).end();
+    }
+
+    await recordAnalyticsEvent(sb, validated);
+    return res.status(204).end();
+  } catch (err) {
+    console.error('[POST /api/public/track] Error:', err);
+    return res.status(204).end();
+  }
+});

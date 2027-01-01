@@ -20,6 +20,7 @@ import {
 import { getTrustBadge } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch, safeExternalUrl, toNepalWhatsAppUrl } from '../lib/utils';
+import { trackPlatformEvent } from '../lib/analytics';
 import { formatNPR } from '../lib/bs-date';
 import { COOP_TYPES, labelFor } from '../lib/i18n';
 import { SafeImage } from '../components/SafeImage';
@@ -137,6 +138,12 @@ export function StorefrontPage({ slug }: { slug: string }) {
           );
         }
         setData(res.data);
+        if (!isPreview && res.data.cooperative?.id) {
+          trackPlatformEvent({
+            eventType: 'store_view',
+            cooperativeId: res.data.cooperative.id,
+          });
+        }
         const sName = res.data.store?.store_name_ne || res.data.cooperative?.name_ne || res.data.store?.store_name_en;
         if (sName) document.title = `${sName} — सहकारी बजार नेपाल`;
       } else setError(res.error || 'Store not found');
@@ -839,6 +846,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
         metaLine={cooperative.district || ''}
         accentColor={primaryColor}
         onOpenQr={() => setShareOpen(true)}
+        cooperativeId={cooperative.id}
       />
 
       {footerText && (

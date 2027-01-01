@@ -36,6 +36,7 @@ import {
   type TargetRef,
 } from '../services/maintenance.ts';
 import { scoreSmartMatch } from '../../shared/smart-search.ts';
+import { getSuperAdminInsights, parseInsightsDays } from '../services/insights.ts';
 
 export const adminRouter = Router();
 
@@ -1732,3 +1733,15 @@ adminRouter.patch('/social-contributions/:id', async (req, res) => {
   }
 });
 
+// Platform Insights & Analytics
+adminRouter.get('/insights', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const days = parseInsightsDays(req.query.days);
+    const data = await getSuperAdminInsights(sb, days);
+    res.json(data);
+  } catch (err) {
+    console.error('[GET /api/admin/insights] Error:', err);
+    res.status(500).json({ error: 'प्लेटफर्म इनसाइट्स लोड गर्न सकिएन।' });
+  }
+});

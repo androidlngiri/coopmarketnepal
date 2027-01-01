@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, QrCode, Share2 } from 'lucide-react';
 import { SafeImage } from './SafeImage';
 import { toast } from 'sonner';
+import { trackPlatformEvent, type ClientShareChannel } from '../lib/analytics';
 
 type SharePlatform = 'facebook' | 'whatsapp' | 'viber';
 
@@ -16,6 +17,9 @@ export interface SocialShareWidgetProps {
   metaLine?: string;
   accentColor?: string;
   onOpenQr?: () => void;
+  cooperativeId?: string;
+  productId?: string;
+  socialId?: string;
 }
 
 function FacebookIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -53,7 +57,19 @@ export function SocialShareWidget({
   metaLine = '',
   accentColor = '#0F6B46',
   onOpenQr,
+  cooperativeId,
+  productId,
+  socialId,
 }: SocialShareWidgetProps) {
+  const trackShare = (channel: ClientShareChannel) => {
+    trackPlatformEvent({
+      eventType: 'share_click',
+      channel,
+      cooperativeId,
+      productId,
+      socialId,
+    });
+  };
   const [previewPlatform, setPreviewPlatform] = useState<SharePlatform>('whatsapp');
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
@@ -88,6 +104,7 @@ export function SocialShareWidget({
   const viberHref = `viber://forward?text=${encodeURIComponent(shareMessage)}`;
 
   const handleCopyLink = async () => {
+    trackShare('copy');
     try {
       await navigator.clipboard.writeText(safeUrl);
       setCopiedLink(true);
@@ -99,6 +116,7 @@ export function SocialShareWidget({
   };
 
   const handleCopyMessage = async () => {
+    trackShare('copy');
     try {
       await navigator.clipboard.writeText(shareMessage);
       setCopiedMsg(true);
@@ -110,6 +128,7 @@ export function SocialShareWidget({
   };
 
   const handleViberClick = () => {
+    trackShare('viber');
     navigator.clipboard?.writeText(shareMessage).catch(() => {});
     toast.info(
       lang === 'ne'
@@ -167,6 +186,7 @@ export function SocialShareWidget({
               href={facebookHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackShare('facebook')}
               aria-label={lang === 'ne' ? 'फेसबुकमा सेयर गर्नुहोस्' : 'Share on Facebook'}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#1465CE] text-white text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] focus-visible:ring-offset-2"
             >
@@ -178,6 +198,7 @@ export function SocialShareWidget({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackShare('whatsapp')}
               aria-label={lang === 'ne' ? 'ह्वाट्सएपमा सेयर गर्नुहोस्' : 'Share on WhatsApp'}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#128C7E] hover:bg-[#0E7468] text-white text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C7E] focus-visible:ring-offset-2"
             >
@@ -222,7 +243,10 @@ export function SocialShareWidget({
             {onOpenQr && (
               <button
                 type="button"
-                onClick={onOpenQr}
+                onClick={() => {
+                  trackShare('qr');
+                  onOpenQr();
+                }}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#FAFAFA] text-[#18181B] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <QrCode className="w-3.5 h-3.5" style={{ color: accentColor }} />
