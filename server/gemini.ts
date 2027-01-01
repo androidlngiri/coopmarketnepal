@@ -2019,6 +2019,63 @@ STRICT RULES:
   };
 }
 
+const socialDraftSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    description: {
+      type: Type.STRING,
+      description: 'Concise, natural, respectful 2-4 sentence summary of the community program in the requested language.',
+    },
+  },
+  required: ['description'],
+};
+
+export async function draftSocialContributionDescriptionWithGemini(input: {
+  title: string;
+  categoryLabel: string;
+  district?: string;
+  municipality?: string;
+  activityDate?: string;
+  beneficiariesCount?: number | null;
+  volunteerCount?: number | null;
+  language?: 'ne' | 'en';
+}): Promise<{ description: string; model: string }> {
+  const model = getFastGeminiModel();
+  const lang = input.language === 'en' ? 'en' : 'ne';
+  const loc = [input.municipality, input.district].filter(Boolean).join(', ');
+
+  const systemInstruction = `You write concise, dignified, community-friendly descriptions for Nepali cooperative social impact programs on Sahakari Bazar Nepal.
+STRICT RULES:
+1. Write ONLY in ${lang === 'en' ? 'English' : 'clean, natural Devanagari Nepali'}.
+2. Keep it 2 to 4 crisp sentences (under 420 characters).
+3. Use ONLY the facts provided by the user (program title, category, location, date, beneficiaries/volunteers if given). NEVER invent blood pint counts, rupee amounts, hospital names, partner organizations, or dates not provided.
+4. Do NOT write "स्व-घोषित" or "Self-Reported" inside the description.`;
+
+  const lines = [
+    `Program Title: ${input.title}`,
+    `Category: ${input.categoryLabel}`,
+    loc ? `Location: ${loc}` : '',
+    input.activityDate ? `Date: ${input.activityDate}` : '',
+    input.beneficiariesCount && input.beneficiariesCount > 0
+      ? `Estimated Beneficiaries: ${input.beneficiariesCount}`
+      : '',
+    input.volunteerCount && input.volunteerCount > 0 ? `Volunteers: ${input.volunteerCount}` : '',
+  ].filter(Boolean);
+
+  const { parsed } = await runStructuredGeminiPrompt<Record<string, unknown>>({
+    systemInstruction,
+    userPrompt: lines.join('\n'),
+    responseSchema: socialDraftSchema,
+    modelOverride: model,
+    timeoutMs: 10_000,
+  });
+
+  return {
+    description: String(parsed.description || '').trim().slice(0, 1000),
+    model,
+  };
+}
+
 
 
 

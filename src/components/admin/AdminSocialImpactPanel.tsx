@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Calendar, Eye, EyeOff, HeartHandshake, Loader2, MapPin, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  getSocialCategoryDef,
+  resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialImpactSummary,
 } from '../../../shared/social-impact';
@@ -147,7 +147,7 @@ export function AdminSocialImpactPanel({ lang }: Props) {
       ) : (
         <div className="space-y-3">
           {items.map((item) => {
-            const cat = getSocialCategoryDef(item.category);
+            const cat = resolveDisplaySocialCategory(item.category, item.title);
             return (
               <div
                 key={item.id}

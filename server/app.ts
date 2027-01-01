@@ -579,7 +579,11 @@ export function createExpressApp() {
           description = `${metaPrefix} — ${enriched.description}`.slice(0, 260);
           heading = enriched.title;
           bodyText = `${metaPrefix} (संस्थाद्वारा स्व-घोषित सामाजिक योगदान)। ${enriched.description}`;
-          if (enriched.photos && enriched.photos[0]) {
+          if (enriched.poster_cache_url) {
+            imageUrl = resolveOgImageUrl(enriched.poster_cache_url, canonicalBase);
+          } else if (enriched.poster_banner_url) {
+            imageUrl = resolveOgImageUrl(enriched.poster_banner_url, canonicalBase);
+          } else if (enriched.photos && enriched.photos[0]) {
             imageUrl = resolveOgImageUrl(enriched.photos[0], canonicalBase);
           } else if (enriched.cooperative_logo_url) {
             imageUrl = resolveOgImageUrl(enriched.cooperative_logo_url, canonicalBase);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, HeartHandshake, MapPin, Users } from 'lucide-react';
 import {
-  getSocialCategoryDef,
+  resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialImpactSummary,
 } from '../../../shared/social-impact';
@@ -74,7 +74,8 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.slice(0, 6).map((item) => {
-            const cat = getSocialCategoryDef(item.category);
+            const cat = resolveDisplaySocialCategory(item.category, item.title);
+            const cover = item.poster_banner_url || item.photos?.[0] || '';
             return (
               <button
                 key={item.id}
@@ -82,9 +83,9 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
                 onClick={() => onNavigate(`/social-impact/${encodeURIComponent(item.id)}`)}
                 className="text-left rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#FAFAFA] hover:border-[#0F6B46]/50 transition-colors flex flex-col cursor-pointer"
               >
-                {item.photos && item.photos[0] && (
+                {cover && (
                   <img
-                    src={item.photos[0]}
+                    src={cover}
                     alt={item.title}
                     className="w-full h-36 object-cover"
                     loading="lazy"

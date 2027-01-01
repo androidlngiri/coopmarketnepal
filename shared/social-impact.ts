@@ -1,5 +1,7 @@
 export type SocialContributionCategory =
-  | 'health_blood'
+  | 'blood_donation'
+  | 'health_camp'
+  | 'health_blood' // Legacy combined category kept for backward compatibility
   | 'education_scholarship'
   | 'disaster_relief'
   | 'environment_cleanliness'
@@ -18,18 +20,29 @@ export interface SocialCategoryDef {
   color: string;
   bg: string;
   border: string;
+  isLegacy?: boolean;
 }
 
 export const SOCIAL_CONTRIBUTION_CATEGORIES: SocialCategoryDef[] = [
   {
-    value: 'health_blood',
-    ne: 'रक्तदान तथा स्वास्थ्य शिविर',
-    en: 'Blood Donation & Health Camp',
-    shortNe: 'स्वास्थ्य/रक्तदान',
-    shortEn: 'Health & Blood',
+    value: 'blood_donation',
+    ne: 'रक्तदान कार्यक्रम',
+    en: 'Blood Donation Program',
+    shortNe: 'रक्तदान',
+    shortEn: 'Blood Donation',
     color: '#B91C1C',
     bg: '#FEF2F2',
     border: '#FECACA',
+  },
+  {
+    value: 'health_camp',
+    ne: 'स्वास्थ्य शिविर / उपचार सहयोग',
+    en: 'Health Camp & Medical Aid',
+    shortNe: 'स्वास्थ्य शिविर',
+    shortEn: 'Health Camp',
+    color: '#0F766E',
+    bg: '#F0FDFA',
+    border: '#99F6E4',
   },
   {
     value: 'education_scholarship',
@@ -93,8 +106,25 @@ export const SOCIAL_CONTRIBUTION_CATEGORIES: SocialCategoryDef[] = [
   },
 ];
 
+const LEGACY_HEALTH_BLOOD_DEF: SocialCategoryDef = {
+  value: 'health_blood',
+  ne: 'रक्तदान तथा स्वास्थ्य शिविर',
+  en: 'Blood Donation & Health Camp',
+  shortNe: 'स्वास्थ्य/रक्तदान',
+  shortEn: 'Health & Blood',
+  color: '#B91C1C',
+  bg: '#FEF2F2',
+  border: '#FECACA',
+  isLegacy: true,
+};
+
+export const ALL_SOCIAL_CATEGORIES: SocialCategoryDef[] = [
+  ...SOCIAL_CONTRIBUTION_CATEGORIES,
+  LEGACY_HEALTH_BLOOD_DEF,
+];
+
 export const SOCIAL_CATEGORY_MAP: Record<SocialContributionCategory, SocialCategoryDef> =
-  SOCIAL_CONTRIBUTION_CATEGORIES.reduce((acc, item) => {
+  ALL_SOCIAL_CATEGORIES.reduce((acc, item) => {
     acc[item.value] = item;
     return acc;
   }, {} as Record<SocialContributionCategory, SocialCategoryDef>);
@@ -106,6 +136,77 @@ export function isValidSocialCategory(value: string): value is SocialContributio
 export function getSocialCategoryDef(value: string): SocialCategoryDef {
   if (isValidSocialCategory(value)) return SOCIAL_CATEGORY_MAP[value];
   return SOCIAL_CATEGORY_MAP.other;
+}
+
+/**
+ * Resolves the accurate display category without mislabeling blood-donation-only
+ * legacy entries as "Health Camp" (or health-camp-only entries as "Blood Donation").
+ */
+export function resolveDisplaySocialCategory(
+  category: string,
+  title?: string | null
+): SocialCategoryDef {
+  if (category === 'health_blood' && title) {
+    const t = title.toLowerCase();
+    const hasBlood = /रक्त|blood|donation/.test(t);
+    const hasHealth = /स्वास्थ्य|शिविर|उपचार|आँखा|दाँत|health|camp|medical|clinic/.test(t);
+    if (hasBlood && !hasHealth) return SOCIAL_CATEGORY_MAP.blood_donation;
+    if (hasHealth && !hasBlood) return SOCIAL_CATEGORY_MAP.health_camp;
+  }
+  return getSocialCategoryDef(category);
+}
+
+/**
+ * Instant zero-token Nepali/English description template builder based on title + category + metadata.
+ */
+export function buildSocialContributionTemplate(input: {
+  title?: string;
+  category: SocialContributionCategory | string;
+  district?: string;
+  municipality?: string;
+  beneficiariesCount?: number | null;
+  volunteerCount?: number | null;
+  estimatedAmountNpr?: number | null;
+  lang?: 'ne' | 'en';
+}): string {
+  const lang = input.lang === 'en' ? 'en' : 'ne';
+  const title = String(input.title || '').trim();
+  const loc = [input.municipality, input.district].filter(Boolean).join(', ');
+  const resolvedCat = resolveDisplaySocialCategory(input.category, title).value;
+  const ben = input.beneficiariesCount && input.beneficiariesCount > 0 ? input.beneficiariesCount : null;
+  const vol = input.volunteerCount && input.volunteerCount > 0 ? input.volunteerCount : null;
+
+  if (lang === 'en') {
+    const headline = title || getSocialCategoryDef(resolvedCat).en;
+    const whereText = loc ? ` in ${loc}` : '';
+    const impactBits: string[] = [];
+    if (ben) impactBits.push(`benefiting approximately ${ben} participants`);
+    if (vol) impactBits.push(`with active support from ${vol} volunteers`);
+    const impact = impactBits.length ? `, ${impactBits.join(' and ')}` : '';
+    return `Our organization successfully conducted “${headline}”${whereText}${impact}. Guided by the cooperative principle of concern for community, this initiative aimed to strengthen local well-being, solidarity, and mutual support.`;
+  }
+
+  const locNe = loc ? `${loc}मा ` : '';
+  const heading = title ? `“${title}”` : getSocialCategoryDef(resolvedCat).ne;
+  const statsParts: string[] = [];
+  if (ben) statsParts.push(`करिब ${ben} जनाले प्रत्यक्ष लाभ लिए`);
+  if (vol) statsParts.push(`${vol} जना स्वयंसेवकको सक्रिय सहभागिता रह्यो`);
+  const statsText = statsParts.length > 0 ? ` कार्यक्रममा ${statsParts.join(' र ')}।` : '';
+
+  const bodyByCat: Record<string, string> = {
+    blood_donation: `${locNe}सामाजिक उत्तरदायित्वअन्तर्गत ${heading} भव्य रूपमा सम्पन्न भएको छ। मानवीय सेवा र जीवनरक्षाका लागि रगतको अभाव न्यूनीकरण गर्ने उद्देश्यले आयोजित यस कार्यक्रममा दाता, सदस्य तथा स्थानीय समुदायको उत्साहजनक सहभागिता रह्यो।${statsText}`,
+    health_camp: `${locNe}स्थानीय समुदायको स्वास्थ्य सेवामा पहुँच बढाउने उद्देश्यले ${heading} सफलतापूर्वक सम्पन्न भएको छ। कार्यक्रममार्फत निःशुल्क स्वास्थ्य परीक्षण, परामर्श तथा आवश्यक सहयोग प्रदान गरियो।${statsText}`,
+    education_scholarship: `${locNe}गुणस्तरीय शिक्षामा पहुँच अभिवृद्धि गर्ने उद्देश्यले ${heading} सम्पन्न भएको छ। विद्यार्थीहरूको उज्ज्वल भविष्य र शैक्षिक प्रोत्साहनका लागि संस्थाले यो पहल अघि बढाएको हो।${statsText}`,
+    disaster_relief: `${locNe}आपत्‌विपत्को समयमा समुदायको साथ दिने उद्देश्यले ${heading} सञ्चालन गरियो। प्रभावित परिवारहरूको तत्काल आवश्यकतालाई मध्यनजर गर्दै आवश्यक सहयोग र राहत सामग्री वितरण गरिएको हो।${statsText}`,
+    environment_cleanliness: `${locNe}सफा, हराभरा र दिगो समाज निर्माण गर्ने उद्देश्यले ${heading} उत्साहपूर्वक सम्पन्न भएको छ। वातावरण संरक्षण र जनचेतना अभिवृद्धिमा यस कार्यक्रमले सकारात्मक योगदान पुर्‍याएको छ।${statsText}`,
+    skill_empowerment: `${locNe}स्थानीय क्षमता विकास र आत्मनिर्भरता प्रवर्द्धन गर्न ${heading} सम्पन्न भएको छ। सहभागीहरूको सीप, उद्यमशीलता र आर्थिक सशक्तीकरणमा टेवा पुग्ने विश्वास लिएका छौं।${statsText}`,
+    community_infrastructure: `${locNe}समुदायको साझा आवश्यकतालाई सम्बोधन गर्दै ${heading} सफलतापूर्वक सम्पन्न भएको छ। यस पहलबाट स्थानीय बासिन्दाहरूको दैनिक जीवनयापन तथा सामुदायिक सेवामा प्रत्यक्ष सहजता थपिएको छ।${statsText}`,
+  };
+
+  return (
+    bodyByCat[resolvedCat] ||
+    `${locNe}समुदायप्रति चासोको सातौँ सहकारी सिद्धान्तअनुरूप ${heading} सफलतापूर्वक सम्पन्न भएको छ। यस पहलले स्थानीय एकता, सेवा र सामाजिक विकासमा सकारात्मक योगदान पुर्‍याएको छ।${statsText}`
+  );
 }
 
 export interface SocialContributionRecord {
@@ -123,6 +224,9 @@ export interface SocialContributionRecord {
   estimated_amount_npr: number | null;
   volunteer_count: number | null;
   photos: string[];
+  poster_banner_url?: string | null;
+  poster_cache_url?: string | null;
+  poster_cache_hash?: string | null;
   reference_url: string | null;
   status: SocialContributionStatus;
   is_self_declared: true;

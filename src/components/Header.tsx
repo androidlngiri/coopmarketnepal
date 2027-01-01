@@ -6,6 +6,7 @@ import { toNepaliDigits } from '../lib/bs-date';
 import { NotificationBell } from './NotificationBell';
 import { HeaderSearch } from './HeaderSearch';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BrandLogo } from './BrandLogo';
 
 export function Header() {
   const { lang, setLang, user, cooperative, logout, navigate, currentPath, cartCount, setCartOpen } = useApp();
@@ -59,9 +60,10 @@ export function Header() {
             e.preventDefault();
             handleNav('/');
           }}
-          className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#0C2E22] whitespace-nowrap shrink-0 hover:text-[#0F6B46] transition-colors"
+          className="inline-flex items-center gap-2 font-display text-lg sm:text-xl font-bold tracking-tight text-[#155D43] whitespace-nowrap shrink-0 hover:text-[#0C2E22] transition-colors"
         >
-          {t('brandShort', lang)}
+          <BrandLogo variant="light" size={32} title={t('brandShort', lang)} />
+          <span>{t('brandShort', lang)}</span>
         </a>
 
         {/* Zone 2: Concise single-line nav links */}

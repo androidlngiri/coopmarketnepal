@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  getSocialCategoryDef,
+  resolveDisplaySocialCategory,
   SOCIAL_CONTRIBUTION_CATEGORIES,
   type PublicSocialContribution,
   type SocialImpactSummary,
@@ -25,6 +25,7 @@ import { formatDateBS, NEPAL_PROVINCES, toNepaliDigits } from '../lib/bs-date';
 import { apiFetch, safeExternalUrl } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { Input, Select } from '../components/ui/input';
+import { BrandLogo } from '../components/BrandLogo';
 import { SocialShareWidget } from '../components/SocialShareWidget';
 import { SocialImpactPosterModal } from '../components/coop/SocialImpactPosterModal';
 
@@ -345,7 +346,8 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((item) => {
-              const cat = getSocialCategoryDef(item.category);
+              const cat = resolveDisplaySocialCategory(item.category, item.title);
+              const coverImg = item.poster_banner_url || item.photos?.[0] || '';
               const orgName =
                 lang === 'ne'
                   ? item.cooperative_name_ne || item.cooperative_name_en
@@ -356,10 +358,10 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
                   onClick={() => setSelectedItem(item)}
                   className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden hover:border-[#0F6B46]/50 hover:shadow-sm transition-all flex flex-col cursor-pointer"
                 >
-                  {item.photos && item.photos[0] ? (
+                  {coverImg ? (
                     <div className="h-44 w-full overflow-hidden bg-[#F3F4F6]">
                       <img
-                        src={item.photos[0]}
+                        src={coverImg}
                         alt={item.title}
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -406,7 +408,7 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <Store className="w-3 h-3 text-[#0F6B46]" />
+                            <BrandLogo size={16} />
                           )}
                         </span>
                         <span className="font-semibold text-[#18181B] truncate">{orgName}</span>
@@ -438,7 +440,7 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
 
       {/* Detail Modal */}
       {selectedItem && (() => {
-        const cat = getSocialCategoryDef(selectedItem.category);
+        const cat = resolveDisplaySocialCategory(selectedItem.category, selectedItem.title);
         const orgName =
           lang === 'ne'
             ? selectedItem.cooperative_name_ne || selectedItem.cooperative_name_en

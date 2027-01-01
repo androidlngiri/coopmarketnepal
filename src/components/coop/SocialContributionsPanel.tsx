@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  buildSocialContributionTemplate,
   getSocialCategoryDef,
+  resolveDisplaySocialCategory,
   SOCIAL_CONTRIBUTION_CATEGORIES,
   type PublicSocialContribution,
   type SocialContributionCategory,
@@ -61,6 +63,8 @@ interface FormState {
   referenceUrl: string;
   photos: string[];
   photosBase64: string[];
+  posterBannerUrl: string;
+  posterBannerBase64: string;
   selfDeclaredConfirmed: boolean;
 }
 
@@ -140,7 +144,9 @@ export function SocialContributionsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [posterItem, setPosterItem] = useState<PublicSocialContribution | null>(null);
+  const [draftingAi, setDraftingAi] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
   const toPublicItem = useCallback(
     (rec: SocialContributionRecord): PublicSocialContribution => ({
@@ -157,7 +163,7 @@ export function SocialContributionsPanel({
   const buildEmptyForm = useCallback(
     (): FormState => ({
       title: '',
-      category: 'health_blood',
+      category: 'blood_donation',
       activityDate: todayIso(),
       province: defaultProvince || '',
       district: defaultDistrict || '',
@@ -170,6 +176,8 @@ export function SocialContributionsPanel({
       referenceUrl: '',
       photos: [],
       photosBase64: [],
+      posterBannerUrl: '',
+      posterBannerBase64: '',
       selfDeclaredConfirmed: false,
     }),
     [defaultProvince, defaultDistrict, defaultMunicipality, defaultWard]
@@ -231,6 +239,8 @@ export function SocialContributionsPanel({
       referenceUrl: item.reference_url || '',
       photos: [...(item.photos || [])],
       photosBase64: [],
+      posterBannerUrl: item.poster_banner_url || '',
+      posterBannerBase64: '',
       selfDeclaredConfirmed: item.status === 'published',
     });
     setFormOpen(true);
@@ -262,6 +272,116 @@ export function SocialContributionsPanel({
     }
   };
 
+  const handleBannerFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setForm((prev) => ({ ...prev, posterBannerBase64: dataUrl }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'ब्यानर अपलोड असफल।');
+    } finally {
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+    }
+  };
+
+  const handleApplyFreeTemplate = () => {
+    if (form.title.trim().length < 2) {
+      toast.error(lang === 'ne' ? 'पहिले कार्यक्रमको नाम लेख्नुहोस्।' : 'Please enter the program title first.');
+      return;
+    }
+    const text = buildSocialContributionTemplate({
+      title: form.title,
+      category: form.category,
+      district: form.district,
+      municipality: form.municipality,
+      beneficiariesCount: form.beneficiariesCount ? Number(form.beneficiariesCount) : null,
+      volunteerCount: form.volunteerCount ? Number(form.volunteerCount) : null,
+      lang,
+    });
+    setForm((prev) => ({ ...prev, description: text }));
+    toast.success(lang === 'ne' ? 'निःशुल्क टेम्प्लेट विवरण भरियो।' : 'Free template draft applied.');
+  };
+
+  const handleAiDraftDescription = async () => {
+    if (form.title.trim().length < 3) {
+      toast.error(
+        lang === 'ne'
+          ? 'पहिले कार्यक्रमको नाम (कम्तीमा ३ अक्षर) लेख्नुहोस्।'
+          : 'Please enter a program title (at least 3 characters) first.'
+      );
+      return;
+    }
+    setDraftingAi(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; description: string; source: 'ai' | 'template'; cached?: boolean }>(
+        '/api/coop-dashboard/social-contributions/ai-draft',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            title: form.title,
+            category: form.category,
+            district: form.district,
+            municipality: form.municipality,
+            activity_date: form.activityDate,
+            beneficiaries_count: form.beneficiariesCount === '' ? null : Number(form.beneficiariesCount),
+            volunteer_count: form.volunteerCount === '' ? null : Number(form.volunteerCount),
+            lang,
+          }),
+        }
+      );
+      if (res.ok && res.data?.description) {
+        setForm((prev) => ({ ...prev, description: res.data.description }));
+        toast.success(
+          res.data.cached
+            ? lang === 'ne'
+              ? 'पहिले तयार सुझाव पुनः प्रयोग गरियो (० अतिरिक्त टोकन)।'
+              : 'Reused cached suggestion (zero extra tokens).'
+            : res.data.source === 'ai'
+            ? lang === 'ne'
+              ? 'AI विवरण सुझाव भरियो — कृपया जाँच र सम्पादन गर्नुहोस्।'
+              : 'AI draft applied — please review before saving.'
+            : lang === 'ne'
+            ? 'निःशुल्क टेम्प्लेट विवरण भरियो।'
+            : 'Template draft applied.'
+        );
+      } else {
+        handleApplyFreeTemplate();
+      }
+    } catch {
+      handleApplyFreeTemplate();
+    } finally {
+      setDraftingAi(false);
+    }
+  };
+
+  const handlePosterCached = useCallback(async (id: string, posterDataUrl: string, posterHash: string) => {
+    try {
+      const res = await apiFetch<{ ok: boolean; poster_cache_url: string; poster_cache_hash: string }>(
+        `/api/coop-dashboard/social-contributions/${id}/poster-cache`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ posterDataUrl, posterHash }),
+        }
+      );
+      if (res.ok && res.data?.poster_cache_url) {
+        setItems((prev) =>
+          prev.map((entry) =>
+            entry.id === id
+              ? {
+                  ...entry,
+                  poster_cache_url: res.data.poster_cache_url,
+                  poster_cache_hash: res.data.poster_cache_hash,
+                }
+              : entry
+          )
+        );
+      }
+    } catch {
+      // Non-blocking cache persistence
+    }
+  }, []);
+
   const submitForm = async (targetStatus: 'published' | 'draft') => {
     if (targetStatus === 'published' && !form.selfDeclaredConfirmed) {
       toast.error(
@@ -288,6 +408,8 @@ export function SocialContributionsPanel({
         reference_url: form.referenceUrl || null,
         photos: form.photos,
         photosBase64: form.photosBase64,
+        poster_banner_url: form.posterBannerUrl || null,
+        posterBannerBase64: form.posterBannerBase64 || undefined,
         status: targetStatus,
         self_declared_confirmed: form.selfDeclaredConfirmed,
       };
@@ -364,7 +486,7 @@ export function SocialContributionsPanel({
     const rows = items.map((i) => [
       i.activity_date,
       i.title,
-      getSocialCategoryDef(i.category).en,
+      resolveDisplaySocialCategory(i.category, i.title).en,
       i.province,
       i.district,
       i.municipality,
@@ -551,6 +673,9 @@ export function SocialContributionsPanel({
                     {lang === 'ne' ? c.ne : c.en}
                   </option>
                 ))}
+                {form.category === 'health_blood' && (
+                  <option value="health_blood">{getSocialCategoryDef('health_blood')[lang]}</option>
+                )}
               </Select>
             </div>
 
@@ -715,10 +840,30 @@ export function SocialContributionsPanel({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-sm font-medium text-[#18181B] mb-1">
-                {lang === 'ne' ? 'योगदानको संक्षिप्त विवरण *' : 'Brief Description *'}
-              </label>
+            <div className="sm:col-span-2 lg:col-span-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-sm font-medium text-[#18181B]">
+                  {lang === 'ne' ? 'योगदानको संक्षिप्त विवरण *' : 'Brief Description *'}
+                </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleApplyFreeTemplate}
+                    className="h-7 px-2.5 rounded-lg border border-[#DCE5DF] bg-[#F4F8F2] text-[11px] font-semibold text-[#155D43] hover:bg-[#E7F1E3] cursor-pointer"
+                  >
+                    {lang === 'ne' ? 'निःशुल्क टेम्प्लेट' : 'Free Template'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={draftingAi}
+                    onClick={handleAiDraftDescription}
+                    className="h-7 px-2.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[11px] font-semibold text-[#0F6B46] hover:bg-[#D1FAE5] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {draftingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    <span>{lang === 'ne' ? 'AI विवरण सुझाव' : 'AI Draft Helper'}</span>
+                  </button>
+                </div>
+              </div>
               <NepaliTextarea
                 rows={3}
                 defaultAutoNepali={lang === 'ne'}
@@ -727,11 +872,65 @@ export function SocialContributionsPanel({
                 onValueChange={(val) => setForm((prev) => ({ ...prev, description: val }))}
                 placeholder={
                   lang === 'ne'
-                    ? 'कार्यक्रमको उद्देश्य, कसले लाभ पाए र मुख्य उपलब्धिका बारेमा छोटकरीमा लेख्नुहोस्...'
-                    : 'Briefly describe the purpose, who benefited, and key outcome...'
+                    ? 'कार्यक्रमको नाम लेखेपछि माथिको “निःशुल्क टेम्प्लेट” वा “AI विवरण सुझाव” थिच्न सक्नुहुन्छ, वा आफैं छोटकरीमा लेख्नुहोस्...'
+                    : 'Type the program title and click “Free Template” or “AI Draft Helper”, or write briefly...'
                 }
                 className="bg-white"
               />
+            </div>
+
+            {/* Dedicated Program Poster Banner Upload */}
+            <div className="sm:col-span-2 lg:col-span-3 space-y-2 rounded-xl border border-[#DCE5DF] bg-[#F4F8F2]/60 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-sm font-medium text-[#18181B]">
+                    {lang === 'ne' ? 'कार्यक्रमको पोस्टर ब्यानर (ऐच्छिक)' : 'Program Poster Banner (Optional)'}
+                  </label>
+                  <p className="text-[11px] text-[#4B5563]">
+                    {lang === 'ne'
+                      ? 'यो ब्यानर फेसबुक पोस्टरको मुख्य भागमा देखिन्छ। नराखेमा श्रेणीअनुसार आकर्षक डाइनामिक ब्यानर स्वतः बन्छ।'
+                      : 'Shown prominently on the shareable Facebook poster. If omitted, a crisp category banner is generated automatically.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => bannerInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#155D43]/30 bg-white text-xs font-semibold text-[#155D43] hover:bg-[#ECFDF5] cursor-pointer"
+                >
+                  <ImagePlus className="w-4 h-4" />
+                  {form.posterBannerBase64 || form.posterBannerUrl
+                    ? lang === 'ne'
+                      ? 'ब्यानर बदल्नुहोस्'
+                      : 'Change Banner'
+                    : lang === 'ne'
+                    ? 'ब्यानर अपलोड गर्नुहोस्'
+                    : 'Upload Banner'}
+                </button>
+              </div>
+              <input
+                ref={bannerInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleBannerFile(e.target.files)}
+              />
+              {(form.posterBannerBase64 || form.posterBannerUrl) && (
+                <div className="relative inline-block rounded-lg overflow-hidden border border-[#155D43]/30 max-w-sm">
+                  <img
+                    src={form.posterBannerBase64 || form.posterBannerUrl}
+                    alt="Poster banner preview"
+                    className="h-28 w-auto object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, posterBannerBase64: '', posterBannerUrl: '' }))}
+                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Remove banner"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Photos */}
@@ -871,15 +1070,16 @@ export function SocialContributionsPanel({
       ) : (
         <div className="space-y-3">
           {items.map((item) => {
-            const cat = getSocialCategoryDef(item.category);
+            const cat = resolveDisplaySocialCategory(item.category, item.title);
+            const thumbUrl = item.poster_banner_url || item.photos?.[0] || '';
             return (
               <div
                 key={item.id}
                 className="bg-white rounded-xl border border-[#E5E7EB] p-4 sm:p-5 flex flex-col sm:flex-row gap-4"
               >
-                {item.photos && item.photos[0] && (
+                {thumbUrl && (
                   <div className="w-full sm:w-28 h-40 sm:h-24 rounded-lg overflow-hidden border border-[#E5E7EB] shrink-0 bg-[#F3F4F6]">
-                    <img src={item.photos[0]} alt={item.title} className="w-full h-full object-cover" />
+                    <img src={thumbUrl} alt={item.title} className="w-full h-full object-cover" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0 space-y-2">
@@ -1001,6 +1201,7 @@ export function SocialContributionsPanel({
           onClose={() => setPosterItem(null)}
           lang={lang}
           item={posterItem}
+          onPosterCached={handlePosterCached}
         />
       )}
     </div>

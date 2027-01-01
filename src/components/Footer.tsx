@@ -2,6 +2,7 @@ import { useApp } from '../context/AppContext';
 import { formatDateBS } from '../lib/bs-date';
 import { t } from '../lib/i18n';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   const { lang, navigate, user } = useApp();
@@ -22,7 +23,10 @@ export function Footer() {
       <div className="h-[3px] w-full bg-gradient-to-r from-[#0F6B46] via-[#C27D0E] to-[#1D4E89]" aria-hidden="true" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="md:col-span-2 space-y-3">
-          <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">{t('fullPlatformTitle', lang)}</p>
+          <div className="flex items-center gap-3">
+            <BrandLogo variant="dark" size={40} title={t('fullPlatformTitle', lang)} />
+            <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">{t('fullPlatformTitle', lang)}</p>
+          </div>
           <p className="text-[15px] text-[#F3F4F6] max-w-md leading-relaxed">
             {lang === 'ne'
               ? 'नेपालभरका सहकारी संस्था, कृषि उत्पादक, किसान, महिला उद्यमी, घरेलु उद्योग तथा उत्पादक समूहहरूलाई स्वतन्त्र अनलाइन पसल, थोक B2B कारोबार, कोटेशन र प्रत्यक्ष वार्ता प्रणाली प्रदान गर्ने सहकारी बजार नेपाल।'

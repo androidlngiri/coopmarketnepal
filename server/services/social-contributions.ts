@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   isValidSocialCategory,
+  resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialContributionCategory,
   type SocialContributionRecord,
@@ -26,6 +27,9 @@ export interface SocialContributionInput {
   estimated_amount_npr?: number | null;
   volunteer_count?: number | null;
   photos?: string[];
+  poster_banner_url?: string | null;
+  poster_cache_url?: string | null;
+  poster_cache_hash?: string | null;
   reference_url?: string | null;
   status?: 'published' | 'draft';
   self_declared_confirmed?: boolean;
@@ -175,6 +179,14 @@ export function validateSocialContributionInput(
     data.photos = cleanPhotos(body.photos);
   }
 
+  if (body.poster_banner_url !== undefined) {
+    const bannerUrl = cleanText(body.poster_banner_url, 600);
+    if (bannerUrl && !isSafePublicUrl(bannerUrl)) {
+      return { ok: false, error: 'कृपया मान्य ब्यानर तस्बिर लिङ्क मात्र राख्नुहोस्।' };
+    }
+    data.poster_banner_url = bannerUrl || null;
+  }
+
   if (body.reference_url !== undefined) {
     const refUrl = cleanText(body.reference_url, 500);
     if (refUrl && !isSafePublicUrl(refUrl)) {
@@ -220,6 +232,9 @@ function parseEntries(raw: unknown): SocialContributionRecord[] {
       estimated_amount_npr: item.estimated_amount_npr == null ? null : Number(item.estimated_amount_npr),
       volunteer_count: item.volunteer_count == null ? null : Number(item.volunteer_count),
       photos: cleanPhotos(item.photos),
+      poster_banner_url: item.poster_banner_url && isSafePublicUrl(String(item.poster_banner_url)) ? String(item.poster_banner_url) : null,
+      poster_cache_url: item.poster_cache_url && isSafePublicUrl(String(item.poster_cache_url)) ? String(item.poster_cache_url) : null,
+      poster_cache_hash: item.poster_cache_hash ? String(item.poster_cache_hash).slice(0, 120) : null,
       reference_url: item.reference_url ? String(item.reference_url) : null,
       status: (['published', 'draft', 'hidden_by_admin'].includes(String(item.status))
         ? item.status
@@ -426,7 +441,10 @@ export function filterSocialContributions(
     if (filters.municipality && !item.municipality.toLowerCase().includes(filters.municipality.trim().toLowerCase())) {
       return false;
     }
-    if (filters.category && item.category !== filters.category) return false;
+    if (filters.category) {
+      const resolvedCat = resolveDisplaySocialCategory(item.category, item.title).value;
+      if (item.category !== filters.category && resolvedCat !== filters.category) return false;
+    }
     if (filters.year && !(item.activity_date || '').startsWith(filters.year)) return false;
     if (qNorm) {
       const hay = `${item.title} ${item.description} ${item.province} ${item.district} ${item.municipality}`.toLowerCase();
@@ -460,6 +478,9 @@ export function buildNewSocialContributionRecord(
     estimated_amount_npr: data.estimated_amount_npr ?? null,
     volunteer_count: data.volunteer_count ?? null,
     photos: data.photos || [],
+    poster_banner_url: data.poster_banner_url ?? null,
+    poster_cache_url: data.poster_cache_url ?? null,
+    poster_cache_hash: data.poster_cache_hash ?? null,
     reference_url: data.reference_url ?? null,
     status,
     is_self_declared: true,

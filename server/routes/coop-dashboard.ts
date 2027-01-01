@@ -3805,9 +3805,21 @@ coopDashboardRouter.post('/social-contributions', requireCooperativeAccess(), as
       if (uploaded?.url) uploadedPhotos.push(uploaded.url);
     }
 
+    let posterBannerUrl: string | null = validated.data.poster_banner_url ?? null;
+    const rawBannerDataUrl = String(body.posterBannerBase64 ?? '');
+    if (rawBannerDataUrl.startsWith('data:image/')) {
+      const uploadedBanner = await uploadBase64ToSupabaseStorage({
+        dataUrl: rawBannerDataUrl,
+        bucket: 'product-images',
+        folder: `${coopId}/social/banners`,
+      });
+      if (uploadedBanner?.url) posterBannerUrl = uploadedBanner.url;
+    }
+
     const record = buildNewSocialContributionRecord(coopId, req.authUser!.id, {
       ...validated.data,
       photos: uploadedPhotos,
+      poster_banner_url: posterBannerUrl,
     });
 
     await mutateSocialContributions(sb, (current) => ({
@@ -3834,6 +3846,137 @@ coopDashboardRouter.post('/social-contributions', requireCooperativeAccess(), as
   } catch (err) {
     console.error('[POST /coop/social-contributions] Error:', err);
     res.status(500).json({ error: err instanceof Error ? err.message : 'सामाजिक योगदान सुरक्षित गर्न सकिएन।' });
+  }
+});
+
+// In-memory LRU-like cache for AI description drafts (prevents burning tokens on repeated clicks)
+const socialAiDraftCache = new Map<string, { description: string; source: 'ai' | 'template'; ts: number }>();
+const SOCIAL_AI_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const b = (req.body || {}) as Record<string, unknown>;
+    const title = String(b.title || '').trim().slice(0, 160);
+    const category = String(b.category || 'other').trim();
+    const district = String(b.district || '').trim().slice(0, 80);
+    const municipality = String(b.municipality || '').trim().slice(0, 120);
+    const activityDate = String(b.activity_date || '').trim().slice(0, 20);
+    const beneficiariesCount =
+      b.beneficiaries_count !== undefined && b.beneficiaries_count !== null && b.beneficiaries_count !== ''
+        ? Math.max(0, Math.floor(Number(b.beneficiaries_count)))
+        : null;
+    const volunteerCount =
+      b.volunteer_count !== undefined && b.volunteer_count !== null && b.volunteer_count !== ''
+        ? Math.max(0, Math.floor(Number(b.volunteer_count)))
+        : null;
+    const lang: 'ne' | 'en' = b.lang === 'en' ? 'en' : 'ne';
+
+    if (title.length < 3) {
+      return res.status(400).json({ error: 'पहिले कार्यक्रमको नाम (कम्तीमा ३ अक्षर) लेख्नुहोस्।' });
+    }
+
+    const { resolveDisplaySocialCategory, buildSocialContributionTemplate } = await import('../../shared/social-impact.ts');
+    const resolvedCat = resolveDisplaySocialCategory(category, title);
+    const forceRegenerate = Boolean(b.forceRegenerate);
+    const cacheKey = `${lang}|${resolvedCat.value}|${title.toLowerCase()}|${district}|${municipality}|${beneficiariesCount ?? ''}|${volunteerCount ?? ''}`;
+
+    if (!forceRegenerate) {
+      const hit = socialAiDraftCache.get(cacheKey);
+      if (hit && Date.now() - hit.ts < SOCIAL_AI_CACHE_TTL_MS) {
+        return res.json({ ok: true, description: hit.description, source: hit.source, cached: true });
+      }
+    }
+
+    const fallbackTemplate = buildSocialContributionTemplate({
+      title,
+      category: resolvedCat.value,
+      district,
+      municipality,
+      beneficiariesCount,
+      volunteerCount,
+      lang,
+    });
+
+    if (!isGeminiConfigured()) {
+      return res.json({ ok: true, description: fallbackTemplate, source: 'template', cached: false });
+    }
+
+    try {
+      const { draftSocialContributionDescriptionWithGemini } = await import('../gemini.ts');
+      const drafted = await draftSocialContributionDescriptionWithGemini({
+        title,
+        categoryLabel: lang === 'en' ? resolvedCat.en : resolvedCat.ne,
+        district,
+        municipality,
+        activityDate,
+        beneficiariesCount,
+        volunteerCount,
+        language: lang,
+      });
+      const finalText = drafted.description || fallbackTemplate;
+      if (socialAiDraftCache.size > 300) {
+        const oldestKey = socialAiDraftCache.keys().next().value;
+        if (oldestKey) socialAiDraftCache.delete(oldestKey);
+      }
+      socialAiDraftCache.set(cacheKey, { description: finalText, source: drafted.description ? 'ai' : 'template', ts: Date.now() });
+      return res.json({ ok: true, description: finalText, source: drafted.description ? 'ai' : 'template', cached: false });
+    } catch (aiErr) {
+      console.warn('[POST /coop/social-contributions/ai-draft] Falling back to template:', aiErr);
+      return res.json({ ok: true, description: fallbackTemplate, source: 'template', cached: false });
+    }
+  } catch (err) {
+    console.error('[POST /coop/social-contributions/ai-draft] Error:', err);
+    res.status(500).json({ error: 'विवरण सुझाव तयार गर्न सकिएन।' });
+  }
+});
+
+coopDashboardRouter.post('/social-contributions/:id/poster-cache', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
+    const itemId = String(req.params.id || '').trim();
+    const posterDataUrl = String(req.body?.posterDataUrl || '');
+    const posterHash = String(req.body?.posterHash || '').trim().slice(0, 120);
+
+    if (!posterHash || !posterDataUrl.startsWith('data:image/')) {
+      return res.status(400).json({ error: 'अमान्य पोस्टर डेटा।' });
+    }
+
+    const existingList = await listAllSocialContributions(sb);
+    const existing = existingList.find((i) => i.id === itemId && i.cooperative_id === coopId);
+    if (!existing) {
+      return res.status(404).json({ error: 'योगदान विवरण फेला परेन।' });
+    }
+
+    if (existing.poster_cache_hash === posterHash && existing.poster_cache_url) {
+      return res.json({ ok: true, poster_cache_url: existing.poster_cache_url, poster_cache_hash: posterHash, reused: true });
+    }
+
+    const uploaded = await uploadBase64ToSupabaseStorage({
+      dataUrl: posterDataUrl,
+      bucket: 'product-images',
+      folder: `${coopId}/social/posters`,
+    });
+    if (!uploaded?.url) {
+      return res.status(500).json({ error: 'पोस्टर क्यास सुरक्षित गर्न सकिएन।' });
+    }
+
+    await mutateSocialContributions(sb, (current) => {
+      const idx = current.findIndex((i) => i.id === itemId && i.cooperative_id === coopId);
+      if (idx === -1) return { result: null };
+      const next = [...current];
+      next[idx] = {
+        ...current[idx],
+        poster_cache_url: uploaded.url,
+        poster_cache_hash: posterHash,
+      };
+      return { next, result: uploaded.url };
+    });
+
+    res.json({ ok: true, poster_cache_url: uploaded.url, poster_cache_hash: posterHash, reused: false });
+  } catch (err) {
+    console.error('[POST /coop/social-contributions/:id/poster-cache] Error:', err);
+    res.status(500).json({ error: 'पोस्टर क्यास सुरक्षित गर्न सकिएन।' });
   }
 });
 
@@ -3886,6 +4029,17 @@ coopDashboardRouter.patch('/social-contributions/:id', requireCooperativeAccess(
       if (uploaded?.url) mergedPhotos.push(uploaded.url);
     }
 
+    let nextBannerUrl: string | null | undefined = validated.data.poster_banner_url;
+    const rawBannerDataUrl = String(body.posterBannerBase64 ?? '');
+    if (rawBannerDataUrl.startsWith('data:image/')) {
+      const uploadedBanner = await uploadBase64ToSupabaseStorage({
+        dataUrl: rawBannerDataUrl,
+        bucket: 'product-images',
+        folder: `${coopId}/social/banners`,
+      });
+      if (uploadedBanner?.url) nextBannerUrl = uploadedBanner.url;
+    }
+
     const updatedItem = await mutateSocialContributions(sb, (current) => {
       const idx = current.findIndex((i) => i.id === itemId && i.cooperative_id === coopId);
       if (idx === -1) return { result: null };
@@ -3901,6 +4055,9 @@ coopDashboardRouter.patch('/social-contributions/:id', requireCooperativeAccess(
         ...cur,
         ...validated.data,
         photos: mergedPhotos.slice(0, 3),
+        poster_banner_url: nextBannerUrl !== undefined ? nextBannerUrl : cur.poster_banner_url ?? null,
+        poster_cache_url: null, // Invalidate cached poster PNG when content changes
+        poster_cache_hash: null,
         status: targetStatus,
         is_self_declared: true as const,
         declared_at:
