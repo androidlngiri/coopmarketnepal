@@ -14,6 +14,7 @@ import { coopMemberPortalAdminRouter, memberPortalRouter } from './routes/member
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 import { resolveStoreSlugRedirect } from './services/store-slugs.ts';
 import { enrichWithCooperativeInfo, listAllSocialContributions } from './services/social-contributions.ts';
+import { getSocialShareCode, matchesSocialIdentifier } from '../shared/social-impact.ts';
 import { LIVE_COOP_STATUSES, isCoopLiveStatus } from '../shared/organization-types.ts';
 
 export function createExpressApp() {
@@ -559,11 +560,11 @@ export function createExpressApp() {
         }
       } else if (type === 'social_impact') {
         const allItems = await listAllSocialContributions(sb);
-        const found = allItems.find((i) => i.id === slug && i.status === 'published');
+        const found = allItems.find((i) => matchesSocialIdentifier(i.id, slug) && i.status === 'published');
         if (found) {
           const [enriched] = await enrichWithCooperativeInfo(sb, [found]);
           const orgName = enriched.cooperative_name_ne || enriched.cooperative_name_en || 'सहकारी संस्था';
-          canonicalUrl = `${canonicalBase}/social-impact/${encodeURIComponent(enriched.id)}`;
+          canonicalUrl = `${canonicalBase}/si/${encodeURIComponent(getSocialShareCode(enriched.id))}`;
           ogType = 'article';
           title = `${enriched.title} — ${orgName} | सहकारी बजार नेपाल`;
           const statsBits: string[] = [];
@@ -571,14 +572,15 @@ export function createExpressApp() {
             statsBits.push(`लाभान्वित: ${enriched.beneficiaries_count}`);
           }
           if (enriched.estimated_amount_npr && enriched.estimated_amount_npr > 0) {
-            statsBits.push(`स्व-घोषित योगदान: रू. ${Math.round(enriched.estimated_amount_npr).toLocaleString('en-IN')}`);
+            statsBits.push(`अनुमानित योगदान: रू. ${Math.round(enriched.estimated_amount_npr).toLocaleString('en-IN')}`);
           }
-          const metaPrefix = [orgName, `${enriched.municipality}, ${enriched.district}`, enriched.activity_date, ...statsBits]
+          const locText = [enriched.venue, enriched.municipality, enriched.district].filter(Boolean).join(', ');
+          const metaPrefix = [orgName, locText, enriched.activity_date, enriched.event_time, ...statsBits]
             .filter(Boolean)
             .join(' · ');
           description = `${metaPrefix} — ${enriched.description}`.slice(0, 260);
           heading = enriched.title;
-          bodyText = `${metaPrefix} (संस्थाद्वारा स्व-घोषित सामाजिक योगदान)। ${enriched.description}`;
+          bodyText = `${metaPrefix}। ${enriched.description}`;
           if (enriched.poster_cache_url) {
             imageUrl = resolveOgImageUrl(enriched.poster_cache_url, canonicalBase);
           } else if (enriched.poster_banner_url) {
@@ -722,6 +724,7 @@ export function createExpressApp() {
       'Allow: /',
       'Allow: /cooperatives',
       'Allow: /social-impact',
+      'Allow: /si/',
       'Disallow: /cooperative$',
       'Disallow: /cooperative/',
       'Disallow: /super-admin$',
@@ -836,7 +839,7 @@ export function createExpressApp() {
         const socialItems = await listAllSocialContributions(sb);
         for (const item of socialItems.filter((i) => i.status === 'published').slice(0, 500)) {
           entries.push({
-            path: `/social-impact/${encodeURIComponent(item.id)}`,
+            path: `/si/${encodeURIComponent(getSocialShareCode(item.id))}`,
             lastmod: toLastMod(item.updated_at || item.activity_date),
           });
         }

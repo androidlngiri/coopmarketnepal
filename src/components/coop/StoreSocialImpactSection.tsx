@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, HeartHandshake, MapPin, Users } from 'lucide-react';
 import {
+  getSocialShareCode,
   resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialImpactSummary,
@@ -80,7 +81,7 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onNavigate(`/social-impact/${encodeURIComponent(item.id)}`)}
+                onClick={() => onNavigate(`/si/${encodeURIComponent(getSocialShareCode(item.id))}`)}
                 className="text-left rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#FAFAFA] hover:border-[#0F6B46]/50 transition-colors flex flex-col cursor-pointer"
               >
                 {cover && (

@@ -22,6 +22,7 @@ import {
 } from '../services/coop-members.ts';
 import { resolveStoreSlugRedirect } from '../services/store-slugs.ts';
 import { LIVE_COOP_STATUSES, isCoopLiveStatus } from '../../shared/organization-types.ts';
+import { matchesSocialIdentifier } from '../../shared/social-impact.ts';
 import {
   computeSocialImpactSummary,
   enrichWithCooperativeInfo,
@@ -1565,7 +1566,7 @@ publicRouter.get('/social-impact/:id', async (req, res) => {
     if (!sb) return res.status(404).json({ error: 'विवरण फेला परेन।' });
     const itemId = String(req.params.id || '').trim();
     const all = await listAllSocialContributions(sb);
-    const hit = all.find((i) => i.id === itemId && i.status === 'published');
+    const hit = all.find((i) => matchesSocialIdentifier(i.id, itemId) && i.status === 'published');
     if (!hit) return res.status(404).json({ error: 'सामाजिक योगदान विवरण फेला परेन।' });
     const [enriched] = await enrichWithCooperativeInfo(sb, [hit]);
     res.json({ item: enriched });

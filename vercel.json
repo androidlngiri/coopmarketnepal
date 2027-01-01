@@ -148,6 +148,17 @@
       "destination": "/api/index?__og=1&type=social_impact&slug=:id"
     },
     {
+      "source": "/si/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|ClaudeBot|Claude-Web|anthropic-ai|Google-Extended|Meta-ExternalAgent|CCBot|WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterest).*"
+        }
+      ],
+      "destination": "/api/index?__og=1&type=social_impact&slug=:id"
+    },
+    {
       "source": "/:page(marketplace|cooperatives|social-impact|business|about|faq|terms|privacy|register-cooperative|track-order)",
       "has": [
         {
@@ -159,7 +170,7 @@
       "destination": "/api/index?__og=1&type=page&path=/:page"
     },
     {
-      "source": "/((?!api/|images/|assets/|boot\\.js|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-|sw\\.js|workbox-|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|marketplace$|cooperatives$|social-impact$|social-impact/|business$|about$|faq$|terms$|privacy$|register-cooperative$|track-order$|checkout$|login$|account$|cooperative$|cooperative/|super-admin$|super-admin/|member-portal$|member-join/|store/|product/).+)",
+      "source": "/((?!api/|images/|assets/|boot\\.js|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-|sw\\.js|workbox-|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|marketplace$|cooperatives$|social-impact$|social-impact/|si/|business$|about$|faq$|terms$|privacy$|register-cooperative$|track-order$|checkout$|login$|account$|cooperative$|cooperative/|super-admin$|super-admin/|member-portal$|member-join/|store/|product/).+)",
       "has": [
         {
           "type": "header",

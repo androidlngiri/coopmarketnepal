@@ -156,6 +156,29 @@ export function resolveDisplaySocialCategory(
   return getSocialCategoryDef(category);
 }
 
+/**
+ * Produces a short, clean share code (8 chars for UUIDs) for URLs like /si/978d34f0.
+ */
+export function getSocialShareCode(id: string): string {
+  const clean = String(id || '').trim().toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(clean)) {
+    return clean.slice(0, 8);
+  }
+  return clean;
+}
+
+/**
+ * Matches either a full record ID (backward compatible) or a short share prefix (min 6 hex/alnum chars).
+ */
+export function matchesSocialIdentifier(recordId: string, rawCode: string): boolean {
+  const id = String(recordId || '').trim().toLowerCase();
+  const code = String(rawCode || '').trim().toLowerCase();
+  if (!id || !code) return false;
+  if (id === code) return true;
+  if (code.length >= 6 && /^[0-9a-f]+$/.test(code) && id.startsWith(code)) return true;
+  return false;
+}
+
 const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 
 /**

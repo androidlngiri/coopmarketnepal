@@ -3,11 +3,13 @@ import QRCode from 'qrcode';
 import { Check, Copy, Download, Loader2, RefreshCw, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  getSocialShareCode,
   resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialContributionCategory,
 } from '../../../shared/social-impact';
 import { formatDateBS, toNepaliDigits } from '../../lib/bs-date';
+import { useBodyScrollLock } from '../../lib/scroll-lock';
 import { Button } from '../ui/button';
 
 type PosterTheme = 'emerald' | 'gold';
@@ -17,6 +19,7 @@ interface Props {
   onClose: () => void;
   lang: 'ne' | 'en';
   item: PublicSocialContribution;
+  mode?: 'organizer' | 'viewer';
   onPosterCached?: (id: string, posterDataUrl: string, posterHash: string) => void;
 }
 
@@ -334,7 +337,17 @@ function formatNprPlain(amount: number, lang: 'ne' | 'en'): string {
   return lang === 'ne' ? `रू. ${toNepaliDigits(formatted)}` : `NPR ${formatted}`;
 }
 
-export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCached }: Props) {
+export function SocialImpactPosterModal({
+  open,
+  onClose,
+  lang,
+  item,
+  mode = 'viewer',
+  onPosterCached,
+}: Props) {
+  const isOrganizer = mode === 'organizer';
+  useBodyScrollLock(open);
+
   const [theme, setTheme] = useState<PosterTheme>('emerald');
   const [rendering, setRendering] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -350,8 +363,9 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://sahakaribazar.com';
-  const shareUrl = `${origin}/social-impact/${encodeURIComponent(item.id)}`;
-  const qrUrl = `${shareUrl}?src=poster_qr`;
+  const shortCode = getSocialShareCode(item.id);
+  const shareUrl = `${origin}/si/${encodeURIComponent(shortCode)}`;
+  const qrUrl = `${shareUrl}?src=qr`;
 
   const orgName =
     lang === 'ne'
@@ -743,7 +757,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
           const dataUrl = canvas.toDataURL('image/png');
           posterMemoryCache.set(posterHash, dataUrl);
           setPreviewUrl(dataUrl);
-          if (onPosterCached && !cachedUploadSentRef.current.has(posterHash)) {
+          if (isOrganizer && onPosterCached && !cachedUploadSentRef.current.has(posterHash)) {
             cachedUploadSentRef.current.add(posterHash);
             onPosterCached(item.id, dataUrl, posterHash);
           }
@@ -759,7 +773,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
         setRendering(false);
       }
     },
-    [bannerSource, cat, dateLabel, item, lang, locationLabel, onPosterCached, orgName, posterHash, qrUrl, theme, timeLabel]
+    [bannerSource, cat, dateLabel, isOrganizer, item, lang, locationLabel, onPosterCached, orgName, posterHash, qrUrl, theme, timeLabel]
   );
 
   useEffect(() => {
@@ -810,18 +824,24 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl"
+        className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto overscroll-contain shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 bg-white border-b border-[#E5E7EB] px-5 py-3.5 flex items-center justify-between gap-2 z-10">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#155D43]" />
             <h2 className="text-base sm:text-lg font-bold text-[#18181B]">
-              {lang === 'ne' ? 'फेसबुक पोस्टर र सेयर कार्ड' : 'Branded Facebook Poster & Share Card'}
+              {isOrganizer
+                ? lang === 'ne'
+                  ? 'फेसबुक पोस्टर र सेयर कार्ड'
+                  : 'Branded Facebook Poster & Share Card'
+                : lang === 'ne'
+                ? 'कार्यक्रम पोस्टर र सेयर लिङ्क'
+                : 'Program Poster & Share Link'}
             </h2>
           </div>
           <button
@@ -837,45 +857,47 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
         <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: Poster Preview */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-[#4B5563]">
-                  {lang === 'ne' ? 'टेम्प्लेट:' : 'Style:'}
-                </span>
+            {isOrganizer && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#4B5563]">
+                    {lang === 'ne' ? 'टेम्प्लेट:' : 'Style:'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('emerald')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      theme === 'emerald'
+                        ? 'bg-[#155D43] text-white border-[#155D43]'
+                        : 'bg-white text-[#1F2937] border-[#E5E7EB]'
+                    }`}
+                  >
+                    {lang === 'ne' ? 'हरियो सहकारी' : 'Emerald'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('gold')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      theme === 'gold'
+                        ? 'bg-[#B45309] text-white border-[#B45309]'
+                        : 'bg-white text-[#1F2937] border-[#E5E7EB]'
+                    }`}
+                  >
+                    {lang === 'ne' ? 'सुनौलो गौरव' : 'Gold'}
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setTheme('emerald')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                    theme === 'emerald'
-                      ? 'bg-[#155D43] text-white border-[#155D43]'
-                      : 'bg-white text-[#1F2937] border-[#E5E7EB]'
-                  }`}
+                  disabled={rendering}
+                  onClick={() => renderPoster(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#155D43] hover:underline cursor-pointer disabled:opacity-50"
+                  title={lang === 'ne' ? 'पुनः तयार गर्नुहोस्' : 'Regenerate poster'}
                 >
-                  {lang === 'ne' ? 'हरियो सहकारी' : 'Emerald'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme('gold')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                    theme === 'gold'
-                      ? 'bg-[#B45309] text-white border-[#B45309]'
-                      : 'bg-white text-[#1F2937] border-[#E5E7EB]'
-                  }`}
-                >
-                  {lang === 'ne' ? 'सुनौलो गौरव' : 'Gold'}
+                  <RefreshCw className={`w-3.5 h-3.5 ${rendering ? 'animate-spin' : ''}`} />
+                  <span>{lang === 'ne' ? 'पुनः बनाउनुहोस्' : 'Regenerate'}</span>
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={rendering}
-                onClick={() => renderPoster(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#155D43] hover:underline cursor-pointer disabled:opacity-50"
-                title={lang === 'ne' ? 'पुनः तयार गर्नुहोस्' : 'Regenerate poster'}
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${rendering ? 'animate-spin' : ''}`} />
-                <span>{lang === 'ne' ? 'पुनः बनाउनुहोस्' : 'Regenerate'}</span>
-              </button>
-            </div>
+            )}
 
             <div className="rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#F8FAF9] aspect-square flex items-center justify-center relative">
               <canvas ref={canvasRef} className="hidden" />
@@ -893,7 +915,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
               )}
             </div>
 
-            {cacheHit && (
+            {isOrganizer && cacheHit && (
               <p className="text-[11px] text-[#155D43] font-medium">
                 {lang === 'ne'
                   ? '✓ पहिले नै तयार पोस्टर पुनः प्रयोग गरिएको (अतिरिक्त खर्च ०)।'
@@ -928,10 +950,16 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-sm font-semibold text-[#18181B]">
-                  {lang === 'ne' ? 'फेसबुक क्याप्सन (सम्पादन गर्न मिल्ने)' : 'Facebook Caption (Editable)'}
+                  {isOrganizer
+                    ? lang === 'ne'
+                      ? 'फेसबुक क्याप्सन (सम्पादन गर्न मिल्ने)'
+                      : 'Facebook Caption (Editable)'
+                    : lang === 'ne'
+                    ? 'कार्यक्रम सेयर सन्देश'
+                    : 'Share Message'}
                 </label>
                 <div className="flex items-center gap-3">
-                  {captionDirty && (
+                  {isOrganizer && captionDirty && (
                     <button
                       type="button"
                       onClick={() => {
@@ -946,7 +974,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
                   )}
                   <button
                     type="button"
-                    onClick={() => copyText(editableCaption, 'caption')}
+                    onClick={() => copyText(isOrganizer ? editableCaption : defaultFacebookCaption, 'caption')}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#155D43] hover:underline cursor-pointer"
                   >
                     {copiedCaption ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -960,15 +988,24 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
                   </button>
                 </div>
               </div>
-              <textarea
-                value={editableCaption}
-                onChange={(e) => {
-                  setEditableCaption(e.target.value);
-                  setCaptionDirty(true);
-                }}
-                rows={10}
-                className="w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-xs sm:text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#155D43]/30 focus:border-[#155D43]"
-              />
+              {isOrganizer ? (
+                <textarea
+                  value={editableCaption}
+                  onChange={(e) => {
+                    setEditableCaption(e.target.value);
+                    setCaptionDirty(true);
+                  }}
+                  rows={10}
+                  className="w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-xs sm:text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#155D43]/30 focus:border-[#155D43]"
+                />
+              ) : (
+                <textarea
+                  readOnly
+                  value={defaultFacebookCaption}
+                  rows={9}
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs sm:text-sm text-[#1F2937] focus:outline-none"
+                />
+              )}
             </div>
 
             <div className="space-y-2">
@@ -1006,7 +1043,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => copyText(editableCaption, 'caption')}
+                onClick={() => copyText(isOrganizer ? editableCaption : defaultFacebookCaption, 'caption')}
               >
                 <Copy className="w-4 h-4" />
                 {lang === 'ne' ? 'क्याप्सन कपि' : 'Copy Caption'}

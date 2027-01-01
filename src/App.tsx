@@ -153,7 +153,8 @@ function RouterView() {
     if (
       !pathname.startsWith('/product/') &&
       !pathname.startsWith('/store/') &&
-      !pathname.startsWith('/social-impact/')
+      !pathname.startsWith('/social-impact/') &&
+      !pathname.startsWith('/si/')
     ) {
       const pageTitle = meta ? meta.title : `पृष्ठ फेला परेन — ${brandSuffix}`;
       const pageDesc = meta ? meta.description : routeMeta['/'].description;
@@ -170,7 +171,8 @@ function RouterView() {
     if (
       !pathname.startsWith('/product/') &&
       !pathname.startsWith('/store/') &&
-      !pathname.startsWith('/social-impact/')
+      !pathname.startsWith('/social-impact/') &&
+      !pathname.startsWith('/si/')
     ) {
       if (shouldNoindex) {
         setMetaTag('name', 'robots', 'noindex, nofollow');
@@ -196,6 +198,12 @@ function RouterView() {
     const itemId = safeDecodeSlug(rawId);
     if (!itemId) return <SocialImpactPage />;
     return <SocialImpactPage initialItemId={itemId} />;
+  }
+  if (pathname.startsWith('/si/')) {
+    const rawCode = pathname.replace('/si/', '').split('/')[0];
+    const code = safeDecodeSlug(rawCode);
+    if (!code) return <SocialImpactPage />;
+    return <SocialImpactPage initialItemId={code} />;
   }
   if (pathname.startsWith('/store/')) {
     const rawSlug = pathname.replace('/store/', '').split('/')[0];

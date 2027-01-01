@@ -1297,6 +1297,7 @@ export function SocialContributionsPanel({
           onClose={() => setPosterItem(null)}
           lang={lang}
           item={posterItem}
+          mode="organizer"
           onPosterCached={handlePosterCached}
         />
       )}
