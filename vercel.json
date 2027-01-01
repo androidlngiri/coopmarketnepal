@@ -73,6 +73,12 @@
       ]
     },
     {
+      "source": "/api/public/social-impact",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=300" }
+      ]
+    },
+    {
       "source": "/api/public/stores/:slug",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=120, stale-while-revalidate=300" }
@@ -131,7 +137,7 @@
       "destination": "/api/index?__og=1&type=product&slug=:slug"
     },
     {
-      "source": "/:page(marketplace|cooperatives|business|about|faq|terms|privacy|register-cooperative|track-order)",
+      "source": "/:page(marketplace|cooperatives|social-impact|business|about|faq|terms|privacy|register-cooperative|track-order)",
       "has": [
         {
           "type": "header",
@@ -142,7 +148,7 @@
       "destination": "/api/index?__og=1&type=page&path=/:page"
     },
     {
-      "source": "/((?!api/|images/|assets/|boot\\.js|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-|sw\\.js|workbox-|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|marketplace$|cooperatives$|business$|about$|faq$|terms$|privacy$|register-cooperative$|track-order$|checkout$|login$|account$|cooperative$|cooperative/|super-admin$|super-admin/|member-portal$|member-join/|store/|product/).+)",
+      "source": "/((?!api/|images/|assets/|boot\\.js|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-|sw\\.js|workbox-|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|marketplace$|cooperatives$|social-impact$|business$|about$|faq$|terms$|privacy$|register-cooperative$|track-order$|checkout$|login$|account$|cooperative$|cooperative/|super-admin$|super-admin/|member-portal$|member-join/|store/|product/).+)",
       "has": [
         {
           "type": "header",
