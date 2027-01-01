@@ -21,6 +21,12 @@ import {
   toPublicMember,
 } from '../services/coop-members.ts';
 import { resolveStoreSlugRedirect } from '../services/store-slugs.ts';
+import {
+  computeSocialImpactSummary,
+  enrichWithCooperativeInfo,
+  filterSocialContributions,
+  listAllSocialContributions,
+} from '../services/social-contributions.ts';
 
 const AI_INTENT_CACHE_TTL_MS = 30 * 60 * 1000;
 const AI_INTENT_CACHE_MAX = 250;
@@ -1486,4 +1492,126 @@ publicRouter.post('/products/:slug/reviews', rateLimit('post_review', 10, 10 * 6
     res.status(500).json({ error: 'समीक्षा पेश गर्दा त्रुटि भयो।' });
   }
 });
+
+// ============================================================
+// Public Social Impact Registry (Self-Announced / स्व-घोषित)
+// ============================================================
+
+publicRouter.get('/social-impact', async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) {
+      return res.json({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 24,
+        summary: {
+          total_activities: 0,
+          participating_cooperatives: 0,
+          total_beneficiaries: 0,
+          total_estimated_amount_npr: 0,
+          total_volunteers: 0,
+        },
+        facets: { years: [], provinces: [], districts: [] },
+      });
+    }
+
+    const province = typeof req.query.province === 'string' ? req.query.province.trim() : '';
+    const district = typeof req.query.district === 'string' ? req.query.district.trim() : '';
+    const municipality = typeof req.query.municipality === 'string' ? req.query.municipality.trim() : '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const page = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
+    const limit = Math.min(48, Math.max(6, Number.parseInt(String(req.query.limit || '24'), 10) || 24));
+
+    const all = await listAllSocialContributions(sb);
+    const { filtered, years, provinces, districts } = filterSocialContributions(all, {
+      province: province || undefined,
+      district: district || undefined,
+      municipality: municipality || undefined,
+      category: category || undefined,
+      year: year || undefined,
+      q: q || undefined,
+      include_non_published: false,
+    });
+
+    const summary = computeSocialImpactSummary(filtered);
+    const offset = (page - 1) * limit;
+    const pageSlice = filtered.slice(offset, offset + limit);
+    const enriched = await enrichWithCooperativeInfo(sb, pageSlice);
+
+    res.json({
+      items: enriched,
+      total: filtered.length,
+      page,
+      limit,
+      summary,
+      facets: { years, provinces, districts },
+    });
+  } catch (err) {
+    console.error('[GET /public/social-impact] Error:', err);
+    res.status(500).json({ error: 'सामाजिक योगदान विवरण लोड गर्न सकिएन।' });
+  }
+});
+
+publicRouter.get('/social-impact/:id', async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) return res.status(404).json({ error: 'विवरण फेला परेन।' });
+    const itemId = String(req.params.id || '').trim();
+    const all = await listAllSocialContributions(sb);
+    const hit = all.find((i) => i.id === itemId && i.status === 'published');
+    if (!hit) return res.status(404).json({ error: 'सामाजिक योगदान विवरण फेला परेन।' });
+    const [enriched] = await enrichWithCooperativeInfo(sb, [hit]);
+    res.json({ item: enriched });
+  } catch (err) {
+    console.error('[GET /public/social-impact/:id] Error:', err);
+    res.status(500).json({ error: 'विवरण लोड गर्न सकिएन।' });
+  }
+});
+
+publicRouter.get('/cooperatives/:slug/social-impact', async (req, res) => {
+  try {
+    const sb = getSupabaseAdminClient();
+    if (!sb) return res.json({ items: [], summary: computeSocialImpactSummary([]) });
+    const rawSlug = String(req.params.slug || '').trim().toLowerCase();
+    let { data: coop } = await sb
+      .from('cooperatives')
+      .select('id, slug')
+      .eq('slug', rawSlug)
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    if (!coop) {
+      const redirected = await resolveStoreSlugRedirect(sb, rawSlug);
+      if (redirected) {
+        const res2 = await sb
+          .from('cooperatives')
+          .select('id, slug')
+          .eq('slug', redirected)
+          .is('deleted_at', null)
+          .maybeSingle();
+        coop = res2.data;
+      }
+    }
+
+    if (!coop) {
+      return res.json({ items: [], summary: computeSocialImpactSummary([]) });
+    }
+
+    const all = await listAllSocialContributions(sb);
+    const items = all.filter((i) => i.cooperative_id === String(coop.id) && i.status === 'published');
+    const enriched = await enrichWithCooperativeInfo(sb, items);
+    res.json({
+      items: enriched,
+      summary: computeSocialImpactSummary(items),
+    });
+  } catch (err) {
+    console.error('[GET /public/cooperatives/:slug/social-impact] Error:', err);
+    res.status(500).json({ error: 'सामाजिक योगदान विवरण लोड गर्न सकिएन।' });
+  }
+});
+
 

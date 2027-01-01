@@ -24,6 +24,7 @@ export function Header() {
   const navItems = [
     { path: '/marketplace', label: t('navMarketplace', lang) },
     { path: '/cooperatives', label: t('navCooperatives', lang) },
+    { path: '/social-impact', label: t('navSocialImpact', lang) },
     { path: '/track-order', label: t('navTrackOrder', lang) },
     ...(user?.role === 'buyer' ? [{ path: '/register-cooperative', label: t('navRegisterCoop', lang) }] : []),
   ];

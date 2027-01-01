@@ -27,6 +27,7 @@ import { ProductCard, type ProductRecord } from '../components/ProductCard';
 import { B2BQuickActionModal, type B2BActionMode } from '../components/b2b/B2BQuickActionModal';
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { SocialShareWidget } from '../components/SocialShareWidget';
+import { StoreSocialImpactSection } from '../components/coop/StoreSocialImpactSection';
 import { Button } from '../components/ui/button';
 
 interface StorePayload {
@@ -813,6 +814,9 @@ export function StorefrontPage({ slug }: { slug: string }) {
 
         return null;
       })}
+
+      {/* Self-reported Community / Social Contributions */}
+      <StoreSocialImpactSection slug={cooperative.slug || slug} lang={lang} onNavigate={navigate} />
 
       {/* Direct Social Share Bar & Link Preview Widget */}
       <SocialShareWidget

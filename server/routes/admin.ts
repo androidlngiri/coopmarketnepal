@@ -14,6 +14,12 @@ import {
 import { isEmailConfigured } from '../services/email.ts';
 import { updateCooperativeStoreSlug } from '../services/store-slugs.ts';
 import {
+  computeSocialImpactSummary,
+  enrichWithCooperativeInfo,
+  listAllSocialContributions,
+  mutateSocialContributions,
+} from '../services/social-contributions.ts';
+import {
   parseJsonField,
   requireSupabaseAdmin,
   verifySupabaseConnection,
@@ -1649,3 +1655,80 @@ adminRouter.post('/ai-ops-digest', async (req, res) => {
     res.status(500).json({ error: 'AI सारांश तयार गर्न सकिएन।' });
   }
 });
+
+// ============================================================
+// Super Admin Moderation for Self-Announced Social Contributions
+// ============================================================
+
+adminRouter.get('/social-contributions', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+    const all = await listAllSocialContributions(sb);
+    const filtered = statusFilter ? all.filter((i) => i.status === statusFilter) : all;
+    const enriched = await enrichWithCooperativeInfo(sb, filtered);
+    res.json({
+      items: enriched,
+      summary: computeSocialImpactSummary(all.filter((i) => i.status === 'published')),
+      counts: {
+        all: all.length,
+        published: all.filter((i) => i.status === 'published').length,
+        draft: all.filter((i) => i.status === 'draft').length,
+        hidden_by_admin: all.filter((i) => i.status === 'hidden_by_admin').length,
+      },
+    });
+  } catch (err) {
+    console.error('[GET /api/admin/social-contributions] Error:', err);
+    res.status(500).json({ error: 'सामाजिक योगदान सूची लोड गर्न सकिएन।' });
+  }
+});
+
+adminRouter.patch('/social-contributions/:id', async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const itemId = String(req.params.id || '').trim();
+    const action = String(req.body?.action || '').trim(); // 'hide' | 'restore'
+    const reason = String(req.body?.reason || '').trim().slice(0, 300);
+
+    if (action !== 'hide' && action !== 'restore') {
+      return res.status(400).json({ error: 'मान्य कार्य (hide वा restore) छान्नुहोस्।' });
+    }
+
+    const updated = await mutateSocialContributions(sb, (current) => {
+      const idx = current.findIndex((i) => i.id === itemId);
+      if (idx === -1) return { result: null };
+      const cur = current[idx];
+      const now = new Date().toISOString();
+      const nextItem = {
+        ...cur,
+        status: action === 'hide' ? ('hidden_by_admin' as const) : ('published' as const),
+        hidden_reason: action === 'hide' ? reason || 'एडमिनद्वारा समीक्षाका लागि लुकाइएको।' : null,
+        updated_at: now,
+      };
+      const next = [...current];
+      next[idx] = nextItem;
+      return { next, result: nextItem };
+    });
+
+    if (!updated) {
+      return res.status(404).json({ error: 'योगदान विवरण फेला परेन।' });
+    }
+
+    await writeAuditLog({
+      actorUserId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      cooperativeId: updated.cooperative_id,
+      action: action === 'hide' ? 'social_contribution_hidden' : 'social_contribution_restored',
+      entityType: 'social_contribution',
+      entityId: itemId,
+      metadata: { reason: reason || null, title: updated.title },
+      ipAddress: req.ip,
+    });
+
+    res.json({ ok: true, item: updated });
+  } catch (err) {
+    console.error('[PATCH /api/admin/social-contributions/:id] Error:', err);
+    res.status(500).json({ error: 'स्थिति अद्यावधिक गर्न सकिएन।' });
+  }
+});
+

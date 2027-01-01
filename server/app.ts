@@ -137,6 +137,12 @@ export function createExpressApp() {
       h1: 'नेपालका सहकारी तथा उत्पादक निर्देशिका (Cooperative Suppliers Directory)',
       body: 'नेपालका दर्ता भएका सहकारी संस्था, कृषक समूह, महिला उत्पादक समूह, घरेलु उद्योग र घरमै उत्पादन गर्ने उद्यमीहरूको प्रदेश र जिल्लाअनुसारको निर्देशिका। Find verified cooperative product suppliers and local producers across Nepal.',
     },
+    '/social-impact': {
+      title: 'सहकारी सामाजिक योगदान अभिलेख — Cooperative Social Impact Registry | Sahakari Bazar Nepal',
+      description: 'नेपालभरका सहकारी संस्था र उत्पादक समूहहरूले समुदायमा गरेका रक्तदान, स्वास्थ्य शिविर, छात्रवृत्ति, विपद् राहत, सरसफाइ र तालिमका स्व-घोषित सामाजिक योगदानहरू।',
+      h1: 'सहकारी सामाजिक योगदान अभिलेख (Social Impact Registry)',
+      body: 'सहकारीको सातौँ सिद्धान्त “समुदायप्रति चासो” अन्तर्गत नेपालका सहकारी तथा उत्पादक संस्थाहरूले स्व-घोषणा गरेका सामाजिक योगदानहरू प्रदेश, जिल्ला र विषयअनुसार एकै ठाउँमा हेर्नुहोस्।',
+    },
     '/business': {
       title: 'थोक कृषि तथा B2B बजार — Wholesale B2B Marketplace Nepal | Sahakari Bazar',
       description: 'होटल, मार्ट र वितरकका लागि सहकारी र उत्पादकसँग सिधै थोक अर्डर र कोटेशन (RFQ)। B2B marketplace in Nepal for wholesale agricultural products and cooperative suppliers.',
@@ -637,6 +643,7 @@ export function createExpressApp() {
     const sharedRules = [
       'Allow: /',
       'Allow: /cooperatives',
+      'Allow: /social-impact',
       'Disallow: /cooperative$',
       'Disallow: /cooperative/',
       'Disallow: /super-admin$',
@@ -694,6 +701,7 @@ export function createExpressApp() {
     const entries: Array<{ path: string; lastmod?: string | null }> = [
       { path: '/' },
       { path: '/cooperatives' },
+      { path: '/social-impact' },
       { path: '/marketplace' },
       { path: '/business' },
       { path: '/register-cooperative' },
@@ -845,6 +853,7 @@ export function createExpressApp() {
       `- [Marketplace](${canonicalBase}/marketplace): Browse verified Nepali cooperative products, agricultural products in Nepal, and local producer goods.`,
       `- [Homemade Local Goods](${canonicalBase}/marketplace?orgType=home_based_producer): Discover authentic goods made by home-based individual producers.`,
       `- [Cooperatives Directory](${canonicalBase}/cooperatives): Explore Nepal cooperatives, cooperative product suppliers, producer groups, and home producers by province and district.`,
+      `- [Social Impact Registry](${canonicalBase}/social-impact): Self-announced community contributions by Nepal cooperatives (blood donation, scholarships, relief, environment, training).`,
       `- [B2B Wholesale & Business Buyers](${canonicalBase}/business): Wholesale agricultural products, bulk ordering, RFQ quotations, and direct supplier negotiation.`,
       `- [Register Organization or Home Shop](${canonicalBase}/register-cooperative): Fast mobile-OTP onboarding for cooperatives, farms, women entrepreneurs, groups, and home-based producers.`,
       `- [About](${canonicalBase}/about): Mission and platform overview.`,

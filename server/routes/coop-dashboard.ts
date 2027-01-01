@@ -36,6 +36,13 @@ import {
   checkStoreSlugAvailability,
   recordStoreSlugRedirect,
 } from '../services/store-slugs.ts';
+import {
+  buildNewSocialContributionRecord,
+  computeSocialImpactSummary,
+  listAllSocialContributions,
+  mutateSocialContributions,
+  validateSocialContributionInput,
+} from '../services/social-contributions.ts';
 
 export const coopDashboardRouter = Router();
 
@@ -3719,4 +3726,221 @@ coopDashboardRouter.post(
     });
   }
 );
+
+// ============================================================
+// Cooperative Social Contributions (Self-Announced / स्व-घोषित)
+// ============================================================
+
+coopDashboardRouter.get('/social-contributions', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
+    const all = await listAllSocialContributions(sb);
+    const items = all.filter((i) => i.cooperative_id === coopId);
+    const publishedItems = items.filter((i) => i.status === 'published');
+    res.json({
+      items,
+      summary: computeSocialImpactSummary(publishedItems),
+    });
+  } catch (err) {
+    console.error('[GET /coop/social-contributions] Error:', err);
+    res.status(500).json({ error: 'सामाजिक योगदान अभिलेख लोड गर्न सकिएन।' });
+  }
+});
+
+coopDashboardRouter.post('/social-contributions', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
+    const body = (req.body || {}) as Record<string, unknown>;
+
+    const validated = validateSocialContributionInput(body, {
+      requireDeclaration: true,
+      isUpdate: false,
+    });
+    if (!validated.ok) {
+      return res.status(400).json({ error: validated.error });
+    }
+
+    const uploadedPhotos: string[] = Array.isArray(validated.data.photos) ? [...validated.data.photos] : [];
+    const base64List = Array.isArray(body.photosBase64) ? body.photosBase64.slice(0, 3) : [];
+    for (const rawDataUrl of base64List) {
+      const str = String(rawDataUrl ?? '');
+      if (!str.startsWith('data:image/')) continue;
+      if (uploadedPhotos.length >= 3) break;
+      const uploaded = await uploadBase64ToSupabaseStorage({
+        dataUrl: str,
+        bucket: 'product-images',
+        folder: `${coopId}/social`,
+      });
+      if (uploaded?.url) uploadedPhotos.push(uploaded.url);
+    }
+
+    const record = buildNewSocialContributionRecord(coopId, req.authUser!.id, {
+      ...validated.data,
+      photos: uploadedPhotos,
+    });
+
+    await mutateSocialContributions(sb, (current) => ({
+      next: [record, ...current],
+      result: record.id,
+    }));
+
+    await writeAuditLog({
+      actorUserId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      cooperativeId: coopId,
+      action: 'social_contribution_created',
+      entityType: 'social_contribution',
+      entityId: record.id,
+      metadata: {
+        category: record.category,
+        status: record.status,
+        title: record.title,
+      },
+      ipAddress: req.ip,
+    });
+
+    res.status(201).json({ ok: true, item: record });
+  } catch (err) {
+    console.error('[POST /coop/social-contributions] Error:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'सामाजिक योगदान सुरक्षित गर्न सकिएन।' });
+  }
+});
+
+coopDashboardRouter.patch('/social-contributions/:id', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
+    const itemId = String(req.params.id || '').trim();
+    const body = (req.body || {}) as Record<string, unknown>;
+
+    const existingList = await listAllSocialContributions(sb);
+    const existing = existingList.find((i) => i.id === itemId && i.cooperative_id === coopId);
+    if (!existing) {
+      return res.status(404).json({ error: 'योगदान विवरण फेला परेन।' });
+    }
+
+    const nextStatusIntent =
+      body.status !== undefined
+        ? body.status === 'draft'
+          ? 'draft'
+          : 'published'
+        : existing.status === 'published'
+        ? 'published'
+        : 'draft';
+
+    const validated = validateSocialContributionInput(
+      { ...body, status: nextStatusIntent },
+      {
+        requireDeclaration: nextStatusIntent === 'published' && existing.status !== 'published',
+        isUpdate: true,
+      }
+    );
+    if (!validated.ok) {
+      return res.status(400).json({ error: validated.error });
+    }
+
+    const mergedPhotos: string[] = Array.isArray(validated.data.photos)
+      ? [...validated.data.photos]
+      : [...existing.photos];
+    const base64List = Array.isArray(body.photosBase64) ? body.photosBase64.slice(0, 3) : [];
+    for (const rawDataUrl of base64List) {
+      const str = String(rawDataUrl ?? '');
+      if (!str.startsWith('data:image/')) continue;
+      if (mergedPhotos.length >= 3) break;
+      const uploaded = await uploadBase64ToSupabaseStorage({
+        dataUrl: str,
+        bucket: 'product-images',
+        folder: `${coopId}/social`,
+      });
+      if (uploaded?.url) mergedPhotos.push(uploaded.url);
+    }
+
+    const updatedItem = await mutateSocialContributions(sb, (current) => {
+      const idx = current.findIndex((i) => i.id === itemId && i.cooperative_id === coopId);
+      if (idx === -1) return { result: null };
+      const cur = current[idx];
+      const now = new Date().toISOString();
+      const targetStatus: 'published' | 'draft' | 'hidden_by_admin' =
+        cur.status === 'hidden_by_admin'
+          ? 'hidden_by_admin'
+          : validated.data.status === 'draft'
+          ? 'draft'
+          : 'published';
+      const nextItem = {
+        ...cur,
+        ...validated.data,
+        photos: mergedPhotos.slice(0, 3),
+        status: targetStatus,
+        is_self_declared: true as const,
+        declared_at:
+          targetStatus === 'published' && !cur.declared_at ? now : cur.declared_at,
+        updated_at: now,
+      };
+      const next = [...current];
+      next[idx] = nextItem;
+      return { next, result: nextItem };
+    });
+
+    if (!updatedItem) {
+      return res.status(404).json({ error: 'योगदान विवरण फेला परेन।' });
+    }
+
+    await writeAuditLog({
+      actorUserId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      cooperativeId: coopId,
+      action: 'social_contribution_updated',
+      entityType: 'social_contribution',
+      entityId: itemId,
+      metadata: {
+        status: updatedItem.status,
+        title: updatedItem.title,
+      },
+      ipAddress: req.ip,
+    });
+
+    res.json({ ok: true, item: updatedItem });
+  } catch (err) {
+    console.error('[PATCH /coop/social-contributions/:id] Error:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'सामाजिक योगदान अद्यावधिक गर्न सकिएन।' });
+  }
+});
+
+coopDashboardRouter.delete('/social-contributions/:id', requireCooperativeAccess(), async (req, res) => {
+  try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
+    const itemId = String(req.params.id || '').trim();
+
+    const deleted = await mutateSocialContributions(sb, (current) => {
+      const idx = current.findIndex((i) => i.id === itemId && i.cooperative_id === coopId);
+      if (idx === -1) return { result: false };
+      const next = current.filter((i) => !(i.id === itemId && i.cooperative_id === coopId));
+      return { next, result: true };
+    });
+
+    if (!deleted) {
+      return res.status(404).json({ error: 'योगदान विवरण फेला परेन।' });
+    }
+
+    await writeAuditLog({
+      actorUserId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      cooperativeId: coopId,
+      action: 'social_contribution_deleted',
+      entityType: 'social_contribution',
+      entityId: itemId,
+      metadata: {},
+      ipAddress: req.ip,
+    });
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[DELETE /coop/social-contributions/:id] Error:', err);
+    res.status(500).json({ error: 'सामाजिक योगदान हटाउन सकिएन।' });
+  }
+});
+
 

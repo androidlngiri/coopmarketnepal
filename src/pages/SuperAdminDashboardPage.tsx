@@ -7,6 +7,7 @@ import {
   Database,
   Eye,
   Globe,
+  HeartHandshake,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -33,10 +34,11 @@ import { DataCleanupMaintenancePanel } from '../components/admin/DataCleanupMain
 import { AdminOutreachTab } from '../components/admin/AdminOutreachTab';
 import { AdminB2BMonitorTab } from '../components/admin/AdminB2BMonitorTab';
 import { AdminAiOpsDigestPanel } from '../components/admin/AdminAiOpsDigestPanel';
+import { AdminSocialImpactPanel } from '../components/admin/AdminSocialImpactPanel';
 import { toast } from 'sonner';
 
-type AdminTab = 'overview' | 'cooperatives' | 'outreach' | 'b2b' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
-const VALID_ADMIN_TABS: AdminTab[] = ['overview', 'cooperatives', 'outreach', 'b2b', 'plans', 'marketplace', 'users', 'logs', 'maintenance'];
+type AdminTab = 'overview' | 'cooperatives' | 'outreach' | 'b2b' | 'social_impact' | 'plans' | 'marketplace' | 'users' | 'logs' | 'maintenance';
+const VALID_ADMIN_TABS: AdminTab[] = ['overview', 'cooperatives', 'outreach', 'b2b', 'social_impact', 'plans', 'marketplace', 'users', 'logs', 'maintenance'];
 
 function resolveAdminTabFromUrl(): AdminTab {
   const param = new URLSearchParams(window.location.search).get('tab') as AdminTab | null;
@@ -305,6 +307,7 @@ export function SuperAdminDashboardPage() {
     { id: 'cooperatives', ne: 'संस्था तथा समूह प्रशासन', en: 'Organizations & Groups', icon: <Building2 className="w-4 h-4" /> },
     { id: 'outreach', ne: 'सम्पर्क र समन्वय (Outreach)', en: 'Outreach & Comms', icon: <Mail className="w-4 h-4" /> },
     { id: 'b2b', ne: 'राष्ट्रिय B2B व्यापार अनुगमन', en: 'B2B Trade Monitor', icon: <Briefcase className="w-4 h-4" /> },
+    { id: 'social_impact', ne: 'सामाजिक योगदान', en: 'Social Impact', icon: <HeartHandshake className="w-4 h-4" /> },
     { id: 'plans', ne: 'सदस्यता योजना र भुक्तानी', en: 'Subscriptions', icon: <CreditCard className="w-4 h-4" /> },
     { id: 'marketplace', ne: 'प्लेटफर्म र अनुगमन', en: 'Platform & Monitor', icon: <Globe className="w-4 h-4" /> },
     { id: 'users', ne: 'प्रयोगकर्ता व्यवस्थापन', en: 'Users & Roles', icon: <Users className="w-4 h-4" /> },
@@ -2198,6 +2201,7 @@ export function SuperAdminDashboardPage() {
           </div>
         )}
 
+        {tab === 'social_impact' && <AdminSocialImpactPanel lang={lang} />}
         {tab === 'maintenance' && <DataCleanupMaintenancePanel />}
       </div>
 

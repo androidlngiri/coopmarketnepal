@@ -27,6 +27,7 @@ const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default:
 const BusinessBuyersPage = lazy(() => import('./pages/BusinessBuyersPage').then((m) => ({ default: m.BusinessBuyersPage })));
 const MemberJoinPage = lazy(() => import('./pages/MemberJoinPage').then((m) => ({ default: m.MemberJoinPage })));
 const MemberPortalPage = lazy(() => import('./pages/MemberPortalPage').then((m) => ({ default: m.MemberPortalPage })));
+const SocialImpactPage = lazy(() => import('./pages/SocialImpactPage').then((m) => ({ default: m.SocialImpactPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function RouteLoadingFallback() {
@@ -74,6 +75,11 @@ function RouterView() {
         title: 'सहकारी र उत्पादक निर्देशिका — Cooperatives Directory Nepal | Sahakari Bazar',
         description:
           'प्रदेश र जिल्लाअनुसार नेपालका सहकारी, किसान समूह, महिला उद्यमी र उत्पादकहरूको निर्देशिका। Directory of Nepal cooperatives, cooperative product suppliers, and producer groups.',
+      },
+      '/social-impact': {
+        title: 'सहकारी सामाजिक योगदान अभिलेख — Social Impact Registry | Sahakari Bazar Nepal',
+        description:
+          'नेपालभरका सहकारी संस्था र उत्पादक समूहहरूले समुदायमा गरेका रक्तदान, स्वास्थ्य शिविर, छात्रवृत्ति, विपद् राहत, सरसफाइ र तालिमका स्व-घोषित सामाजिक योगदानहरू।',
       },
       '/register-cooperative': {
         title: 'पसल तथा उत्पादक दर्ता — Sell on Sahakari Bazar Nepal',
@@ -176,6 +182,7 @@ function RouterView() {
   if (pathname === '/' || pathname === '') return <HomePage />;
   if (pathname === '/marketplace') return <MarketplacePage />;
   if (pathname === '/cooperatives') return <CooperativesPage />;
+  if (pathname === '/social-impact') return <SocialImpactPage />;
   if (pathname.startsWith('/store/')) {
     const rawSlug = pathname.replace('/store/', '').split('/')[0];
     const slug = safeDecodeSlug(rawSlug);

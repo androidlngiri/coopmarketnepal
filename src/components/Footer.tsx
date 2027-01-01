@@ -64,6 +64,18 @@ export function Footer() {
               </a>
             </li>
             <li>
+              <a
+                href="/social-impact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/social-impact');
+                }}
+                className="hover:text-white transition-colors"
+              >
+                {t('navSocialImpact', lang)}
+              </a>
+            </li>
+            <li>
               {isExistingCoopOrAdmin ? (
                 <a
                   href={workspacePath}

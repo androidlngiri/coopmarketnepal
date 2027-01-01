@@ -67,6 +67,7 @@ export const DICT = {
   },
   navMarketplace: { ne: 'बजार', en: 'Marketplace' },
   navCooperatives: { ne: 'संस्था तथा उत्पादकहरू', en: 'Directory' },
+  navSocialImpact: { ne: 'सामाजिक योगदान', en: 'Social Impact' },
   navTrackOrder: { ne: 'अर्डर ट्र्याक', en: 'Track Order' },
   navRegisterCoop: { ne: 'पसल खोल्नुहोस्', en: 'Start Selling' },
   navSignIn: { ne: 'प्रवेश', en: 'Sign In' },

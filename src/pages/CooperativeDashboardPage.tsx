@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  HeartHandshake,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -71,6 +72,7 @@ import { DashboardLaunchChecklist } from '../components/coop/DashboardLaunchChec
 import { OrgVerificationAndDocsPanel } from '../components/coop/OrgVerificationAndDocsPanel';
 import { ShopShareQrModal } from '../components/coop/ShopShareQrModal';
 import { CoopMembersTab } from '../components/coop/CoopMembersTab';
+import { SocialContributionsPanel } from '../components/coop/SocialContributionsPanel';
 import { QuickAddMemberModal, type CoopMemberItem } from '../components/coop/QuickAddMemberModal';
 import { AmpisCommodityPickerModal } from '../components/coop/AmpisCommodityPickerModal';
 import { AMPIS_SOURCE_URL, type AmpisCommodity } from '../../shared/ampis-commodities';
@@ -82,6 +84,7 @@ type CoopTab =
   | 'store_builder'
   | 'products'
   | 'members'
+  | 'social_impact'
   | 'inventory'
   | 'orders'
   | 'b2b'
@@ -104,6 +107,9 @@ const COOP_TAB_ALIASES: Record<string, CoopTab> = {
   products: 'products',
   members: 'members',
   producers: 'members',
+  social_impact: 'social_impact',
+  social: 'social_impact',
+  impact: 'social_impact',
   inventory: 'inventory',
   orders: 'orders',
   b2b: 'b2b',
@@ -1402,6 +1408,12 @@ export function CooperativeDashboardPage() {
       ne: isHomeSeller ? 'सदस्य / उत्पादक (ऐच्छिक)' : 'सदस्य / उत्पादक',
       en: isHomeSeller ? 'Members (Optional)' : 'Members / Producers',
       icon: <Users className="w-4 h-4" />,
+    },
+    {
+      id: 'social_impact',
+      ne: 'सामाजिक योगदान',
+      en: 'Social Impact',
+      icon: <HeartHandshake className="w-4 h-4" />,
     },
     { id: 'inventory', ne: 'मौज्दात (Inventory)', en: 'Inventory', icon: <Boxes className="w-4 h-4" /> },
     { id: 'orders', ne: 'अर्डर व्यवस्थापन', en: 'Orders', icon: <ShoppingCart className="w-4 h-4" /> },
@@ -4478,6 +4490,19 @@ export function CooperativeDashboardPage() {
             defaultDistrict={String(coop?.district || '')}
             coopSlug={String(coop?.slug || '')}
             onRefresh={loadMembers}
+          />
+        )}
+
+        {/* TAB: SOCIAL IMPACT */}
+        {tab === 'social_impact' && (
+          <SocialContributionsPanel
+            lang={lang}
+            defaultProvince={String(coop?.province || '')}
+            defaultDistrict={String(coop?.district || '')}
+            defaultMunicipality={String(coop?.municipality || '')}
+            defaultWard={String(coop?.ward_number || '')}
+            coopSlug={String(coop?.slug || '')}
+            onNavigate={navigate}
           />
         )}
 
