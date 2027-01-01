@@ -23,6 +23,8 @@ export interface SocialContributionInput {
   district: string;
   municipality: string;
   ward_number?: string | null;
+  venue?: string | null;
+  event_time?: string | null;
   description: string;
   beneficiaries_count?: number | null;
   estimated_amount_npr?: number | null;
@@ -150,6 +152,16 @@ export function validateSocialContributionInput(
     data.ward_number = ward || null;
   }
 
+  if (body.venue !== undefined) {
+    const venue = cleanText(body.venue, 160);
+    data.venue = venue || null;
+  }
+
+  if (body.event_time !== undefined) {
+    const eventTime = cleanText(body.event_time, 120);
+    data.event_time = eventTime || null;
+  }
+
   if (!isUpdate || body.description !== undefined) {
     const description = cleanText(body.description, 2500);
     if (description.length < 10) {
@@ -222,6 +234,8 @@ function parseEntries(raw: unknown): SocialContributionRecord[] {
       district: String(item.district || ''),
       municipality: String(item.municipality || ''),
       ward_number: item.ward_number ? String(item.ward_number) : null,
+      venue: item.venue ? String(item.venue) : null,
+      event_time: item.event_time ? String(item.event_time) : null,
       description: String(item.description || ''),
       beneficiaries_count: item.beneficiaries_count == null ? null : Number(item.beneficiaries_count),
       estimated_amount_npr: item.estimated_amount_npr == null ? null : Number(item.estimated_amount_npr),
@@ -442,7 +456,7 @@ export function filterSocialContributions(
     }
     if (filters.year && !(item.activity_date || '').startsWith(filters.year)) return false;
     if (qNorm) {
-      const hay = `${item.title} ${item.description} ${item.province} ${item.district} ${item.municipality}`.toLowerCase();
+      const hay = `${item.title} ${item.description} ${item.province} ${item.district} ${item.municipality} ${item.venue || ''}`.toLowerCase();
       if (!hay.includes(qNorm)) return false;
     }
     return true;
@@ -468,6 +482,8 @@ export function buildNewSocialContributionRecord(
     district: data.district || '',
     municipality: data.municipality || '',
     ward_number: data.ward_number ?? null,
+    venue: data.venue ?? null,
+    event_time: data.event_time ?? null,
     description: data.description || '',
     beneficiaries_count: data.beneficiaries_count ?? null,
     estimated_amount_npr: data.estimated_amount_npr ?? null,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
+  Clock,
   Download,
   ExternalLink,
   HeartHandshake,
@@ -58,6 +59,8 @@ interface FormState {
   district: string;
   municipality: string;
   wardNumber: string;
+  venue: string;
+  eventTime: string;
   description: string;
   beneficiariesCount: string;
   estimatedAmountNpr: string;
@@ -171,6 +174,8 @@ export function SocialContributionsPanel({
       district: defaultDistrict || '',
       municipality: defaultMunicipality || '',
       wardNumber: defaultWard || '',
+      venue: '',
+      eventTime: '',
       description: '',
       beneficiariesCount: '',
       estimatedAmountNpr: '',
@@ -234,6 +239,8 @@ export function SocialContributionsPanel({
       district: item.district,
       municipality: item.municipality,
       wardNumber: item.ward_number || '',
+      venue: item.venue || '',
+      eventTime: item.event_time || '',
       description: item.description,
       beneficiariesCount:
         item.beneficiaries_count != null
@@ -307,11 +314,17 @@ export function SocialContributionsPanel({
       toast.error(lang === 'ne' ? 'पहिले कार्यक्रमको नाम लेख्नुहोस्।' : 'Please enter the program title first.');
       return;
     }
+    const organizerName = lang === 'ne' ? coopNameNe || coopNameEn : coopNameEn || coopNameNe;
     const text = buildSocialContributionTemplate({
+      organizerName,
       title: form.title,
       category: form.category,
       district: form.district,
       municipality: form.municipality,
+      venue: form.venue,
+      eventTime: form.eventTime,
+      activityDate: form.activityDate,
+      activityDateLabel: form.activityDate ? formatDateBS(form.activityDate, lang) : '',
       beneficiariesCount: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
       volunteerCount: parseSocialNumber(form.volunteerCount, { integer: true, max: 1_000_000 }),
       lang,
@@ -331,16 +344,21 @@ export function SocialContributionsPanel({
     }
     setDraftingAi(true);
     try {
+      const organizerName = lang === 'ne' ? coopNameNe || coopNameEn : coopNameEn || coopNameNe;
       const res = await apiFetch<{ ok: boolean; description: string; source: 'ai' | 'template'; cached?: boolean }>(
         '/api/coop-dashboard/social-contributions/ai-draft',
         {
           method: 'POST',
           body: JSON.stringify({
+            organizer_name: organizerName,
             title: form.title,
             category: form.category,
             district: form.district,
             municipality: form.municipality,
+            venue: form.venue,
+            event_time: form.eventTime,
             activity_date: form.activityDate,
+            activity_date_label: form.activityDate ? formatDateBS(form.activityDate, lang) : '',
             beneficiaries_count: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
             volunteer_count: parseSocialNumber(form.volunteerCount, { integer: true, max: 1_000_000 }),
             lang,
@@ -418,6 +436,8 @@ export function SocialContributionsPanel({
         district: form.district,
         municipality: form.municipality,
         ward_number: form.wardNumber || null,
+        venue: form.venue || null,
+        event_time: form.eventTime || null,
         description: form.description,
         beneficiaries_count: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
         estimated_amount_npr: parseSocialNumber(form.estimatedAmountNpr, { max: 10_000_000_000 }),
@@ -487,12 +507,14 @@ export function SocialContributionsPanel({
   const exportCsv = () => {
     const headers = [
       'Date',
+      'Time',
       'Title',
       'Category',
       'Province',
       'District',
       'Municipality',
       'Ward',
+      'Venue',
       'Beneficiaries',
       'Estimated Amount NPR',
       'Volunteers',
@@ -502,12 +524,14 @@ export function SocialContributionsPanel({
     ];
     const rows = items.map((i) => [
       i.activity_date,
+      i.event_time || '',
       i.title,
       resolveDisplaySocialCategory(i.category, i.title).en,
       i.province,
       i.district,
       i.municipality,
       i.ward_number || '',
+      i.venue || '',
       i.beneficiaries_count ?? '',
       i.estimated_amount_npr ?? '',
       i.volunteer_count ?? '',
@@ -698,12 +722,31 @@ export function SocialContributionsPanel({
 
             <div>
               <label className="block text-sm font-medium text-[#18181B] mb-1">
-                {lang === 'ne' ? 'सम्पन्न मिति *' : 'Activity Date *'}
+                {lang === 'ne' ? 'कार्यक्रम मिति *' : 'Activity Date *'}
               </label>
               <Input
                 type="date"
                 value={form.activityDate}
                 onChange={(e) => setForm((prev) => ({ ...prev, activityDate: e.target.value }))}
+                className="bg-white h-10"
+              />
+              {form.activityDate && (
+                <p className="text-[11px] text-[#155D43] font-medium mt-1">
+                  {lang === 'ne' ? `वि.सं.: ${formatDateBS(form.activityDate, 'ne')}` : `BS: ${formatDateBS(form.activityDate, 'en')}`}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-[#18181B] mb-1">
+                {lang === 'ne' ? 'कार्यक्रम समय (ऐच्छिक)' : 'Event Time (Optional)'}
+              </label>
+              <NepaliInput
+                defaultAutoNepali={lang === 'ne'}
+                showHelper={false}
+                value={form.eventTime}
+                onValueChange={(val) => setForm((prev) => ({ ...prev, eventTime: val }))}
+                placeholder={lang === 'ne' ? 'उदा: बिहान ७:०० बजे देखि ११:०० बजेसम्म' : 'e.g. 7:00 AM - 11:00 AM'}
                 className="bg-white h-10"
               />
             </div>
@@ -799,6 +842,20 @@ export function SocialContributionsPanel({
                 onChange={(e) => setForm((prev) => ({ ...prev, wardNumber: e.target.value }))}
                 placeholder={lang === 'ne' ? 'उदा: ४' : 'e.g. 4'}
                 className="bg-white h-10 tabular-nums"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-2">
+              <label className="block text-sm font-medium text-[#18181B] mb-1">
+                {lang === 'ne' ? 'कार्यक्रम स्थान / ठाउँ (ऐच्छिक)' : 'Venue / Exact Place (Optional)'}
+              </label>
+              <NepaliInput
+                defaultAutoNepali={lang === 'ne'}
+                showHelper={false}
+                value={form.venue}
+                onValueChange={(val) => setForm((prev) => ({ ...prev, venue: val }))}
+                placeholder={lang === 'ne' ? 'उदा: ट्राफिक चोक / संस्थाको कार्यालय प्राङ्गण' : 'e.g. Traffic Chowk / Cooperative Office Premises'}
+                className="bg-white h-10"
               />
             </div>
 
@@ -1191,8 +1248,15 @@ export function SocialContributionsPanel({
                       <Calendar className="w-3.5 h-3.5" />
                       {formatDateBS(item.activity_date, lang)}
                     </span>
+                    {item.event_time && (
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        {item.event_time}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" />
+                      {item.venue ? `${item.venue}, ` : ''}
                       {item.municipality}
                       {item.ward_number ? `-${lang === 'ne' ? toNepaliDigits(item.ward_number) : item.ward_number}` : ''},{' '}
                       {item.district}

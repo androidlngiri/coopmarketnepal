@@ -510,8 +510,12 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-[#18181B] truncate">{orgName}</p>
                       <p className="text-xs text-[#4B5563]">
-                        {formatDateBS(selectedItem.activity_date, lang)} · {selectedItem.municipality}
-                        {selectedItem.ward_number ? `-${selectedItem.ward_number}` : ''}, {selectedItem.district}
+                        {formatDateBS(selectedItem.activity_date, lang)}
+                        {selectedItem.event_time ? ` · ${selectedItem.event_time}` : ''} ·{' '}
+                        {selectedItem.venue ? `${selectedItem.venue}, ` : ''}
+                        {selectedItem.municipality}
+                        {selectedItem.ward_number ? `-${lang === 'ne' ? toNepaliDigits(selectedItem.ward_number) : selectedItem.ward_number}` : ''},{' '}
+                        {selectedItem.district}
                       </p>
                     </div>
                   </div>

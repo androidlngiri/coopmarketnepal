@@ -3855,12 +3855,17 @@ const SOCIAL_AI_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAccess(), async (req, res) => {
   try {
+    const sb = requireSupabaseAdmin();
+    const coopId = req.authUser!.cooperative_id!;
     const b = (req.body || {}) as Record<string, unknown>;
     const title = String(b.title || '').trim().slice(0, 160);
     const category = String(b.category || 'other').trim();
     const district = String(b.district || '').trim().slice(0, 80);
     const municipality = String(b.municipality || '').trim().slice(0, 120);
+    const venue = String(b.venue || '').trim().slice(0, 160);
+    const eventTime = String(b.event_time || '').trim().slice(0, 120);
     const activityDate = String(b.activity_date || '').trim().slice(0, 20);
+    const activityDateLabel = String(b.activity_date_label || '').trim().slice(0, 60);
     const { resolveDisplaySocialCategory, buildSocialContributionTemplate, parseSocialNumber } = await import('../../shared/social-impact.ts');
     const beneficiariesCount = parseSocialNumber(b.beneficiaries_count, { integer: true, max: 10_000_000 });
     const volunteerCount = parseSocialNumber(b.volunteer_count, { integer: true, max: 1_000_000 });
@@ -3870,9 +3875,31 @@ coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAcc
       return res.status(400).json({ error: 'पहिले कार्यक्रमको नाम (कम्तीमा ३ अक्षर) लेख्नुहोस्।' });
     }
 
+    // Always resolve authoritative organizing cooperative name from DB (fallback to client hint)
+    let organizerName = String(b.organizer_name || '').trim().slice(0, 160);
+    try {
+      const { data: coopRow } = await sb
+        .from('cooperatives')
+        .select('name_ne, name_en')
+        .eq('id', coopId)
+        .maybeSingle();
+      if (coopRow) {
+        const dbName = lang === 'en'
+          ? String(coopRow.name_en || coopRow.name_ne || '').trim()
+          : String(coopRow.name_ne || coopRow.name_en || '').trim();
+        if (dbName) organizerName = dbName;
+      }
+    } catch {
+      // Keep client-provided organizerName fallback
+    }
+
+    const isUpcoming = Boolean(
+      /^\d{4}-\d{2}-\d{2}$/.test(activityDate) && activityDate > new Date().toISOString().slice(0, 10)
+    );
+
     const resolvedCat = resolveDisplaySocialCategory(category, title);
     const forceRegenerate = Boolean(b.forceRegenerate);
-    const cacheKey = `${lang}|${resolvedCat.value}|${title.toLowerCase()}|${district}|${municipality}|${beneficiariesCount ?? ''}|${volunteerCount ?? ''}`;
+    const cacheKey = `${lang}|${coopId}|${organizerName}|${resolvedCat.value}|${title.toLowerCase()}|${district}|${municipality}|${venue}|${eventTime}|${activityDate}|${beneficiariesCount ?? ''}|${volunteerCount ?? ''}`;
 
     if (!forceRegenerate) {
       const hit = socialAiDraftCache.get(cacheKey);
@@ -3882,10 +3909,15 @@ coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAcc
     }
 
     const fallbackTemplate = buildSocialContributionTemplate({
+      organizerName,
       title,
       category: resolvedCat.value,
       district,
       municipality,
+      venue,
+      eventTime,
+      activityDate,
+      activityDateLabel,
       beneficiariesCount,
       volunteerCount,
       lang,
@@ -3898,11 +3930,16 @@ coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAcc
     try {
       const { draftSocialContributionDescriptionWithGemini } = await import('../gemini.ts');
       const drafted = await draftSocialContributionDescriptionWithGemini({
+        organizerName,
         title,
         categoryLabel: lang === 'en' ? resolvedCat.en : resolvedCat.ne,
         district,
         municipality,
+        venue,
+        eventTime,
         activityDate,
+        activityDateLabel,
+        isUpcoming,
         beneficiariesCount,
         volunteerCount,
         language: lang,

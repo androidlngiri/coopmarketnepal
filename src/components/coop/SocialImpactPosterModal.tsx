@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Loader2, RefreshCw, Share2, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, Loader2, RefreshCw, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   resolveDisplaySocialCategory,
@@ -341,6 +341,8 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
   const [cacheHit, setCacheHit] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [editableCaption, setEditableCaption] = useState('');
+  const [captionDirty, setCaptionDirty] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cachedUploadSentRef = useRef<Set<string>>(new Set());
 
@@ -357,17 +359,20 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
       : item.cooperative_name_en || item.cooperative_name_ne;
   const cat = resolveDisplaySocialCategory(item.category, item.title);
   const dateLabel = formatDateBS(item.activity_date, lang);
-  const locationLabel = `${item.municipality}${item.ward_number ? `-${lang === 'ne' ? toNepaliDigits(item.ward_number) : item.ward_number}` : ''}, ${item.district}`;
+  const baseLocationLabel = `${item.municipality}${item.ward_number ? `-${lang === 'ne' ? toNepaliDigits(item.ward_number) : item.ward_number}` : ''}, ${item.district}`;
+  const locationLabel = item.venue ? `${item.venue}, ${baseLocationLabel}` : baseLocationLabel;
+  const timeLabel = item.event_time ? item.event_time.trim() : '';
   const bannerSource = item.poster_banner_url || item.photos?.[0] || null;
 
   const posterHash = useMemo(
     () =>
       computePosterHash([
-        'v2',
+        'v3',
         item.id,
         item.title,
         cat.value,
         item.activity_date,
+        timeLabel,
         locationLabel,
         item.beneficiaries_count,
         item.estimated_amount_npr,
@@ -377,19 +382,20 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
         theme,
         lang,
       ]),
-    [bannerSource, cat.value, item, lang, locationLabel, theme]
+    [bannerSource, cat.value, item, lang, locationLabel, theme, timeLabel]
   );
 
-  // Clean caption without "स्व-घोषित"
-  const facebookCaption = useMemo(() => {
+  // Clean default caption without "स्व-घोषित"
+  const defaultFacebookCaption = useMemo(() => {
     const lines: string[] = [];
     if (lang === 'ne') {
       lines.push(`🤝 ${item.title}`);
-      lines.push(`${orgName}`);
+      lines.push(`आयोजक: ${orgName}`);
       lines.push('');
-      lines.push(item.description.slice(0, 260) + (item.description.length > 260 ? '…' : ''));
+      lines.push(item.description.slice(0, 500) + (item.description.length > 500 ? '…' : ''));
       lines.push('');
       lines.push(`📅 मिति: ${dateLabel}`);
+      if (timeLabel) lines.push(`⏰ समय: ${timeLabel}`);
       lines.push(`📍 स्थान: ${locationLabel}`);
       if (item.beneficiaries_count && item.beneficiaries_count > 0) {
         lines.push(`👥 अनुमानित लाभान्वित: ${toNepaliDigits(item.beneficiaries_count)} जना`);
@@ -403,11 +409,12 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
       lines.push('#SahakariBazarNepal #सामाजिकयोगदान #समुदायप्रतिचासो #नेपालीसहकारी');
     } else {
       lines.push(`🤝 ${item.title}`);
-      lines.push(`${orgName}`);
+      lines.push(`Organizer: ${orgName}`);
       lines.push('');
-      lines.push(item.description.slice(0, 260) + (item.description.length > 260 ? '…' : ''));
+      lines.push(item.description.slice(0, 500) + (item.description.length > 500 ? '…' : ''));
       lines.push('');
       lines.push(`📅 Date: ${dateLabel}`);
+      if (timeLabel) lines.push(`⏰ Time: ${timeLabel}`);
       lines.push(`📍 Location: ${locationLabel}`);
       if (item.beneficiaries_count && item.beneficiaries_count > 0) {
         lines.push(`👥 Est. Beneficiaries: ${item.beneficiaries_count}`);
@@ -421,7 +428,12 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
       lines.push('#SahakariBazarNepal #SocialImpact #ConcernForCommunity #NepalCooperatives');
     }
     return lines.join('\n');
-  }, [dateLabel, item, lang, locationLabel, orgName, shareUrl]);
+  }, [dateLabel, item, lang, locationLabel, orgName, shareUrl, timeLabel]);
+
+  useEffect(() => {
+    setCaptionDirty(false);
+    setEditableCaption(defaultFacebookCaption);
+  }, [item.id, defaultFacebookCaption]);
 
   const renderPoster = useCallback(
     async (forceRegenerate = false) => {
@@ -610,11 +622,17 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
         });
         y += titleLines.length * titleStep + 16;
 
-        // Meta line (Date + Location)
+        // Meta line (Date + optional Time + Venue/Location, neatly wrapped)
         ctx.fillStyle = '#374151';
-        ctx.font = '600 24px "Noto Sans Devanagari", "Inter", sans-serif';
-        ctx.fillText(`📅 ${dateLabel}    ·    📍 ${locationLabel}`, pad, y);
-        y += 44;
+        ctx.font = '600 22px "Noto Sans Devanagari", "Inter", sans-serif';
+        const metaText = timeLabel
+          ? `📅 ${dateLabel}   ⏰ ${timeLabel}   ·   📍 ${locationLabel}`
+          : `📅 ${dateLabel}   ·   📍 ${locationLabel}`;
+        const metaLines = wrapText(ctx, metaText, W - pad * 2, 2);
+        metaLines.forEach((line, i) => {
+          ctx.fillText(line, pad, y + i * 30);
+        });
+        y += metaLines.length * 30 + 14;
 
         // Short description when dynamic vector banner is used (plenty of space)
         if (!hasPhoto) {
@@ -741,7 +759,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
         setRendering(false);
       }
     },
-    [bannerSource, cat, dateLabel, item, lang, locationLabel, onPosterCached, orgName, posterHash, qrUrl, theme]
+    [bannerSource, cat, dateLabel, item, lang, locationLabel, onPosterCached, orgName, posterHash, qrUrl, theme, timeLabel]
   );
 
   useEffect(() => {
@@ -908,30 +926,48 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-sm font-semibold text-[#18181B]">
-                  {lang === 'ne' ? 'रेडिमेड फेसबुक क्याप्सन' : 'Ready Facebook Caption'}
+                  {lang === 'ne' ? 'फेसबुक क्याप्सन (सम्पादन गर्न मिल्ने)' : 'Facebook Caption (Editable)'}
                 </label>
-                <button
-                  type="button"
-                  onClick={() => copyText(facebookCaption, 'caption')}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#155D43] hover:underline cursor-pointer"
-                >
-                  {copiedCaption ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedCaption
-                    ? lang === 'ne'
-                      ? 'कपि भयो'
-                      : 'Copied'
-                    : lang === 'ne'
-                    ? 'क्याप्सन कपि'
-                    : 'Copy Caption'}
-                </button>
+                <div className="flex items-center gap-3">
+                  {captionDirty && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditableCaption(defaultFacebookCaption);
+                        setCaptionDirty(false);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#6B7280] hover:text-[#18181B] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      {lang === 'ne' ? 'मूल फर्काउनुहोस्' : 'Reset'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyText(editableCaption, 'caption')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#155D43] hover:underline cursor-pointer"
+                  >
+                    {copiedCaption ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCaption
+                      ? lang === 'ne'
+                        ? 'कपि भयो'
+                        : 'Copied'
+                      : lang === 'ne'
+                      ? 'क्याप्सन कपि'
+                      : 'Copy Caption'}
+                  </button>
+                </div>
               </div>
               <textarea
-                readOnly
-                value={facebookCaption}
-                rows={9}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs sm:text-sm text-[#1F2937] focus:outline-none"
+                value={editableCaption}
+                onChange={(e) => {
+                  setEditableCaption(e.target.value);
+                  setCaptionDirty(true);
+                }}
+                rows={10}
+                className="w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-xs sm:text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#155D43]/30 focus:border-[#155D43]"
               />
             </div>
 
@@ -970,7 +1006,7 @@ export function SocialImpactPosterModal({ open, onClose, lang, item, onPosterCac
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => copyText(facebookCaption, 'caption')}
+                onClick={() => copyText(editableCaption, 'caption')}
               >
                 <Copy className="w-4 h-4" />
                 {lang === 'ne' ? 'क्याप्सन कपि' : 'Copy Caption'}

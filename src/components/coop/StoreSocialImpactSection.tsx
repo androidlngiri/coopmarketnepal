@@ -109,7 +109,7 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3 h-3" />
-                      {item.district}
+                      {item.venue ? `${item.venue}, ${item.district}` : item.district}
                     </span>
                     {item.beneficiaries_count != null && item.beneficiaries_count > 0 && (
                       <span className="inline-flex items-center gap-1 font-medium text-[#0F6B46]">

@@ -2031,31 +2031,45 @@ const socialDraftSchema: Schema = {
 };
 
 export async function draftSocialContributionDescriptionWithGemini(input: {
+  organizerName?: string;
   title: string;
   categoryLabel: string;
   district?: string;
   municipality?: string;
+  venue?: string;
+  eventTime?: string;
   activityDate?: string;
+  activityDateLabel?: string;
+  isUpcoming?: boolean;
   beneficiariesCount?: number | null;
   volunteerCount?: number | null;
   language?: 'ne' | 'en';
 }): Promise<{ description: string; model: string }> {
   const model = getFastGeminiModel();
   const lang = input.language === 'en' ? 'en' : 'ne';
-  const loc = [input.municipality, input.district].filter(Boolean).join(', ');
+  const organizer = String(input.organizerName || '').trim();
+  const loc = [input.venue, input.municipality, input.district].filter(Boolean).join(', ');
+  const dateDisplay = input.activityDateLabel || input.activityDate || '';
+  const isUpcoming = Boolean(input.isUpcoming);
 
   const systemInstruction = `You write concise, dignified, community-friendly descriptions for Nepali cooperative social impact programs on Sahakari Bazar Nepal.
 STRICT RULES:
 1. Write ONLY in ${lang === 'en' ? 'English' : 'clean, natural Devanagari Nepali'}.
-2. Keep it 2 to 4 crisp sentences (under 420 characters).
-3. Use ONLY the facts provided by the user (program title, category, location, date, beneficiaries/volunteers if given). NEVER invent blood pint counts, rupee amounts, hospital names, partner organizations, or dates not provided.
-4. Do NOT write "स्व-घोषित" or "Self-Reported" inside the description.`;
+2. Keep it 2 to 4 crisp sentences (under 480 characters).
+3. ${organizer ? `MANDATORY: Clearly credit "${organizer}" as the organizer (e.g. ${lang === 'en' ? `"Organized by ${organizer}..."` : `"${organizer}को आयोजनामा..."`}). NEVER omit or neglect the organizing cooperative's name.` : 'Credit the organizing cooperative clearly.'}
+4. Use ONLY the facts provided (organizer, program title, category, venue/location, date, time, beneficiaries/volunteers if given). NEVER invent blood pint counts, rupee amounts, hospital names, partner organizations, dates, or times not provided.
+5. Tense: ${isUpcoming ? 'This is an UPCOMING event — write strictly in future tense (e.g. "आयोजना गरिने भएको छ / हुने अपेक्षा छ" or "will be held / expected").' : 'Write in completed/past tense (e.g. "सम्पन्न भएको छ / आयोजना गरिएको छ" or "was held / completed").'}
+6. If a specific venue, date, or time is provided, weave them naturally into the description.
+7. Do NOT write "स्व-घोषित" or "Self-Reported" inside the description.`;
 
   const lines = [
+    organizer ? `Organizer (MUST mention clearly): ${organizer}` : '',
     `Program Title: ${input.title}`,
     `Category: ${input.categoryLabel}`,
-    loc ? `Location: ${loc}` : '',
-    input.activityDate ? `Date: ${input.activityDate}` : '',
+    `Event Timing Status: ${isUpcoming ? 'UPCOMING (future tense)' : 'COMPLETED / HELD (past tense)'}`,
+    loc ? `Venue & Location: ${loc}` : '',
+    dateDisplay ? `Date: ${dateDisplay}` : '',
+    input.eventTime ? `Time: ${input.eventTime}` : '',
     input.beneficiariesCount && input.beneficiariesCount > 0
       ? `Estimated Beneficiaries: ${input.beneficiariesCount}`
       : '',
