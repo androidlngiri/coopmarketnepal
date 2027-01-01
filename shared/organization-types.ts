@@ -449,23 +449,151 @@ export function isStrictlyHomeBased(org?: {
   return subType === 'home_based_producer';
 }
 
+export const LIVE_COOP_STATUSES = ['approved', 'pending_review'] as const;
+
+export function isCoopLiveStatus(status?: string | null): boolean {
+  return status === 'approved' || status === 'pending_review';
+}
+
+export function isCoopVerifiedStatus(status?: string | null): boolean {
+  return status === 'approved';
+}
+
+export interface ProducerOwnershipLabels {
+  promptNe: string;
+  promptEn: string;
+  ownLabelNe: string;
+  ownLabelEn: string;
+  ownShortNe: string;
+  ownShortEn: string;
+  memberLabelNe: string;
+  memberLabelEn: string;
+  memberShortNe: string;
+  memberShortEn: string;
+  showMemberOption: boolean;
+  memberSectionNe: string;
+  memberSectionEn: string;
+  memberNamePlaceholderNe: string;
+  memberNamePlaceholderEn: string;
+}
+
+export function getProducerOwnershipLabels(org?: {
+  cooperative_type?: string | null;
+  org_metadata_json?: Record<string, unknown> | null;
+} | null): ProducerOwnershipLabels {
+  const type = org?.cooperative_type || 'other';
+  const def = getOrgTypeDef(type);
+
+  if (isStrictlyHomeBased(org)) {
+    return {
+      promptNe: 'यो उत्पादन कसको हो? (ऐच्छिक)',
+      promptEn: 'Who produced this? (Optional)',
+      ownLabelNe: 'मेरो व्यक्तिगत उत्पादन',
+      ownLabelEn: 'My Personal Product',
+      ownShortNe: 'मेरो व्यक्तिगत',
+      ownShortEn: 'Personal',
+      memberLabelNe: 'परिवार / सहयोगीको उत्पादन',
+      memberLabelEn: 'Family / Helper Product',
+      memberShortNe: 'परिवार / सहयोगी',
+      memberShortEn: 'Family / Helper',
+      showMemberOption: false,
+      memberSectionNe: 'सहयोगी / उत्पादक विवरण (ऐच्छिक)',
+      memberSectionEn: 'Producer Details (Optional)',
+      memberNamePlaceholderNe: 'उत्पादकको नाम',
+      memberNamePlaceholderEn: 'Producer name',
+    };
+  }
+
+  if (def.group === 'cooperative') {
+    return {
+      promptNe: 'यो उत्पादन कसको हो? (ऐच्छिक)',
+      promptEn: 'Who produced this? (Optional)',
+      ownLabelNe: 'सहकारीको आफ्नै उत्पादन',
+      ownLabelEn: 'Cooperative Product',
+      ownShortNe: 'सहकारीको आफ्नै',
+      ownShortEn: 'Cooperative',
+      memberLabelNe: 'सदस्यको उत्पादन',
+      memberLabelEn: 'Member Product',
+      memberShortNe: 'सदस्यको उत्पादन',
+      memberShortEn: 'Member Product',
+      showMemberOption: true,
+      memberSectionNe: 'सदस्य / उत्पादक छान्नुहोस् वा नाम लेख्नुहोस्',
+      memberSectionEn: 'Select Member / Producer',
+      memberNamePlaceholderNe: 'सदस्यको नाम लेख्नुहोस्',
+      memberNamePlaceholderEn: 'Enter member name',
+    };
+  }
+
+  if (def.group === 'producer_group') {
+    return {
+      promptNe: 'यो उत्पादन कसको हो? (ऐच्छिक)',
+      promptEn: 'Who produced this? (Optional)',
+      ownLabelNe: 'समूह / संस्थाको आफ्नै उत्पादन',
+      ownLabelEn: 'Group / Org Product',
+      ownShortNe: 'समूह / संस्थाको',
+      ownShortEn: 'Group / Org',
+      memberLabelNe: 'सदस्यको उत्पादन',
+      memberLabelEn: 'Member Product',
+      memberShortNe: 'सदस्यको उत्पादन',
+      memberShortEn: 'Member Product',
+      showMemberOption: true,
+      memberSectionNe: 'समूह सदस्यको नाम छान्नुहोस् वा लेख्नुहोस्',
+      memberSectionEn: 'Select Group Member',
+      memberNamePlaceholderNe: 'सदस्यको नाम लेख्नुहोस्',
+      memberNamePlaceholderEn: 'Enter member name',
+    };
+  }
+
+  // enterprise_farm, cottage industry, company, individual commercial farm
+  return {
+    promptNe: 'यो उत्पादन कसको हो? (ऐच्छिक)',
+    promptEn: 'Who produced this? (Optional)',
+    ownLabelNe: 'संस्था / फर्मको आफ्नै उत्पादन',
+    ownLabelEn: 'Organization / Farm Product',
+    ownShortNe: 'संस्था / फर्मको',
+    ownShortEn: 'Org / Farm',
+    memberLabelNe: 'साझेदार / व्यक्तिगत उत्पादक',
+    memberLabelEn: 'Partner / Individual Producer',
+    memberShortNe: 'व्यक्तिगत उत्पादक',
+    memberShortEn: 'Individual Producer',
+    showMemberOption: true,
+    memberSectionNe: 'साझेदार / व्यक्तिगत उत्पादक छान्नुहोस् वा नाम लेख्नुहोस्',
+    memberSectionEn: 'Select Partner / Producer',
+    memberNamePlaceholderNe: 'उत्पादकको नाम लेख्नुहोस्',
+    memberNamePlaceholderEn: 'Enter producer name',
+  };
+}
+
 export function getTrustBadge(org?: {
   cooperative_type?: string | null;
   registration_number?: string | null;
   org_metadata_json?: Record<string, unknown> | null;
+  status?: string | null;
 } | null): TrustBadgeInfo {
   const type = org?.cooperative_type || 'other';
   const def = getOrgTypeDef(type);
   const hasFormalReg = Boolean(String(org?.registration_number || '').trim());
+  const isSelfListed = org?.status === 'pending_review';
 
   if (isStrictlyHomeBased(org) || (type === 'agro_farm_individual' && !hasFormalReg)) {
     return {
       tier: 'home_producer',
-      labelNe: 'घरैको उत्पादक · फोन प्रमाणित',
-      labelEn: 'Home Producer · Phone Verified',
-      shortNe: 'घरमै बनाइएको',
-      shortEn: 'Homemade',
+      labelNe: isSelfListed ? 'घरैको उत्पादक · स्व-घोषित' : 'घरैको उत्पादक · फोन प्रमाणित',
+      labelEn: isSelfListed ? 'Home Producer · Self-Listed' : 'Home Producer · Phone Verified',
+      shortNe: isSelfListed ? 'स्व-घोषित · घरेलु' : 'घरमै बनाइएको',
+      shortEn: isSelfListed ? 'Self-Listed' : 'Homemade',
       className: 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]',
+    };
+  }
+
+  if (isSelfListed) {
+    return {
+      tier: 'community_group',
+      labelNe: 'मोबाइल प्रमाणित · स्व-घोषित',
+      labelEn: 'Phone Verified · Self-Listed',
+      shortNe: 'स्व-घोषित बिक्रेता',
+      shortEn: 'Self-Listed',
+      className: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
     };
   }
 
@@ -489,4 +617,5 @@ export function getTrustBadge(org?: {
     className: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
   };
 }
+
 

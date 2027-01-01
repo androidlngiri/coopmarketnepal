@@ -789,6 +789,10 @@ export function SuperAdminDashboardPage() {
                           ? lang === 'ne'
                             ? 'पुनः सक्रिय गर्नुहोस्'
                             : 'Reactivate'
+                          : c.status === 'pending_review'
+                          ? lang === 'ne'
+                            ? 'प्रमाणित ब्याज दिनुहोस्'
+                            : 'Grant Verified Badge'
                           : lang === 'ne'
                           ? 'स्वीकृत गर्नुहोस्'
                           : 'Approve & Activate Trial'}

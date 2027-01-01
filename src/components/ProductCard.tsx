@@ -36,6 +36,7 @@ export interface ProductRecord {
   cooperative_website?: string | null;
   cooperative_capacity?: string | null;
   registration_number?: string | null;
+  cooperative_status?: string | null;
   org_metadata_json?: Record<string, unknown> | null;
   store_name_ne: string;
   store_name_en: string;
@@ -92,7 +93,10 @@ export function ProductCard({
     product.stock_quantity > 0;
   const isService = product.listing_type === 'service';
   const moq = Number(product.min_order_qty || 1);
-  const trustBadge = getTrustBadge(product);
+  const trustBadge = getTrustBadge({
+    ...product,
+    status: product.cooperative_status ?? null,
+  });
   const isHomemade = trustBadge.tier === 'home_producer';
 
   const handleAdd = (e: React.MouseEvent) => {

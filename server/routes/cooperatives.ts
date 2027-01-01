@@ -15,6 +15,7 @@ import {
 import { notifySuperAdmins } from '../services/notifications.ts';
 import { validateNewPassword } from '../services/password-policy.ts';
 import { pickUniqueCleanStoreSlug } from '../services/store-slugs.ts';
+import { ensureEarlyAccessTrial } from '../services/early-access.ts';
 import { getOrgTypeDef, isValidOrgType } from '../../shared/organization-types.ts';
 
 export const cooperativesRouter = Router();
@@ -627,6 +628,10 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       pickup_address_ne: pickupAddressText,
     });
 
+    if (initialStatus === 'pending_review' && coopId) {
+      await ensureEarlyAccessTrial(sb, coopId);
+    }
+
     const cleanCoopNameNe = resolvedNames.nameNe;
     const cleanCoopNameEn = resolvedNames.nameEn;
     const districtSuffix = cleanDistrict ? ` (${cleanDistrict})` : '';
@@ -634,14 +639,14 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
       type: initialStatus === 'pending_review' ? 'coop_pending_review' : 'coop_registered',
       titleNe:
         initialStatus === 'pending_review'
-          ? 'नयाँ संस्था स्वीकृति अनुरोध'
+          ? 'नयाँ स्व-घोषित संस्था दर्ता (पोस्ट-रिव्यू)'
           : 'नयाँ संस्था दर्ता (OTP बाँकी)',
       titleEn:
         initialStatus === 'pending_review'
-          ? 'New Organization Approval Request'
+          ? 'New Self-Listed Organization (Post-Review)'
           : 'New Organization Registered (OTP Pending)',
-      bodyNe: `${cleanCoopNameNe}${districtSuffix} दर्ता भएको छ${initialStatus === 'pending_review' ? ' र समीक्षाको लागि प्रतीक्षारत छ।' : ' (मोबाइल OTP प्रतीक्षारत)।'}`,
-      bodyEn: `${cleanCoopNameEn}${districtSuffix} registered (${initialStatus}).`,
+      bodyNe: `${cleanCoopNameNe}${districtSuffix} दर्ता भएको छ${initialStatus === 'pending_review' ? ' — तुरुन्त लाइभयोग्य (स्व-घोषित), कागजात जाँच बाँकी।' : ' (मोबाइल OTP प्रतीक्षारत)।'}`,
+      bodyEn: `${cleanCoopNameEn}${districtSuffix} registered (${initialStatus === 'pending_review' ? 'self-listed, post-review pending' : 'OTP pending'}).`,
       actionUrl: '/super-admin?tab=cooperatives',
       smsText: `Sahakari Bazar Nepal Alert: New Organization ${cleanCoopNameEn.replace(/\./g, ' ').replace(/\s+/g, ' ').trim()} (${normalizedPhone}) registered`,
       smsPurpose: 'admin_alert_coop_registered',
@@ -757,22 +762,24 @@ cooperativesRouter.post('/verify-otp', requireAuth, async (req, res) => {
       cooperative_id: coop.id,
       from_status: coop.status,
       to_status: 'pending_review',
-      reason: 'Mobile OTP verified',
+      reason: 'Mobile OTP verified — self-listed instant-live enabled',
       changed_by: req.authUser!.id,
     }),
   ]);
 
+  await ensureEarlyAccessTrial(sb, String(coop.id));
+
   await notifySuperAdmins({
     type: 'coop_pending_review',
-    titleNe: 'सहकारी OTP प्रमाणित — समीक्षा तयार',
-    titleEn: 'Cooperative OTP Verified — Ready for Review',
-    bodyNe: `${coop.name_ne} (${coop.district}) ले मोबाइल OTP प्रमाणित गर्यो र स्वीकृतिको प्रतीक्षामा छ।`,
-    bodyEn: `${coop.name_en} (${coop.district}) verified OTP and awaits approval.`,
+    titleNe: 'OTP प्रमाणित — स्व-घोषित पसल लाइभयोग्य',
+    titleEn: 'OTP Verified — Self-Listed Store Ready to Go Live',
+    bodyNe: `${coop.name_ne} (${coop.district}) ले मोबाइल OTP प्रमाणित गर्यो। अब संस्थाले तुरुन्त पसल/उत्पादन लाइभ गर्न सक्छ (कागजात जाँच बाँकी)।`,
+    bodyEn: `${coop.name_en} (${coop.district}) verified OTP and can now publish as self-listed pending optional document verification.`,
     actionUrl: '/super-admin?tab=cooperatives',
     cooperativeId: coop.id,
   });
 
-  res.json({ ok: true, status: 'pending_review' });
+  res.json({ ok: true, status: 'pending_review', instantLiveEnabled: true });
 });
 
 cooperativesRouter.get('/my-status', requireAuth, async (req, res) => {

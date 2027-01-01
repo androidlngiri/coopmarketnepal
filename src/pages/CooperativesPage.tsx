@@ -35,6 +35,7 @@ interface DirectoryCoop {
   municipality: string;
   ward_number?: string;
   registration_number?: string | null;
+  status?: string | null;
   contact_phone?: string | null;
   contact_email?: string | null;
   whatsapp_number?: string | null;

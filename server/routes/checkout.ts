@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { rateLimit, requireAuth } from '../auth.ts';
 import { isValidNepalMobile, normalizeNepalPhone, sendAkashSms, verifyOtpCode } from '../akash-sms.ts';
 import { requireSupabaseAdmin } from '../supabase-admin.ts';
+import { isCoopLiveStatus } from '../../shared/organization-types.ts';
 
 export const checkoutRouter = Router();
 
@@ -85,8 +86,8 @@ async function buildValidatedGroups(
     const imgs = (raw.product_images as Array<{ image_url: string; is_primary?: boolean }>) || [];
     const primaryImg = imgs.find((i) => i.is_primary)?.image_url || imgs[0]?.image_url || null;
 
-    if (coop.status !== 'approved' || coop.deleted_at || !store?.is_published) {
-      throw new Error(`सहकारी पसल स्वीकृत वा प्रकाशित छैन (${coop.name_ne})।`);
+    if (!isCoopLiveStatus(String(coop.status || '')) || coop.deleted_at || !store?.is_published) {
+      throw new Error(`यो पसल हाल उपलब्ध वा प्रकाशित छैन (${coop.name_ne})।`);
     }
     if (raw.status !== 'published' || raw.is_prohibited || raw.availability_status === 'discontinued') {
       throw new Error(`उत्पादन हाल उपलब्ध छैन (${raw.name_ne})।`);

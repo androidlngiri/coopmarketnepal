@@ -242,14 +242,14 @@ export function CoopMembersTab({ lang, members, defaultDistrict = '', coopSlug =
           </h2>
           <p className="text-xs text-[#1F2937]">
             {lang === 'ne'
-              ? 'सामान थप्दा "सदस्यको उत्पादन" छानेर यी सदस्यहरूलाई ट्याग गर्न सकिन्छ। यसले सदस्यमा अपनत्व र ग्राहकमा विश्वास बढाउँछ।'
-              : 'Tag these members on their products so buyers see the authentic producer while keeping private phone numbers hidden.'}
+              ? 'उत्पादन थप्दा सम्बन्धित सदस्य / साझेदार / उत्पादक छानेर ट्याग गर्न सकिन्छ। यसले उत्पादकमा अपनत्व र ग्राहकमा विश्वास बढाउँछ।'
+              : 'Tag individual members, partners, or producers on their products so buyers see the authentic producer while keeping private phone numbers hidden.'}
           </p>
           <p className="text-[13px] text-[#4B5563] inline-flex items-center gap-1 pt-0.5">
             <Lock className="w-3 h-3 text-[#0F6B46]" />
             {lang === 'ne'
-              ? 'सदस्यको फोन नं. र कोड पूर्ण रूपमा गोप्य रहन्छ; अर्डर सहकारीकै मार्फत आउनेछ।'
-              : 'Phone numbers & member codes stay strictly private inside your cooperative dashboard.'}
+              ? 'उत्पादकको फोन नं. र कोड पूर्ण रूपमा गोप्य रहन्छ; अर्डर तपाईंको संस्था / समूहकै मार्फत आउनेछ।'
+              : 'Phone numbers & member codes stay strictly private inside your dashboard.'}
           </p>
         </div>
 

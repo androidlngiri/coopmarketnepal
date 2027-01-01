@@ -24,7 +24,8 @@ import {
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
 import { validateNewPassword } from '../services/password-policy.ts';
-import { isValidOrgType } from '../../shared/organization-types.ts';
+import { isCoopLiveStatus, isValidOrgType } from '../../shared/organization-types.ts';
+import { ensureEarlyAccessTrial } from '../services/early-access.ts';
 import {
   buildMemberRecord,
   extractProducerMeta,
@@ -587,15 +588,21 @@ coopDashboardRouter.put('/store', requireCooperativeAccess('manage_store'), asyn
   }
 
   const publishRequested = Boolean(body.publish);
-  if (publishRequested && coop.status !== 'approved') {
+  if (publishRequested && !isCoopLiveStatus(String(coop.status || ''))) {
     return res.status(403).json({
-      error: 'सुपर एडमिनबाट सहकारी स्वीकृत नभएसम्म पसल प्रकाशित गर्न मिल्दैन।',
+      error:
+        coop.status === 'pending_otp'
+          ? 'पसल प्रकाशित गर्नुअघि कृपया मोबाइल OTP प्रमाणित गर्नुहोस्।'
+          : 'तपाईंको खाता हाल निलम्बित वा रोकिएको अवस्थामा छ। कृपया सहायतामा सम्पर्क गर्नुहोस्।',
     });
   }
   if (publishRequested && !isSubActive(sub)) {
-    return res.status(403).json({
-      error: 'पसल प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।',
-    });
+    const ensured = coop.status === 'pending_review' ? await ensureEarlyAccessTrial(sb, coopId) : false;
+    if (!ensured) {
+      return res.status(403).json({
+        error: 'पसल प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।',
+      });
+    }
   }
 
   const allowedThemes = ['himalayan_stone', 'ilam_emerald', 'palpa_crimson', 'mustang_slate'];
@@ -1070,13 +1077,19 @@ coopDashboardRouter.post('/products', requireCooperativeAccess('manage_products'
 
   const desiredStatus = b.status === 'published' ? 'published' : 'draft';
   if (desiredStatus === 'published') {
-    if (coop.status !== 'approved') {
+    if (!isCoopLiveStatus(String(coop.status || ''))) {
       return res.status(403).json({
-        error: 'स्वीकृत नभएका सहकारीले उत्पादन प्रकाशित गर्न सक्दैनन्। पहिले मस्यौदा (Draft) को रूपमा सुरक्षित गर्नुहोस्।',
+        error:
+          coop.status === 'pending_otp'
+            ? 'उत्पादन प्रकाशित गर्नुअघि कृपया मोबाइल OTP प्रमाणित गर्नुहोस्। पहिले मस्यौदा (Draft) सुरक्षित गर्नुहोस्।'
+            : 'खाता निलम्बित वा रोकिएको हुनाले उत्पादन प्रकाशित गर्न मिल्दैन।',
       });
     }
     if (!isSubActive(sub)) {
-      return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      const ensured = coop.status === 'pending_review' ? await ensureEarlyAccessTrial(sb, coopId) : false;
+      if (!ensured) {
+        return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      }
     }
   }
 
@@ -1237,11 +1250,19 @@ coopDashboardRouter.patch('/products/:id', requireCooperativeAccess('manage_prod
   const { coop, sub } = await getCoopAndSub(coopId);
 
   if (b.status === 'published') {
-    if (coop.status !== 'approved') {
-      return res.status(403).json({ error: 'सहकारी स्वीकृत नभई उत्पादन प्रकाशित गर्न मिल्दैन।' });
+    if (!isCoopLiveStatus(String(coop.status || ''))) {
+      return res.status(403).json({
+        error:
+          coop.status === 'pending_otp'
+            ? 'उत्पादन प्रकाशित गर्नुअघि मोबाइल OTP प्रमाणित गर्नुहोस्।'
+            : 'खाता रोकिएको हुनाले उत्पादन प्रकाशित गर्न मिल्दैन।',
+      });
     }
     if (!isSubActive(sub)) {
-      return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      const ensured = coop.status === 'pending_review' ? await ensureEarlyAccessTrial(sb, coopId) : false;
+      if (!ensured) {
+        return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      }
     }
   }
 
@@ -2861,11 +2882,19 @@ coopDashboardRouter.patch('/products/bulk-quick-update', requireCooperativeAcces
   const { coop, sub } = await getCoopAndSub(coopId);
   const wantsPublish = updates.some((u: Record<string, unknown>) => u.status === 'published');
   if (wantsPublish) {
-    if (coop.status !== 'approved') {
-      return res.status(403).json({ error: 'सहकारी स्वीकृत नभई उत्पादन प्रकाशित गर्न मिल्दैन।' });
+    if (!isCoopLiveStatus(String(coop.status || ''))) {
+      return res.status(403).json({
+        error:
+          coop.status === 'pending_otp'
+            ? 'उत्पादन प्रकाशित गर्नुअघि मोबाइल OTP प्रमाणित गर्नुहोस्।'
+            : 'खाता रोकिएको हुनाले उत्पादन प्रकाशित गर्न मिल्दैन।',
+      });
     }
     if (!isSubActive(sub)) {
-      return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      const ensured = coop.status === 'pending_review' ? await ensureEarlyAccessTrial(sb, coopId) : false;
+      if (!ensured) {
+        return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
+      }
     }
   }
 
@@ -3506,8 +3535,8 @@ coopDashboardRouter.post(
         } else if (actionType === 'update_product_status') {
           const patch: Record<string, unknown> = {};
           if (act.productStatus && ['published', 'draft', 'archived'].includes(act.productStatus)) {
-            if (act.productStatus === 'published' && (coop.status !== 'approved' || !isSubActive(sub))) {
-              results.push({ id: act.id, actionType, ok: false, message: 'प्रकाशनको लागि स्वीकृत सहकारी र सक्रिय योजना आवश्यक छ।' });
+            if (act.productStatus === 'published' && (!isCoopLiveStatus(String(coop.status || '')) || !isSubActive(sub))) {
+              results.push({ id: act.id, actionType, ok: false, message: 'प्रकाशनको लागि मोबाइल प्रमाणित खाता र सक्रिय योजना आवश्यक छ।' });
               continue;
             }
             patch.status = act.productStatus;

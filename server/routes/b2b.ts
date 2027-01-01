@@ -6,6 +6,7 @@ import { isGeminiConfigured, structureB2bRfqWithGemini } from '../gemini.ts';
 import { broadcastB2BUpdate } from '../realtime.ts';
 import { resolveDocumentAccessUrl, uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { requireSupabaseAdmin } from '../supabase-admin.ts';
+import { isCoopLiveStatus } from '../../shared/organization-types.ts';
 import {
   computePoolTotals,
   generatePoolNumber,
@@ -123,8 +124,8 @@ b2bRouter.post('/quotations', async (req, res) => {
       .is('deleted_at', null)
       .maybeSingle();
 
-    if (!coop || coop.status !== 'approved') {
-      return res.status(404).json({ error: 'स्वीकृत संस्था फेला परेन।' });
+    if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
+      return res.status(404).json({ error: 'सक्रिय संस्था फेला परेन।' });
     }
 
     const quoteNumber = generateRefNumber('RFQ');
@@ -480,8 +481,8 @@ b2bRouter.post('/bulk-orders', async (req, res) => {
       .is('deleted_at', null)
       .maybeSingle();
 
-    if (!coop || coop.status !== 'approved') {
-      return res.status(404).json({ error: 'स्वीकृत संस्था फेला परेन।' });
+    if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
+      return res.status(404).json({ error: 'सक्रिय संस्था फेला परेन।' });
     }
 
     const bulkNumber = generateRefNumber('BULK');

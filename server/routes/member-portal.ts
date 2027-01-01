@@ -11,6 +11,8 @@ import {
 import { uploadBase64ToSupabaseStorage } from '../storage.ts';
 import { getSupabaseAdminClient, parseJsonField, requireSupabaseAdmin } from '../supabase-admin.ts';
 import { extractProductFromImageWithGemini, GeminiAssistantError, isGeminiConfigured } from '../gemini.ts';
+import { isCoopLiveStatus } from '../../shared/organization-types.ts';
+import { ensureEarlyAccessTrial } from '../services/early-access.ts';
 import {
   buildMemberRecord,
   extractMemberSubmission,
@@ -70,7 +72,7 @@ memberPortalRouter.get('/invite/:code', rateLimit('member_invite_preview', 30, 5
       .eq('id', resolved.cooperativeId)
       .is('deleted_at', null)
       .maybeSingle();
-    if (!coop || coop.status !== 'approved') {
+    if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
       return res.status(404).json({ error: 'सम्बन्धित सहकारी हाल सक्रिय छैन।' });
     }
     const store = (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null;
@@ -165,7 +167,7 @@ memberPortalRouter.post('/join', requireAuth, rateLimit('member_join', 10, 15 * 
       .eq('id', coopId)
       .is('deleted_at', null)
       .maybeSingle();
-    if (!coop || coop.status !== 'approved') {
+    if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
       return res.status(404).json({ error: 'सम्बन्धित सहकारी हाल सक्रिय छैन।' });
     }
 
@@ -536,7 +538,7 @@ memberPortalRouter.post('/products', requireAuth, rateLimit('member_upload_produ
       .eq('id', coopId)
       .is('deleted_at', null)
       .maybeSingle();
-    if (!coop || coop.status !== 'approved') {
+    if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
       return res.status(403).json({ error: 'सम्बन्धित सहकारी हाल सक्रिय छैन।' });
     }
 
@@ -1050,10 +1052,14 @@ coopMemberPortalAdminRouter.post('/member-submissions/:productId/approve', requi
   const productId = String(req.params.productId);
 
   const { data: coop } = await sb.from('cooperatives').select('id, status').eq('id', coopId).maybeSingle();
-  if (!coop || coop.status !== 'approved') {
-    return res.status(403).json({ error: 'सहकारी स्वीकृत नभएसम्म उत्पादन प्रकाशित गर्न सकिँदैन।' });
+  if (!coop || !isCoopLiveStatus(String(coop.status || ''))) {
+    return res.status(403).json({ error: 'खाता मोबाइल प्रमाणित / सक्रिय नभएसम्म उत्पादन प्रकाशित गर्न सकिँदैन।' });
   }
-  const { active } = await isCoopSubActive(sb, coopId);
+  let { active } = await isCoopSubActive(sb, coopId);
+  if (!active && coop.status === 'pending_review') {
+    await ensureEarlyAccessTrial(sb, coopId);
+    ({ active } = await isCoopSubActive(sb, coopId));
+  }
   if (!active) {
     return res.status(403).json({ error: 'उत्पादन प्रकाशित गर्न सक्रिय सदस्यता योजना आवश्यक छ।' });
   }

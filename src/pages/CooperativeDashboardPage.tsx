@@ -40,7 +40,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
-import { getTrustBadge, isHomeProducerRecord } from '../../shared/organization-types';
+import { getProducerOwnershipLabels, getTrustBadge, isHomeProducerRecord } from '../../shared/organization-types';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/utils';
 import { SHOW_PUBLIC_PRICING_PLANS } from '../lib/feature-flags';
@@ -585,6 +585,7 @@ export function CooperativeDashboardPage() {
     ? {
         cooperative_type: String(coop.cooperative_type || ''),
         registration_number: coop.registration_number ? String(coop.registration_number) : null,
+        status: coop.status ? String(coop.status) : null,
         org_metadata_json:
           coop.org_metadata_json && typeof coop.org_metadata_json === 'object'
             ? (coop.org_metadata_json as Record<string, unknown>)
@@ -592,6 +593,8 @@ export function CooperativeDashboardPage() {
       }
     : null;
   const coopTrustBadge = getTrustBadge(coopOrgForBadge);
+  const ownershipLabels = getProducerOwnershipLabels(coopOrgForBadge);
+  const isSelfListedLive = String(coop?.status || '') === 'pending_review';
   const isHomeSeller =
     isHomeProducerRecord(coopOrgForBadge) && !String(coop?.registration_number || '').trim();
   const hasPublishedStore = Boolean(coopStore?.is_published);
@@ -781,7 +784,11 @@ export function CooperativeDashboardPage() {
       toast.error(res.error || 'OTP मिलेन।');
       return;
     }
-    toast.success(lang === 'ne' ? 'मोबाइल प्रमाणित भयो! अब सुपर एडमिन समीक्षाको प्रतीक्षामा छ।' : 'Phone verified!');
+    toast.success(
+      lang === 'ne'
+        ? 'मोबाइल प्रमाणित भयो! अब तपाईंको पसल र उत्पादन तुरुन्त लाइभ गर्न सक्नुहुन्छ।'
+        : 'Phone verified! You can now publish your store and products live immediately.'
+    );
     await refreshSession();
     loadOverview();
   };
@@ -1198,12 +1205,12 @@ export function CooperativeDashboardPage() {
             return m ? m.name_ne || m.name_en : '';
           })()
         : newProd.producerName.trim() || String(coop?.name_ne || coop?.name_en || '');
-    if (newProd.producerType === 'member' && !newProd.producerMemberId) {
+    if (ownershipLabels.showMemberOption && newProd.producerType === 'member' && !newProd.producerMemberId) {
       setSavingProduct(false);
       toast.error(
         lang === 'ne'
-          ? 'कृपया सदस्य छान्नुहोस् वा "+ नयाँ सदस्य थप्नुहोस्" थिच्नुहोस्।'
-          : 'Please select a member or click "+ Add New Member".'
+          ? 'कृपया उत्पादक छान्नुहोस् वा "+ नयाँ सदस्य/उत्पादक थप्नुहोस्" थिच्नुहोस्।'
+          : 'Please select a producer or click "+ Add New Member / Producer".'
       );
       return;
     }
@@ -1625,22 +1632,36 @@ export function CooperativeDashboardPage() {
             !String(coop.district || '').trim() ||
             !String(coop.municipality || '').trim() ||
             !String(coop.authorized_rep_name || '').trim();
+          const isPendingReview = coop.status === 'pending_review';
+          const isBlockedStatus = coop.status === 'rejected' || coop.status === 'suspended';
           return (
-            <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white text-xs sm:text-sm text-[#1F2937] flex flex-wrap items-center justify-between gap-3">
+            <div
+              className={`p-4 rounded-xl border text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3 ${
+                isBlockedStatus
+                  ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                  : isPendingReview
+                  ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
+                  : 'border-[#E5E7EB] bg-white text-[#1F2937]'
+              }`}
+            >
               <div>
-                <strong className="text-[#18181B]">
+                <strong className={isBlockedStatus ? 'text-[#7F1D1D]' : isPendingReview ? 'text-[#1E40AF]' : 'text-[#18181B]'}>
                   {lang === 'ne' ? 'स्थिति:' : 'Status:'} {labelFor(STATUS_LABELS, String(coop.status), lang)}
                 </strong>{' '}
                 —{' '}
-                {needsCoreProfile
+                {isBlockedStatus
                   ? lang === 'ne'
-                    ? 'पसल सक्रिय गर्न पहिले ठेगाना र सम्पर्क व्यक्तिको विवरण पूरा गर्नुहोस्।'
-                    : 'Complete your address and contact person first so your shop can go live.'
+                    ? 'तपाईंको खाता हाल सार्वजनिक रूपमा देखिएको छैन। थप जानकारीका लागि प्लेटफर्म सपोर्टमा सम्पर्क गर्नुहोस्।'
+                    : 'Your store is currently hidden from the marketplace. Please contact support for details.'
+                  : needsCoreProfile
+                  ? lang === 'ne'
+                    ? 'पसल तुरुन्त लाइभ गर्न पहिले ठेगाना र सम्पर्क व्यक्तिको विवरण पूरा गर्नुहोस्।'
+                    : 'Complete your address and contact person first so your shop can go live immediately.'
                   : lang === 'ne'
-                  ? 'तपाईं अहिले नै मस्यौदा उत्पादन थप्न सक्नुहुन्छ; एडमिन स्वीकृतिपछि पसल बजारमा सार्वजनिक हुनेछ।'
-                  : 'You can add draft products now; your shop will appear publicly once approved.'}
+                  ? 'तपाईंको पसल र उत्पादन स्व-घोषित रूपमा तुरुन्त लाइभ गर्न मिल्छ! पछि कागजात अपलोड गरी “प्रमाणित संस्था” ब्याज लिन सक्नुहुन्छ।'
+                  : 'You can publish your store and products live right now as Self-Listed! Upload documents anytime later to earn the Verified Org badge.'}
               </div>
-              {needsCoreProfile && tab !== 'overview' && tab !== 'profile' && (
+              {isPendingReview && needsCoreProfile && tab !== 'overview' && tab !== 'profile' && (
                 <Button
                   type="button"
                   size="sm"
@@ -1648,6 +1669,17 @@ export function CooperativeDashboardPage() {
                   className="whitespace-nowrap shrink-0"
                 >
                   {lang === 'ne' ? 'प्रोफाइल पूरा गर्नुहोस्' : 'Complete Profile'}
+                </Button>
+              )}
+              {isPendingReview && !needsCoreProfile && tab !== 'profile' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleChecklistNavigate('profile', 'org-verification-docs')}
+                  className="whitespace-nowrap shrink-0 bg-white border-[#93C5FD] text-[#1E40AF]"
+                >
+                  {lang === 'ne' ? 'कागजात थप्नुहोस् (ऐच्छिक)' : 'Verify Docs (Optional)'}
                 </Button>
               )}
             </div>
@@ -2757,39 +2789,41 @@ export function CooperativeDashboardPage() {
                 </Select>
               </div>
 
-              {/* Optional 2-tap Producer Ownership Tag (Cooperative vs Member) */}
+              {/* Optional Dynamic Producer Ownership Tag based on Organization Type */}
               <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA]/70 p-3 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#18181B]">
-                    {lang === 'ne' ? 'यो उत्पादन कसको हो? (ऐच्छिक)' : 'Who produced this? (Optional)'}
+                    {lang === 'ne' ? ownershipLabels.promptNe : ownershipLabels.promptEn}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setNewProd({ ...newProd, producerType: 'cooperative', producerMemberId: '' })}
                       className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
-                        newProd.producerType === 'cooperative'
+                        !ownershipLabels.showMemberOption || newProd.producerType === 'cooperative'
                           ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
                           : 'bg-white text-[#1F2937] border-[#E5E7EB] hover:border-[#0F6B46]'
                       }`}
                     >
-                      {lang === 'ne' ? 'सहकारीको आफ्नै उत्पादन' : 'Cooperative Product'}
+                      {lang === 'ne' ? ownershipLabels.ownLabelNe : ownershipLabels.ownLabelEn}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewProd({ ...newProd, producerType: 'member' })}
-                      className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
-                        newProd.producerType === 'member'
-                          ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                          : 'bg-white text-[#1F2937] border-[#E5E7EB] hover:border-[#0F6B46]'
-                      }`}
-                    >
-                      {lang === 'ne' ? 'सदस्यको उत्पादन' : 'Member Product'}
-                    </button>
+                    {ownershipLabels.showMemberOption && (
+                      <button
+                        type="button"
+                        onClick={() => setNewProd({ ...newProd, producerType: 'member' })}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                          newProd.producerType === 'member'
+                            ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                            : 'bg-white text-[#1F2937] border-[#E5E7EB] hover:border-[#0F6B46]'
+                        }`}
+                      >
+                        {lang === 'ne' ? ownershipLabels.memberLabelNe : ownershipLabels.memberLabelEn}
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {newProd.producerType === 'member' && (
+                {ownershipLabels.showMemberOption && newProd.producerType === 'member' && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <Select
                       value={newProd.producerMemberId}
@@ -2797,7 +2831,7 @@ export function CooperativeDashboardPage() {
                       className="flex-1 min-w-[200px] bg-white"
                     >
                       <option value="">
-                        {lang === 'ne' ? 'सदस्य / उत्पादक छान्नुहोस्...' : 'Select member / producer...'}
+                        {lang === 'ne' ? ownershipLabels.memberSectionNe : ownershipLabels.memberSectionEn}
                       </option>
                       {members.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -2812,11 +2846,19 @@ export function CooperativeDashboardPage() {
                       size="sm"
                       onClick={() => setQuickMemberModalTarget('create')}
                     >
-                      {lang === 'ne' ? '+ नयाँ सदस्य थप्नुहोस्' : '+ Add New Member'}
+                      {lang === 'ne' ? '+ नयाँ सदस्य / उत्पादक थप्नुहोस्' : '+ Add New Member / Producer'}
                     </Button>
                   </div>
                 )}
               </div>
+
+              {isSelfListedLive && newProd.status === 'published' && (
+                <p className="text-xs text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-3 py-2">
+                  {lang === 'ne'
+                    ? 'स्व-घोषित प्रकाशन: यो उत्पादन तुरुन्त बजारमा लाइभ हुनेछ (मोबाइल प्रमाणित · स्व-घोषित ब्याजसहित)। कृपया मूल्य र विवरण सत्य भएको सुनिश्चित गर्नुहोस्।'
+                    : 'Self-listed live publishing: this product goes live immediately with a Phone Verified · Self-Listed badge. Please ensure price and details are accurate.'}
+                </p>
+              )}
 
               <AiProductAssistantPanel
                 lang={lang}
@@ -3251,41 +3293,45 @@ export function CooperativeDashboardPage() {
                 <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#18181B]">
-                      {lang === 'ne' ? 'उत्पादक स्वामित्व' : 'Product Ownership'}
+                      {lang === 'ne' ? ownershipLabels.promptNe : ownershipLabels.promptEn}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingProd({ ...editingProd, producerType: 'cooperative', producerMemberId: '' })}
                         className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer ${
-                          editingProd.producerType === 'cooperative'
+                          !ownershipLabels.showMemberOption || editingProd.producerType === 'cooperative'
                             ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
                             : 'bg-white text-[#1F2937] border-[#E5E7EB]'
                         }`}
                       >
-                        {lang === 'ne' ? 'सहकारीको आफ्नै' : 'Cooperative'}
+                        {lang === 'ne' ? ownershipLabels.ownShortNe : ownershipLabels.ownShortEn}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingProd({ ...editingProd, producerType: 'member' })}
-                        className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer ${
-                          editingProd.producerType === 'member'
-                            ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
-                            : 'bg-white text-[#1F2937] border-[#E5E7EB]'
-                        }`}
-                      >
-                        {lang === 'ne' ? 'सदस्यको उत्पादन' : 'Member Product'}
-                      </button>
+                      {ownershipLabels.showMemberOption && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingProd({ ...editingProd, producerType: 'member' })}
+                          className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer ${
+                            editingProd.producerType === 'member'
+                              ? 'bg-[#0F6B46] text-white border-[#0F6B46]'
+                              : 'bg-white text-[#1F2937] border-[#E5E7EB]'
+                          }`}
+                        >
+                          {lang === 'ne' ? ownershipLabels.memberShortNe : ownershipLabels.memberShortEn}
+                        </button>
+                      )}
                     </div>
                   </div>
-                  {editingProd.producerType === 'member' && (
+                  {ownershipLabels.showMemberOption && editingProd.producerType === 'member' && (
                     <div className="flex flex-wrap items-center gap-2">
                       <Select
                         value={editingProd.producerMemberId}
                         onChange={(e) => setEditingProd({ ...editingProd, producerMemberId: e.target.value })}
                         className="flex-1 min-w-[200px]"
                       >
-                        <option value="">{lang === 'ne' ? 'सदस्य छान्नुहोस्...' : 'Select member...'}</option>
+                        <option value="">
+                          {lang === 'ne' ? ownershipLabels.memberSectionNe : ownershipLabels.memberSectionEn}
+                        </option>
                         {members.map((m) => (
                           <option key={m.id} value={m.id}>
                             {lang === 'ne' ? m.name_ne : m.name_en}
@@ -3299,7 +3345,7 @@ export function CooperativeDashboardPage() {
                         size="sm"
                         onClick={() => setQuickMemberModalTarget('edit')}
                       >
-                        {lang === 'ne' ? '+ नयाँ सदस्य थप्नुहोस्' : '+ Add New Member'}
+                        {lang === 'ne' ? '+ नयाँ सदस्य / उत्पादक थप्नुहोस्' : '+ Add New Member / Producer'}
                       </Button>
                     </div>
                   )}
@@ -4873,11 +4919,15 @@ export function CooperativeDashboardPage() {
         open={confirmPublishStore}
         title={lang === 'ne' ? 'पसल प्रकाशित गर्ने हो?' : 'Publish Storefront Live?'}
         description={
-          lang === 'ne'
+          isSelfListedLive
+            ? lang === 'ne'
+              ? 'प्रकाशित गरेपछि तपाईंको पसल “मोबाइल प्रमाणित · स्व-घोषित” ब्याजसहित तुरुन्त लाइभ हुनेछ। पछि कागजात अपलोड गरी “प्रमाणित संस्था” ब्याज लिन सक्नुहुन्छ। विवरण सत्य भएको पुष्टि गर्नुहोस्।'
+              : 'Your storefront will go live immediately with a Phone Verified · Self-Listed badge. You can upload documents later to earn the Verified Org badge. Please confirm your details are accurate.'
+            : lang === 'ne'
             ? 'प्रकाशित गरेपछि तपाईंको पसल र रङ/खण्ड संरचना सबै ग्राहकहरूको लागि देखिनेछ।'
             : 'Publishing makes your updated storefront live to marketplace visitors.'
         }
-        confirmLabel={lang === 'ne' ? 'प्रकाशित गर्नुहोस्' : 'Publish'}
+        confirmLabel={lang === 'ne' ? 'तुरुन्त प्रकाशित गर्नुहोस्' : 'Publish Live'}
         cancelLabel={lang === 'ne' ? 'रद्द' : 'Cancel'}
         loading={savingStore}
         onConfirm={() => handleSaveStore(true)}

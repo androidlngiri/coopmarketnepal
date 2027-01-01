@@ -408,8 +408,8 @@ export function OrgVerificationAndDocsPanel({
                   ? 'चरण १ पूरा गरे पुग्छ — दर्ता नम्बर र कागजात घरमै उत्पादन गर्नेका लागि ऐच्छिक छन्।'
                   : 'Complete Step 1 to get started — registration and documents are optional for home sellers.'
                 : lang === 'ne'
-                ? 'सुपर एडमिन स्वीकृति र ग्राहक विश्वासका लागि तलका २ सजिला चरण पूरा गर्नुहोस्।'
-                : 'Complete these 2 clear steps for approval and buyer trust.'}
+                ? 'पसल तुरुन्त लाइभ गर्न चरण १ पूरा गर्नुहोस्। “प्रमाणित संस्था” ब्याजका लागि कागजात (चरण २) पछि पनि अपलोड गर्न सक्नुहुन्छ।'
+                : 'Complete Step 1 to go live immediately. Upload documents (Step 2) anytime for the Verified Org badge.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">

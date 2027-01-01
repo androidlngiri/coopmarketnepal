@@ -469,7 +469,10 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 <span>{resolveStoreDisplayName(product, lang)}</span>
               </button>
               {(() => {
-                const badge = getTrustBadge(product);
+                const badge = getTrustBadge({
+                  ...product,
+                  status: product.cooperative_status ?? null,
+                });
                 return (
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[13px] font-semibold ${badge.className}`}
@@ -553,7 +556,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             </span>
           </div>
 
-          {getTrustBadge(product).tier === 'home_producer' && (
+          {getTrustBadge({ ...product, status: product.cooperative_status ?? null }).tier === 'home_producer' && (
             <div className="flex items-start gap-2 text-[13px] text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-3 py-2">
               <Home className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#9A3412]" />
               <span>

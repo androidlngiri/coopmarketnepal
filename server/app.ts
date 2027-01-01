@@ -14,6 +14,7 @@ import { coopMemberPortalAdminRouter, memberPortalRouter } from './routes/member
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 import { resolveStoreSlugRedirect } from './services/store-slugs.ts';
 import { enrichWithCooperativeInfo, listAllSocialContributions } from './services/social-contributions.ts';
+import { LIVE_COOP_STATUSES, isCoopLiveStatus } from '../shared/organization-types.ts';
 
 export function createExpressApp() {
   const app = express();
@@ -339,7 +340,7 @@ export function createExpressApp() {
                       .from('cooperatives')
                       .select('slug, name_ne, name_en, district, stores!inner(store_name_ne, store_name_en, is_published)')
                       .in('id', activeIds)
-                      .eq('status', 'approved')
+                      .in('status', LIVE_COOP_STATUSES)
                       .is('deleted_at', null)
                       .eq('stores.is_published', true)
                       .limit(30)
@@ -352,7 +353,7 @@ export function createExpressApp() {
                       .eq('status', 'published')
                       .is('deleted_at', null)
                       .eq('is_prohibited', false)
-                      .eq('cooperatives.status', 'approved')
+                      .in('cooperatives.status', LIVE_COOP_STATUSES)
                       .is('cooperatives.deleted_at', null)
                       .limit(40)
                   : Promise.resolve({ data: [] }),
@@ -412,7 +413,7 @@ export function createExpressApp() {
           .from('cooperatives')
           .select('name_ne, name_en, district, province, municipality, logo_url, status, deleted_at, stores!inner(store_name_ne, store_name_en, tagline_ne, tagline_en, intro_ne, banner_url, logo_url, is_published)')
           .eq('slug', slug)
-          .eq('status', 'approved')
+          .in('status', LIVE_COOP_STATUSES)
           .is('deleted_at', null)
           .maybeSingle();
 
@@ -484,7 +485,7 @@ export function createExpressApp() {
 
         const coop = prod ? (Array.isArray(prod.cooperatives) ? prod.cooperatives[0] : prod.cooperatives) as Record<string, unknown> | null : null;
         const store = coop ? (Array.isArray(coop.stores) ? coop.stores[0] : coop.stores) as Record<string, unknown> | null : null;
-        if (prod && coop && coop.status === 'approved' && !coop.deleted_at && store?.is_published) {
+        if (prod && coop && isCoopLiveStatus(String(coop.status || '')) && !coop.deleted_at && store?.is_published) {
           const activePrice = prod.discount_price_npr && Number(prod.discount_price_npr) > 0 ? Number(prod.discount_price_npr) : Number(prod.price_npr);
           const storeName = String(store.store_name_ne || coop.name_ne || 'सहकारी बजार नेपाल');
           const storeSlug = String(coop.slug || '');
@@ -799,7 +800,7 @@ export function createExpressApp() {
             .from('cooperatives')
             .select('slug, updated_at, stores!inner(is_published, updated_at)')
             .in('id', activeIds)
-            .eq('status', 'approved')
+            .in('status', LIVE_COOP_STATUSES)
             .is('deleted_at', null)
             .eq('stores.is_published', true),
           sb
@@ -809,7 +810,7 @@ export function createExpressApp() {
             .eq('status', 'published')
             .is('deleted_at', null)
             .eq('is_prohibited', false)
-            .eq('cooperatives.status', 'approved')
+            .in('cooperatives.status', LIVE_COOP_STATUSES)
             .is('cooperatives.deleted_at', null),
         ]);
         for (const s of (sRes.data || []) as Array<{ slug: string; updated_at?: string; stores?: { updated_at?: string } | Array<{ updated_at?: string }> }>) {
@@ -870,7 +871,7 @@ export function createExpressApp() {
             .from('cooperatives')
             .select('slug, name_en, name_ne, district, province, stores!inner(tagline_en, tagline_ne, is_published)')
             .in('id', activeIds)
-            .eq('status', 'approved')
+            .in('status', LIVE_COOP_STATUSES)
             .is('deleted_at', null)
             .eq('stores.is_published', true)
             .limit(full ? 120 : 40),
@@ -881,7 +882,7 @@ export function createExpressApp() {
             .eq('status', 'published')
             .is('deleted_at', null)
             .eq('is_prohibited', false)
-            .eq('cooperatives.status', 'approved')
+            .in('cooperatives.status', LIVE_COOP_STATUSES)
             .is('cooperatives.deleted_at', null)
             .limit(full ? 200 : 60),
         ]);

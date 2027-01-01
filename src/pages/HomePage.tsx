@@ -35,6 +35,7 @@ interface MarketplacePayload {
     name_en: string;
     cooperative_type?: string | null;
     registration_number?: string | null;
+    status?: string | null;
     org_metadata_json?: Record<string, unknown> | null;
     province: string;
     district: string;

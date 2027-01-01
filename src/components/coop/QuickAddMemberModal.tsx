@@ -98,7 +98,7 @@ export function QuickAddMemberModal({
     e.preventDefault();
     const cleanNe = nameNe.trim() || nameEn.trim();
     if (!cleanNe) {
-      toast.error(lang === 'ne' ? 'सदस्यको नाम लेख्नुहोस्।' : 'Please enter the member name.');
+      toast.error(lang === 'ne' ? 'सदस्य / उत्पादकको नाम लेख्नुहोस्।' : 'Please enter the member / producer name.');
       return;
     }
     setSaving(true);

@@ -4,7 +4,7 @@ export type Lang = 'ne' | 'en';
 
 export const STATUS_LABELS: Record<string, { ne: string; en: string }> = {
   pending_otp: { ne: 'OTP प्रमाणीकरण बाँकी', en: 'Pending OTP' },
-  pending_review: { ne: 'समीक्षा प्रतीक्षारत', en: 'Pending Review' },
+  pending_review: { ne: 'लाइभ (स्व-घोषित) · प्रमाणीकरण बाँकी', en: 'Live (Self-Listed) · Doc Review Pending' },
   approved: { ne: 'स्वीकृत', en: 'Approved' },
   rejected: { ne: 'अस्वीकृत', en: 'Rejected' },
   suspended: { ne: 'निलम्बित', en: 'Suspended' },

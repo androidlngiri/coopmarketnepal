@@ -56,6 +56,7 @@ interface StorePayload {
     authorized_rep_designation?: string | null;
     org_metadata_json?: Record<string, unknown> | null;
     logo_url?: string | null;
+    status?: string | null;
   };
   store: {
     store_name_ne: string;
@@ -683,7 +684,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-[#0F6B46]">
-                            {lang === 'ne' ? 'सहकारी सदस्यको उत्पादन संग्रह' : 'Cooperative Member Collection'}
+                            {lang === 'ne' ? 'सदस्य / उत्पादकको उत्पादन संग्रह' : 'Member / Producer Collection'}
                           </p>
                           <p className="text-sm font-bold text-[#0C2E22] truncate">
                             {lang === 'ne' ? activeMember.name_ne : activeMember.name_en}

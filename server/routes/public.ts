@@ -21,6 +21,7 @@ import {
   toPublicMember,
 } from '../services/coop-members.ts';
 import { resolveStoreSlugRedirect } from '../services/store-slugs.ts';
+import { LIVE_COOP_STATUSES, isCoopLiveStatus } from '../../shared/organization-types.ts';
 import {
   computeSocialImpactSummary,
   enrichWithCooperativeInfo,
@@ -181,12 +182,12 @@ publicRouter.get('/marketplace', async (_req, res) => {
       sb
         .from('cooperatives')
         .select(
-          `id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, province, district, municipality, logo_url, is_featured, created_at,
+          `id, slug, name_ne, name_en, cooperative_type, registration_number, org_metadata_json, province, district, municipality, logo_url, is_featured, status, created_at,
            stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, banner_url, primary_color, is_published),
            products (id, status, is_prohibited)`
         )
         .in('id', activeCoopIds)
-        .eq('status', 'approved')
+        .in('status', LIVE_COOP_STATUSES)
         .is('deleted_at', null)
         .eq('stores.is_published', true)
         .order('is_featured', { ascending: false })
@@ -204,7 +205,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
         .eq('status', 'published')
         .is('deleted_at', null)
         .eq('is_prohibited', false)
-        .eq('cooperatives.status', 'approved')
+        .in('cooperatives.status', LIVE_COOP_STATUSES)
         .is('cooperatives.deleted_at', null)
         .eq('cooperatives.stores.is_published', true)
         .order('is_platform_featured', { ascending: false })
@@ -215,7 +216,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
         .from('cooperatives')
         .select('id, district')
         .in('id', activeCoopIds)
-        .eq('status', 'approved')
+        .in('status', LIVE_COOP_STATUSES)
         .is('deleted_at', null),
       sb
         .from('products')
@@ -224,7 +225,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
         .eq('status', 'published')
         .is('deleted_at', null)
         .eq('is_prohibited', false)
-        .eq('cooperatives.status', 'approved')
+        .in('cooperatives.status', LIVE_COOP_STATUSES)
         .is('cooperatives.deleted_at', null),
     ]);
 
@@ -244,6 +245,7 @@ publicRouter.get('/marketplace', async (_req, res) => {
         municipality: c.municipality,
         logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
         is_featured: c.is_featured,
+        status: c.status,
         store_name_ne: store?.store_name_ne,
         store_name_en: store?.store_name_en,
         tagline_ne: store?.tagline_ne,
@@ -304,12 +306,12 @@ publicRouter.get('/cooperatives', async (req, res) => {
         `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, ward_number, tole_address,
          contact_phone, contact_email, whatsapp_number, website_url, facebook_url, production_capacity, products_summary,
          authorized_rep_name, authorized_rep_designation, org_metadata_json,
-         logo_url, is_featured, registration_number, approved_at,
+         logo_url, is_featured, status, registration_number, approved_at,
          stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, banner_url, primary_color, is_published),
          products (id, status, is_prohibited)`
       )
       .in('id', activeCoopIds)
-      .eq('status', 'approved')
+      .in('status', LIVE_COOP_STATUSES)
       .is('deleted_at', null)
       .eq('stores.is_published', true)
       .order('is_featured', { ascending: false })
@@ -350,6 +352,7 @@ publicRouter.get('/cooperatives', async (req, res) => {
         org_metadata_json: parseJsonField(c.org_metadata_json, {}),
         logo_url: resolveStoreLogo(store?.logo_url, c.logo_url),
         is_featured: c.is_featured,
+        status: c.status,
         registration_number: c.registration_number,
         approved_at: c.approved_at,
         store_name_ne: store?.store_name_ne,
@@ -448,7 +451,7 @@ publicRouter.get('/stores/:slug', async (req, res) => {
       req.authUser?.role === 'super_admin' ||
       (req.authUser?.cooperative_id && req.authUser.cooperative_id === coop.id);
 
-    if (coop.status !== 'approved' && !(preview && isOwnerOrAdmin)) {
+    if (!isCoopLiveStatus(String(coop.status || '')) && !(preview && isOwnerOrAdmin)) {
       return res.status(404).json({ error: 'यो सहकारी पसल हाल सार्वजनिक गरिएको छैन।' });
     }
 
@@ -630,7 +633,7 @@ publicRouter.get('/products', async (req, res) => {
       .eq('status', 'published')
       .is('deleted_at', null)
       .eq('is_prohibited', false)
-      .eq('cooperatives.status', 'approved')
+      .in('cooperatives.status', LIVE_COOP_STATUSES)
       .is('cooperatives.deleted_at', null)
       .eq('cooperatives.stores.is_published', true);
 
@@ -783,7 +786,7 @@ publicRouter.get('/products/compare', async (req, res) => {
       .eq('status', 'published')
       .is('deleted_at', null)
       .eq('is_prohibited', false)
-      .eq('cooperatives.status', 'approved')
+      .in('cooperatives.status', LIVE_COOP_STATUSES)
       .is('cooperatives.deleted_at', null)
       .eq('cooperatives.stores.is_published', true);
 
@@ -832,7 +835,7 @@ publicRouter.get('/products/:slug', async (req, res) => {
       .eq('status', 'published')
       .is('deleted_at', null)
       .eq('is_prohibited', false)
-      .eq('cooperatives.status', 'approved')
+      .in('cooperatives.status', LIVE_COOP_STATUSES)
       .is('cooperatives.deleted_at', null)
       .eq('cooperatives.stores.is_published', true)
       .limit(1)
@@ -959,19 +962,19 @@ publicRouter.get('/search/smart', rateLimit('public_smart_search', 45, 5 * 60 * 
         .eq('status', 'published')
         .is('deleted_at', null)
         .eq('is_prohibited', false)
-        .eq('cooperatives.status', 'approved')
+        .in('cooperatives.status', LIVE_COOP_STATUSES)
         .is('cooperatives.deleted_at', null)
         .eq('cooperatives.stores.is_published', true)
         .limit(200),
       sb
         .from('cooperatives')
         .select(
-          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, products_summary, logo_url, is_featured,
+          `id, slug, name_ne, name_en, cooperative_type, province, district, municipality, products_summary, logo_url, is_featured, status,
            stores!inner (store_name_ne, store_name_en, tagline_ne, tagline_en, logo_url, is_published),
            products (id, status, is_prohibited)`
         )
         .in('id', activeCoopIds)
-        .eq('status', 'approved')
+        .in('status', LIVE_COOP_STATUSES)
         .is('deleted_at', null)
         .eq('stores.is_published', true)
         .limit(100),
@@ -1195,7 +1198,7 @@ publicRouter.post('/products/:slug/ask', rateLimit('public_product_qa', 12, 10 *
     .eq('status', 'published')
     .is('deleted_at', null)
     .eq('is_prohibited', false)
-    .eq('cooperatives.status', 'approved')
+    .in('cooperatives.status', LIVE_COOP_STATUSES)
     .is('cooperatives.deleted_at', null)
     .eq('cooperatives.stores.is_published', true)
     .limit(1)
