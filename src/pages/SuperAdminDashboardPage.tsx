@@ -173,6 +173,12 @@ export function SuperAdminDashboardPage() {
     >
   >({});
   const [aiReviewBusyId, setAiReviewBusyId] = useState<string | null>(null);
+  const [adminSlugDraft, setAdminSlugDraft] = useState('');
+  const [savingAdminSlug, setSavingAdminSlug] = useState(false);
+
+  useEffect(() => {
+    setAdminSlugDraft(selectedCoop ? String(selectedCoop.slug || '') : '');
+  }, [selectedCoop?.id, selectedCoop?.slug]);
 
   const loadTab = async (active: AdminTab) => {
     setLoadingTab(true);
@@ -2280,6 +2286,55 @@ export function SuperAdminDashboardPage() {
                   <p className="font-medium text-[#18181B]">{String(selectedCoop.products_summary)}</p>
                 </div>
               )}
+              <div className="sm:col-span-2 pt-2 border-t border-[#F3F4F6] space-y-1.5">
+                <p className="text-[#4B5563]">
+                  {lang === 'ne' ? 'पसल URL Slug (बदल्दा पुरानो लिङ्क स्वतः रिडाइरेक्ट हुन्छ)' : 'Store URL Slug (old link auto-redirects with 301)'}
+                </p>
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                  <Input
+                    value={adminSlugDraft}
+                    onChange={(e) => setAdminSlugDraft(e.target.value)}
+                    placeholder="laltinmart"
+                    className="h-9 text-xs font-mono bg-white"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={savingAdminSlug || !(adminSlugDraft || '').trim() || adminSlugDraft.trim() === String(selectedCoop.slug || '')}
+                    onClick={async () => {
+                      const nextSlug = adminSlugDraft.trim();
+                      if (!nextSlug) return;
+                      setSavingAdminSlug(true);
+                      try {
+                        const r = await apiFetch<{ slug: string; oldSlug: string }>(
+                          `/api/admin/cooperatives/${String(selectedCoop.id)}/slug`,
+                          { method: 'PATCH', body: JSON.stringify({ slug: nextSlug }) }
+                        );
+                        if (!r.ok) {
+                          toast.error(r.error || 'URL Slug बदल्न सकिएन।');
+                          return;
+                        }
+                        toast.success(
+                          lang === 'ne'
+                            ? `पसल लिङ्क अपडेट भयो: /store/${r.data.slug} (पुरानो लिङ्क स्वतः रिडाइरेक्ट हुन्छ)`
+                            : `Updated: /store/${r.data.slug} (old link auto-redirects)`
+                        );
+                        setSelectedCoop((prev) => (prev ? { ...prev, slug: r.data.slug } : prev));
+                        setAdminSlugDraft(r.data.slug);
+                        await loadTab('cooperatives');
+                      } finally {
+                        setSavingAdminSlug(false);
+                      }
+                    }}
+                    className="shrink-0 h-9 text-xs"
+                  >
+                    {savingAdminSlug ? '...' : lang === 'ne' ? 'लिङ्क सच्याउनुहोस्' : 'Update Slug'}
+                  </Button>
+                </div>
+                <p className="text-[11px] font-mono text-[#0F6B46] break-all">
+                  sahakaribazar.com/store/{(adminSlugDraft || String(selectedCoop.slug || '')).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')}
+                </p>
+              </div>
             </div>
 
             {((selectedCoop.documents as Array<Record<string, unknown>>) || []).length > 0 && (

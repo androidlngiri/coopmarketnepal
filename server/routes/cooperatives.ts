@@ -14,6 +14,7 @@ import {
 } from '../gemini.ts';
 import { notifySuperAdmins } from '../services/notifications.ts';
 import { validateNewPassword } from '../services/password-policy.ts';
+import { pickUniqueCleanStoreSlug } from '../services/store-slugs.ts';
 import { getOrgTypeDef, isValidOrgType } from '../../shared/organization-types.ts';
 
 export const cooperativesRouter = Router();
@@ -263,7 +264,7 @@ cooperativesRouter.post('/register', rateLimit('coop_reg', 10, 15 * 60 * 1000), 
     return res.status(400).json({ error: 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।' });
   }
   const baseSlug = slugify(String(resolvedNames.requestedSlug || resolvedNames.nameEn)) || `org-${Date.now()}`;
-  const uniqueSlug = `${baseSlug}-${crypto.randomBytes(2).toString('hex')}`;
+  const uniqueSlug = await pickUniqueCleanStoreSlug(sb, baseSlug);
 
   const authUser = req.authUser || null;
   if (!authUser) {

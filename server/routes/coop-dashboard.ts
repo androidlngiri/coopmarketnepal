@@ -32,6 +32,10 @@ import {
   listCoopMembers,
   mutateCoopMembers,
 } from '../services/coop-members.ts';
+import {
+  checkStoreSlugAvailability,
+  recordStoreSlugRedirect,
+} from '../services/store-slugs.ts';
 
 export const coopDashboardRouter = Router();
 
@@ -377,26 +381,14 @@ coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('man
     patch.pan_vat_number = String(b.panVatNumber || '').trim().slice(0, 40) || null;
   }
 
+  let requestedNewSlug: string | null = null;
   if (b.slug !== undefined) {
-    const cleanSlug = String(b.slug || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 48);
-    if (cleanSlug.length < 3) {
-      return res.status(400).json({ error: 'पसल URL Slug कम्तीमा ३ अक्षर (a-z, 0-9, -) हुनुपर्छ।' });
+    const check = await checkStoreSlugAvailability(sb, b.slug, coopId);
+    if (!check.ok) {
+      return res.status(check.status).json({ error: check.error });
     }
-    const { data: dupSlug } = await sb
-      .from('cooperatives')
-      .select('id')
-      .eq('slug', cleanSlug)
-      .neq('id', coopId)
-      .limit(1)
-      .maybeSingle();
-    if (dupSlug) {
-      return res.status(400).json({ error: 'यो पसल URL Slug पहिले नै प्रयोगमा छ। कृपया अर्को छान्नुहोस्।' });
-    }
-    patch.slug = cleanSlug;
+    requestedNewSlug = check.slug;
+    patch.slug = check.slug;
   }
 
   const hasNewPassword = b.newPassword !== undefined && String(b.newPassword).length > 0;
@@ -421,9 +413,10 @@ coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('man
   if (Object.keys(patch).length > 0) {
     const { data: existingCoop } = await sb
       .from('cooperatives')
-      .select('cooperative_type, province, district, municipality, ward_number, tole_address, authorized_rep_name, org_metadata_json, owner_user_id')
+      .select('slug, cooperative_type, province, district, municipality, ward_number, tole_address, authorized_rep_name, org_metadata_json, owner_user_id')
       .eq('id', coopId)
       .single();
+    const previousSlug = String(existingCoop?.slug || '').trim();
 
     const prevMeta = parseJsonField<Record<string, unknown>>(existingCoop?.org_metadata_json, {});
     const effType = String(patch.cooperative_type ?? existingCoop?.cooperative_type ?? '');
@@ -476,6 +469,10 @@ coopDashboardRouter.patch('/organization-profile', requireCooperativeAccess('man
 
     if (error) {
       return res.status(400).json({ error: 'संस्था प्रोफाइल अद्यावधिक गर्न सकिएन।' });
+    }
+
+    if (requestedNewSlug && previousSlug && requestedNewSlug !== previousSlug) {
+      await recordStoreSlugRedirect(sb, previousSlug, requestedNewSlug);
     }
 
     if (effMuni && effDist) {

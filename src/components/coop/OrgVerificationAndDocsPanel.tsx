@@ -245,7 +245,7 @@ export function OrgVerificationAndDocsPanel({
       registrationDateBs: legalForm.registrationDateBs.trim(),
       panVatNumber: legalForm.panVatNumber.trim(),
     };
-    if (!isStorePublished && legalForm.slug.trim() && legalForm.slug.trim() !== String(coop.slug || '')) {
+    if (legalForm.slug.trim() && legalForm.slug.trim() !== String(coop.slug || '')) {
       payload.slug = legalForm.slug.trim();
     }
 
@@ -1044,7 +1044,6 @@ export function OrgVerificationAndDocsPanel({
                     {lang === 'ne' ? 'पसल URL Slug (साना अंग्रेजी अक्षर र - मात्र)' : 'Storefront URL Slug (lowercase a-z, 0-9, -)'}
                   </label>
                   <Input
-                    disabled={isStorePublished}
                     value={legalForm.slug}
                     onChange={(e) => setLegalForm({ ...legalForm, slug: e.target.value })}
                     className="bg-white font-mono text-xs h-10"
@@ -1055,11 +1054,11 @@ export function OrgVerificationAndDocsPanel({
                     <span className="text-[#0F6B46]">
                       sahakaribazar.com/store/{normalizedSlugPreview || 'your-shop'}
                     </span>
-                    {isStorePublished
-                      ? lang === 'ne'
-                        ? ' (प्रकाशित भइसकेकाले सुरक्षित राखिएको छ)'
-                        : ' (locked after publishing)'
-                      : ''}
+                  </p>
+                  <p className="text-[11px] text-[#4B5563] mt-0.5">
+                    {lang === 'ne'
+                      ? 'नाम/हिज्जे मिलाउन बदल्न मिल्छ — पुरानो लिङ्क स्वतः नयाँ लिङ्कमा रिडाइरेक्ट हुन्छ।'
+                      : 'Safe to update anytime — your previous link will automatically redirect (301) to the new one.'}
                   </p>
                 </div>
               </div>

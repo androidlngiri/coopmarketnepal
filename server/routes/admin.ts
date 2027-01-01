@@ -12,6 +12,7 @@ import {
   reviewCooperativeApplicationWithGemini,
 } from '../gemini.ts';
 import { isEmailConfigured } from '../services/email.ts';
+import { updateCooperativeStoreSlug } from '../services/store-slugs.ts';
 import {
   parseJsonField,
   requireSupabaseAdmin,
@@ -230,6 +231,23 @@ adminRouter.patch('/cooperatives/:id/featured', async (req, res) => {
   const sb = requireSupabaseAdmin();
   await sb.from('cooperatives').update({ is_featured: Boolean(req.body?.isFeatured) }).eq('id', req.params.id);
   res.json({ ok: true });
+});
+
+adminRouter.patch('/cooperatives/:id/slug', async (req, res) => {
+  const sb = requireSupabaseAdmin();
+  const result = await updateCooperativeStoreSlug(sb, req.params.id, req.body?.slug);
+  if (!result.ok) {
+    return res.status(result.status).json({ error: result.error });
+  }
+  await writeAuditLog({
+    actorUserId: req.authUser!.id,
+    cooperativeId: req.params.id,
+    action: 'cooperative_slug_updated',
+    entityType: 'cooperative',
+    entityId: req.params.id,
+    metadata: { oldSlug: result.oldSlug, newSlug: result.newSlug, redirected: result.redirected },
+  });
+  res.json({ ok: true, oldSlug: result.oldSlug, slug: result.newSlug, redirected: result.redirected });
 });
 
 adminRouter.post('/cooperatives/:id/ai-review', async (req, res) => {

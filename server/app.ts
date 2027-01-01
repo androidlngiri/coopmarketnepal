@@ -12,6 +12,7 @@ import { b2bRouter } from './routes/b2b.ts';
 import { paymentsRouter } from './routes/payments.ts';
 import { coopMemberPortalAdminRouter, memberPortalRouter } from './routes/member-portal.ts';
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
+import { resolveStoreSlugRedirect } from './services/store-slugs.ts';
 
 export function createExpressApp() {
   const app = express();
@@ -453,6 +454,10 @@ export function createExpressApp() {
             }
           );
         } else {
+          const redirectTarget = await resolveStoreSlugRedirect(sb, slug);
+          if (redirectTarget) {
+            return res.redirect(301, `/store/${encodeURIComponent(redirectTarget)}`);
+          }
           httpStatus = 404;
           title = 'पसल फेला परेन — सहकारी बजार नेपाल';
           heading = 'पसल फेला परेन';

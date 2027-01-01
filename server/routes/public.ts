@@ -20,6 +20,7 @@ import {
   listCoopMembers,
   toPublicMember,
 } from '../services/coop-members.ts';
+import { resolveStoreSlugRedirect } from '../services/store-slugs.ts';
 
 const AI_INTENT_CACHE_TTL_MS = 30 * 60 * 1000;
 const AI_INTENT_CACHE_MAX = 250;
@@ -407,13 +408,31 @@ publicRouter.get('/stores/:slug', async (req, res) => {
     }
     const preview = req.query.preview === '1';
 
-    const { data: coop } = await sb
+    let { data: coop } = await sb
       .from('cooperatives')
       .select('*')
       .eq('slug', req.params.slug)
       .is('deleted_at', null)
       .limit(1)
       .maybeSingle();
+
+    let redirectedToSlug: string | null = null;
+    if (!coop) {
+      const targetSlug = await resolveStoreSlugRedirect(sb, req.params.slug);
+      if (targetSlug) {
+        const { data: redirectedCoop } = await sb
+          .from('cooperatives')
+          .select('*')
+          .eq('slug', targetSlug)
+          .is('deleted_at', null)
+          .limit(1)
+          .maybeSingle();
+        if (redirectedCoop) {
+          coop = redirectedCoop;
+          redirectedToSlug = String(redirectedCoop.slug);
+        }
+      }
+    }
 
     if (!coop) {
       return res.status(404).json({ error: 'सहकारी पसल फेला परेन।' });
@@ -512,6 +531,7 @@ publicRouter.get('/stores/:slug', async (req, res) => {
     });
 
     res.json({
+      ...(redirectedToSlug ? { redirected_to_slug: redirectedToSlug } : {}),
       cooperative: {
         id: coop.id,
         slug: coop.slug,

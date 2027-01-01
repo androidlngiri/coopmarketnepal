@@ -123,8 +123,17 @@ export function StorefrontPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     setError('');
-    apiFetch<StorePayload>(`/api/public/stores/${slug}${isPreview ? '?preview=1' : ''}`).then((res) => {
+    apiFetch<StorePayload & { redirected_to_slug?: string }>(
+      `/api/public/stores/${slug}${isPreview ? '?preview=1' : ''}`
+    ).then((res) => {
       if (res.ok) {
+        if (res.data.redirected_to_slug && res.data.redirected_to_slug !== slug) {
+          window.history.replaceState(
+            null,
+            '',
+            `/store/${encodeURIComponent(res.data.redirected_to_slug)}${window.location.search}`
+          );
+        }
         setData(res.data);
         const sName = res.data.store?.store_name_ne || res.data.cooperative?.name_ne || res.data.store?.store_name_en;
         if (sName) document.title = `${sName} — सहकारी बजार नेपाल`;
@@ -151,7 +160,7 @@ export function StorefrontPage({ slug }: { slug: string }) {
         : s?.store_name_ne || c.name_ne || '';
     const pageTitle = `${sName} — सहकारी बजार नेपाल`;
     const pageDesc = String(sDesc).slice(0, 160);
-    const canonicalUrl = `${window.location.origin}/store/${encodeURIComponent(slug)}`;
+    const canonicalUrl = `${window.location.origin}/store/${encodeURIComponent(c.slug || slug)}`;
 
     const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
       if (!content) return;
