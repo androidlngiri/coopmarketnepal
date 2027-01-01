@@ -9,6 +9,7 @@ import {
   FileCheck2,
   KeyRound,
   Loader2,
+  Pencil,
   ScanLine,
   Trash2,
   Upload,
@@ -98,6 +99,14 @@ export function OrgVerificationAndDocsPanel({
     !String(coop.name_ne || '').trim() || !String(coop.name_en || '').trim()
   );
   const [savingLegal, setSavingLegal] = useState(false);
+
+  const hasSavedCoreInitial = Boolean(
+    initialProv && initialDist && initialMun && String(coop.authorized_rep_name || '').trim()
+  );
+  const [showCoreSection, setShowCoreSection] = useState(!hasSavedCoreInitial);
+  const [editingCore, setEditingCore] = useState(!hasSavedCoreInitial);
+  const [showLegalSection, setShowLegalSection] = useState(false);
+  const [editingLegal, setEditingLegal] = useState(false);
 
   const [showSecurityBox, setShowSecurityBox] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -230,6 +239,7 @@ export function OrgVerificationAndDocsPanel({
         ? 'चरण १ सुरक्षित भयो! अब दर्ता विवरण / कागजात हेर्नुहोस् वा सिधै उत्पादन थप्नुहोस्।'
         : 'Step 1 saved! Continue to legal documents or add your first product.'
     );
+    setEditingCore(false);
     await onUpdated();
   };
 
@@ -259,6 +269,7 @@ export function OrgVerificationAndDocsPanel({
       return;
     }
     toast.success(lang === 'ne' ? 'दर्ता तथा परिचय विवरण सुरक्षित भयो!' : 'Legal & identity details saved!');
+    setEditingLegal(false);
     await onUpdated();
   };
 
@@ -444,40 +455,109 @@ export function OrgVerificationAndDocsPanel({
           !coreComplete ? 'border-[#0F6B46]/50 ring-1 ring-[#0F6B46]/15' : 'border-[#E5E7EB]'
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F4F6] pb-3">
-          <div>
-            <h3 className="text-base font-bold text-[#18181B] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#0F6B46] shrink-0" />
-              <span>
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <button
+            type="button"
+            onClick={() => setShowCoreSection((v) => !v)}
+            className="flex items-start gap-2 text-left min-w-0 flex-1 cursor-pointer"
+          >
+            <Building2 className="w-4 h-4 text-[#0F6B46] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-[#18181B]">
                 {lang === 'ne'
                   ? 'चरण १: वर्ग, ठेगाना र सम्पर्क व्यक्ति'
                   : 'Step 1: Category, Address & Contact Person'}
-              </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
-              {lang === 'ne'
-                ? 'ग्राहकले नजिकबाट चिन्न र पसल प्रमाणीकरणको लागि वास्तविक ठेगाना छान्नुहोस्।'
-                : 'Select your real location so buyers can find you locally and admins can verify your shop.'}
-            </p>
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5 truncate">
+                {coreComplete
+                  ? [coreForm.district, coreForm.municipality, coreForm.authorizedRepName].filter(Boolean).join(' · ')
+                  : lang === 'ne'
+                  ? 'ग्राहकले नजिकबाट चिन्न र पसल प्रमाणीकरणको लागि वास्तविक ठेगाना छान्नुहोस्।'
+                  : 'Select your real location so buyers can find you locally and admins can verify your shop.'}
+              </p>
+            </div>
+          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
+                coreComplete
+                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]'
+              }`}
+            >
+              {coreComplete
+                ? lang === 'ne'
+                  ? 'पूरा भयो'
+                  : 'Completed'
+                : lang === 'ne'
+                ? 'आवश्यक'
+                : 'Required'}
+            </span>
+            {coreComplete && !editingCore && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setShowCoreSection(true);
+                  setEditingCore(true);
+                }}
+                className="h-8 text-xs gap-1"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                {lang === 'ne' ? 'सच्याउनुहोस्' : 'Edit'}
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowCoreSection((v) => !v)}
+              aria-label={showCoreSection ? 'Collapse section' : 'Expand section'}
+              className="h-8 w-8 rounded-lg border border-[#E5E7EB] inline-flex items-center justify-center text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
+            >
+              {showCoreSection ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
           </div>
-          <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
-              coreComplete
-                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                : 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]'
-            }`}
-          >
-            {coreComplete
-              ? lang === 'ne'
-                ? 'पूरा भयो'
-                : 'Completed'
-              : lang === 'ne'
-              ? 'आवश्यक'
-              : 'Required'}
-          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {showCoreSection && !editingCore && (
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 pt-3 border-t border-[#F3F4F6] text-xs">
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'संस्थाको प्रकार' : 'Category'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">
+                {lang === 'ne' ? coreOrgDef.ne : coreOrgDef.en}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'प्रदेश / जिल्ला' : 'Province / District'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">
+                {[coreForm.province, coreForm.district].filter(Boolean).join(', ') || '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'पालिका / वडा' : 'Municipality / Ward'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">
+                {coreForm.municipality
+                  ? `${coreForm.municipality}${coreForm.wardNumber ? `-${coreForm.wardNumber}` : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'टोल / गाउँ' : 'Area / Tole'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">{coreForm.toleAddress || '—'}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'सम्पर्क व्यक्ति' : 'Contact Person'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">
+                {coreForm.authorizedRepName || '—'}
+                {coreForm.authorizedRepDesignation ? ` (${coreForm.authorizedRepDesignation})` : ''}
+              </dd>
+            </div>
+          </dl>
+        )}
+
+        {showCoreSection && editingCore && (
+        <>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-[#F3F4F6]">
           <div className="sm:col-span-3">
             <label className="block text-sm font-medium text-[#18181B] mb-1.5">
               {lang === 'ne' ? 'संस्था / उत्पादक / समूहको प्रकार *' : 'Organization / Producer Category *'}
@@ -703,17 +783,31 @@ export function OrgVerificationAndDocsPanel({
               ? '* चिन्ह भएका विवरण मात्र अनिवार्य छन्।'
               : 'Only fields marked * are required.'}
           </p>
-          <Button type="submit" disabled={savingCore} className="w-full sm:w-auto whitespace-nowrap">
-            {savingCore ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            {savingCore
-              ? lang === 'ne'
-                ? 'सुरक्षित हुँदैछ...'
-                : 'Saving...'
-              : lang === 'ne'
-              ? 'चरण १ सुरक्षित गर्नुहोस्'
-              : 'Save Step 1 Profile'}
-          </Button>
+          <div className="flex items-center gap-2">
+            {coreComplete && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingCore(false)}
+                className="whitespace-nowrap"
+              >
+                {lang === 'ne' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+              </Button>
+            )}
+            <Button type="submit" disabled={savingCore} className="w-full sm:w-auto whitespace-nowrap">
+              {savingCore ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              {savingCore
+                ? lang === 'ne'
+                  ? 'सुरक्षित हुँदैछ...'
+                  : 'Saving...'
+                : lang === 'ne'
+                ? 'चरण १ सुरक्षित गर्नुहोस्'
+                : 'Save Step 1 Profile'}
+            </Button>
+          </div>
         </div>
+        </>
+        )}
       </form>
 
       {/* STEP 2: Legal Registration, Store URL & Verification Documents */}
@@ -721,52 +815,76 @@ export function OrgVerificationAndDocsPanel({
         id="org-verification-docs"
         className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 space-y-5 scroll-mt-20"
       >
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F3F4F6] pb-3">
-          <div>
-            <h3 className="text-base font-bold text-[#18181B] flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#0F6B46] shrink-0" />
-              <span>
-                {lang === 'ne'
-                  ? 'चरण २: दर्ता विवरण र प्रमाणपत्र कागजात'
-                  : 'Step 2: Registration Details & Documents'}
-              </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
-              {coreOrgDef.requiresFormalReg
-                ? lang === 'ne'
-                  ? 'छिटो स्वीकृतिको लागि आधिकारिक दर्ता नम्बर, बि.सं. मिति र प्रमाणपत्र अपलोड गर्नुहोस्।'
-                  : 'Add your formal registration number, BS date, and certificate for faster Super Admin approval.'
-                : isHomeSeller
-                ? lang === 'ne'
-                  ? 'घरैबाट सुरु गर्दा दर्ता र PAN ऐच्छिक हुन्। पछि व्यवसाय बढेपछि यहीँ कागजात थपेर स्तरोन्नति गर्न सक्नुहुन्छ।'
-                  : 'Registration and PAN are optional for home sellers. Upgrade anytime by uploading certificates later.'
-                : lang === 'ne'
-                ? 'ऐच्छिक: PAN वा समूह प्रमाणपत्र थप्दा ग्राहकको विश्वास र B2B प्राथमिकता बढ्छ।'
-                : 'Optional: Add PAN or group proof to boost buyer trust and B2B visibility.'}
-            </p>
-          </div>
-          <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
-              docsComplete
-                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                : isHomeSeller
-                ? 'bg-[#FAFAFA] text-[#4B5563] border-[#E5E7EB]'
-                : 'bg-[#EFF6FF] text-[#1D4E89] border-[#BFDBFE]'
-            }`}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <button
+            type="button"
+            onClick={() => setShowLegalSection((v) => !v)}
+            className="flex items-start gap-2 text-left min-w-0 flex-1 cursor-pointer"
           >
-            {docsComplete
-              ? lang === 'ne'
-                ? 'अपलोड भयो'
-                : 'Uploaded'
-              : coreOrgDef.requiresFormalReg
-              ? lang === 'ne'
-                ? 'सिफारिस गरिएको'
-                : 'Recommended'
-              : lang === 'ne'
-              ? 'ऐच्छिक'
-              : 'Optional'}
-          </span>
+            <FileCheck2 className="w-4 h-4 text-[#0F6B46] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-[#18181B]">
+                {lang === 'ne'
+                  ? 'चरण २: दर्ता विवरण, पसल URL र कागजात'
+                  : 'Step 2: Registration, Store URL & Documents'}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5 truncate font-mono">
+                sahakaribazar.com/store/{normalizedSlugPreview || 'your-shop'}
+                {legalForm.registrationNumber ? ` · #${legalForm.registrationNumber}` : ''}
+              </p>
+            </div>
+          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
+                docsComplete
+                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  : isHomeSeller
+                  ? 'bg-[#FAFAFA] text-[#4B5563] border-[#E5E7EB]'
+                  : 'bg-[#EFF6FF] text-[#1D4E89] border-[#BFDBFE]'
+              }`}
+            >
+              {docsComplete
+                ? lang === 'ne'
+                  ? 'अपलोड भयो'
+                  : 'Uploaded'
+                : coreOrgDef.requiresFormalReg
+                ? lang === 'ne'
+                  ? 'सिफारिस गरिएको'
+                  : 'Recommended'
+                : lang === 'ne'
+                ? 'ऐच्छिक'
+                : 'Optional'}
+            </span>
+            {!editingLegal && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setShowLegalSection(true);
+                  setEditingLegal(true);
+                  setShowIdentityNames(true);
+                }}
+                className="h-8 text-xs gap-1"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                {lang === 'ne' ? 'सच्याउनुहोस्' : 'Edit'}
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowLegalSection((v) => !v)}
+              aria-label={showLegalSection ? 'Collapse section' : 'Expand section'}
+              className="h-8 w-8 rounded-lg border border-[#E5E7EB] inline-flex items-center justify-center text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
+            >
+              {showLegalSection ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
+
+        {showLegalSection && (
+        <>
 
         {/* Document Upload + AI OCR FIRST so certificate scan can prefill fields below! */}
         <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
@@ -906,8 +1024,38 @@ export function OrgVerificationAndDocsPanel({
           )}
         </div>
 
-        {/* Legal Registration Form (BS Date First + Collapsible Name/Slug) */}
-        <form onSubmit={handleSaveLegalDetails} className="space-y-4">
+        {/* Read-only Legal Summary when not editing */}
+        {!editingLegal ? (
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 pt-3 border-t border-[#F3F4F6] text-xs">
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'संस्थाको नाम (नेपाली)' : 'Name (Nepali)'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">{legalForm.nameNe || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'संस्थाको नाम (English)' : 'Name (English)'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">{legalForm.nameEn || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'पसल लिङ्क (URL)' : 'Store Link (URL)'}</dt>
+              <dd className="font-mono font-semibold text-[#0F6B46] mt-0.5 break-all">
+                sahakaribazar.com/store/{normalizedSlugPreview || 'your-shop'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? coreOrgDef.regNoLabelNe : coreOrgDef.regNoLabelEn}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5 tabular-nums">{legalForm.registrationNumber || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? coreOrgDef.regAuthorityLabelNe : coreOrgDef.regAuthorityLabelEn}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5">{legalForm.registrationAuthority || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[#4B5563]">{lang === 'ne' ? 'PAN / VAT नम्बर' : 'PAN / VAT'}</dt>
+              <dd className="font-semibold text-[#18181B] mt-0.5 tabular-nums">{legalForm.panVatNumber || '—'}</dd>
+            </div>
+          </dl>
+        ) : (
+        <form onSubmit={handleSaveLegalDetails} className="space-y-4 pt-3 border-t border-[#F3F4F6]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-[#18181B] mb-1.5">
@@ -1088,18 +1236,31 @@ export function OrgVerificationAndDocsPanel({
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={savingLegal} className="w-full sm:w-auto whitespace-nowrap">
-              {savingLegal ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              {savingLegal
-                ? lang === 'ne'
-                  ? 'सुरक्षित हुँदैछ...'
-                  : 'Saving...'
-                : lang === 'ne'
-                ? 'दर्ता विवरण सुरक्षित गर्नुहोस्'
-                : 'Save Legal Details'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingLegal(false)}
+                className="whitespace-nowrap"
+              >
+                {lang === 'ne' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+              </Button>
+              <Button type="submit" disabled={savingLegal} className="w-full sm:w-auto whitespace-nowrap">
+                {savingLegal ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                {savingLegal
+                  ? lang === 'ne'
+                    ? 'सुरक्षित हुँदैछ...'
+                    : 'Saving...'
+                  : lang === 'ne'
+                  ? 'दर्ता विवरण सुरक्षित गर्नुहोस्'
+                  : 'Save Legal Details'}
+              </Button>
+            </div>
           </div>
         </form>
+        )}
+        </>
+        )}
       </div>
 
       {/* Separate Collapsed Account Security / Password Card */}

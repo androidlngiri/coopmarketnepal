@@ -8,7 +8,7 @@ import { HeaderSearch } from './HeaderSearch';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export function Header() {
-  const { lang, setLang, user, logout, navigate, currentPath, cartCount, setCartOpen } = useApp();
+  const { lang, setLang, user, cooperative, logout, navigate, currentPath, cartCount, setCartOpen } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
@@ -141,11 +141,48 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => handleNav(dashboardPath)}
-                className={`hidden sm:inline-flex h-9 px-4 rounded-lg text-white transition-colors items-center text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                title={
+                  cooperative
+                    ? lang === 'ne'
+                      ? cooperative.name_ne || cooperative.name_en
+                      : cooperative.name_en || cooperative.name_ne
+                    : user.full_name
+                }
+                className={`hidden sm:inline-flex h-9 px-2.5 lg:px-3 rounded-lg text-white transition-colors items-center gap-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer max-w-[200px] ${
                   isDashboardActive ? 'bg-[#0C2E22] ring-2 ring-[#0F6B46]/30' : 'bg-[#0F6B46] hover:bg-[#0B5235]'
                 }`}
               >
-                {user.role === 'buyer' ? t('navAccount', lang) : t('navDashboard', lang)}
+                {cooperative && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff') ? (
+                  <>
+                    <span className="w-6 h-6 rounded-md bg-white/95 overflow-hidden flex items-center justify-center shrink-0">
+                      {cooperative.logo_url ? (
+                        <img
+                          src={cooperative.logo_url}
+                          alt={lang === 'ne' ? cooperative.name_ne : cooperative.name_en}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-3.5 h-3.5 text-[#0F6B46]" />
+                      )}
+                    </span>
+                    <span className="truncate">
+                      {lang === 'ne'
+                        ? cooperative.name_ne || cooperative.name_en
+                        : cooperative.name_en || cooperative.name_ne}
+                    </span>
+                  </>
+                ) : (
+                  <span className="truncate">
+                    {user.role === 'buyer'
+                      ? t('navAccount', lang)
+                      : user.role === 'super_admin'
+                      ? lang === 'ne'
+                        ? 'सुपर एडमिन'
+                        : 'Super Admin'
+                      : t('navDashboard', lang)}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -225,6 +262,32 @@ export function Header() {
 
           {user ? (
             <>
+              {cooperative && (user.role === 'cooperative_admin' || user.role === 'cooperative_staff') && (
+                <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-[#F4F7F5] border border-[#E5E7EB]">
+                  <span className="w-8 h-8 rounded-md bg-white border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
+                    {cooperative.logo_url ? (
+                      <img
+                        src={cooperative.logo_url}
+                        alt={lang === 'ne' ? cooperative.name_ne : cooperative.name_en}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Store className="w-4 h-4 text-[#0F6B46]" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#18181B] truncate">
+                      {lang === 'ne'
+                        ? cooperative.name_ne || cooperative.name_en
+                        : cooperative.name_en || cooperative.name_ne}
+                    </p>
+                    <p className="text-[11px] text-[#4B5563] truncate">
+                      {lang === 'ne' ? 'साइन इन गरिएको संस्था' : 'Signed-in organization'}
+                    </p>
+                  </div>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => handleNav(dashboardPath)}

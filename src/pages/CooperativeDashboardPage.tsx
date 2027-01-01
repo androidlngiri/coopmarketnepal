@@ -22,6 +22,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Menu,
   MessageCircle,
   Package,
   Paintbrush,
@@ -125,6 +126,7 @@ function resolveCoopTabFromUrl(): CoopTab {
 export function CooperativeDashboardPage() {
   const { lang, user, logout, navigate, refreshSession, currentPath } = useApp();
   const [tab, setTab] = useState<CoopTab>(() => resolveCoopTabFromUrl());
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
   const [otpInput, setOtpInput] = useState('');
   const [otpResending, setOtpResending] = useState(false);
@@ -1428,10 +1430,10 @@ export function CooperativeDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Sidebar (240px desktop feel) */}
-      <aside className="lg:col-span-3 bg-white border border-[#E5E7EB] rounded-xl p-4 space-y-4">
-        <div className="pb-3 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
+      <aside className="lg:col-span-3 bg-white border border-[#E5E7EB] rounded-xl p-3.5 sm:p-4 space-y-3 lg:space-y-4">
+        <div className="pb-2.5 lg:pb-3 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-lg border border-[#E5E7EB] bg-white overflow-hidden shrink-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg border border-[#E5E7EB] bg-white overflow-hidden shrink-0">
               <SafeImage
                 src={String(coopStore?.logo_url || coop?.logo_url || '')}
                 alt={coop ? (lang === 'ne' ? String(coop.name_ne) : String(coop.name_en)) : 'Store Logo'}
@@ -1443,7 +1445,7 @@ export function CooperativeDashboardPage() {
             </div>
             <div className="min-w-0">
               <span
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[13px] font-semibold ${coopTrustBadge.className}`}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] sm:text-[12px] font-semibold ${coopTrustBadge.className}`}
               >
                 {coopTrustBadge.tier === 'home_producer' ? (
                   <Home className="w-2.5 h-2.5 shrink-0" />
@@ -1462,14 +1464,70 @@ export function CooperativeDashboardPage() {
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((v) => !v)}
+            aria-expanded={mobileNavOpen}
+            aria-label={
+              mobileNavOpen
+                ? lang === 'ne'
+                  ? 'मेनु लुकाउनुहोस्'
+                  : 'Hide menu'
+                : lang === 'ne'
+                ? 'मेनु देखाउनुहोस्'
+                : 'Show menu'
+            }
+            className="lg:hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] hover:bg-[#F3F4F6] text-xs font-semibold text-[#18181B] shrink-0 cursor-pointer"
+          >
+            <Menu className="w-4 h-4 text-[#0F6B46]" />
+            <span>
+              {mobileNavOpen
+                ? lang === 'ne'
+                  ? 'लुकाउनुहोस्'
+                  : 'Hide'
+                : lang === 'ne'
+                ? 'मेनु'
+                : 'Menu'}
+            </span>
+            {mobileNavOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
         </div>
 
-        <nav className="space-y-1">
+        {/* Mobile compact icon-only quick bar when full menu is collapsed */}
+        {!mobileNavOpen && (
+          <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              const label = lang === 'ne' ? item.ne : item.en;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  title={label}
+                  aria-label={label}
+                  className={`shrink-0 h-10 w-10 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0C2E22] text-white border-[#0C2E22]'
+                      : 'bg-[#FAFAFA] text-[#1F2937] border-[#E5E7EB] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  {item.icon}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <nav className={`${mobileNavOpen ? 'block' : 'hidden'} lg:block space-y-1`}>
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id);
+                setMobileNavOpen(false);
+              }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 tab === item.id ? 'bg-[#0C2E22] text-white' : 'text-[#1F2937] hover:bg-[#F3F4F6] hover:text-[#18181B]'
               }`}
@@ -1480,7 +1538,7 @@ export function CooperativeDashboardPage() {
           ))}
         </nav>
 
-        <div className="pt-3 border-t border-[#E5E7EB]">
+        <div className={`${mobileNavOpen ? 'block' : 'hidden'} lg:block pt-3 border-t border-[#E5E7EB]`}>
           <button
             type="button"
             onClick={logout}
