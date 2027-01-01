@@ -491,7 +491,7 @@ export function ShopShareQrModal({
               <QrCode className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-bold text-base truncate">
+              <h2 className="font-bold text-base truncate text-white">
                 {lang === 'ne' ? 'पसल सेयर र QR पोस्टर' : 'Share Shop & Printable QR'}
               </h2>
               <p className="text-xs text-white truncate">{displayTitle}</p>

@@ -68,7 +68,7 @@ export function BusinessBuyersPage() {
             <Building2 className="w-4 h-4 shrink-0" />
             <span>{lang === 'ne' ? 'व्यवसायी तथा संस्थागत खरिदकर्ताका लागि' : 'For Business & Institutional Buyers'}</span>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-tight max-w-3xl">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-tight max-w-3xl text-white">
             {lang === 'ne'
               ? 'नेपालभरका प्रमाणित सहकारी र उत्पादकसँग सिधै थोक व्यापार गर्नुहोस्'
               : 'Source Directly in Bulk from Verified Nepali Cooperatives & Producers'}

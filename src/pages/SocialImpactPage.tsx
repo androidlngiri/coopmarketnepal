@@ -408,7 +408,7 @@ export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) 
               <HeartHandshake className="w-3.5 h-3.5" />
               {lang === 'ne' ? 'सहकारीको सातौँ सिद्धान्त — समुदायप्रति चासो' : '7th Cooperative Principle — Concern for Community'}
             </span>
-            <h1 className="font-display text-2xl sm:text-4xl font-bold leading-tight">
+            <h1 className="font-display text-2xl sm:text-4xl font-bold leading-tight text-white">
               {lang === 'ne'
                 ? 'सहकारी सामाजिक योगदान अभिलेख'
                 : 'Cooperative Social Impact Registry'}
