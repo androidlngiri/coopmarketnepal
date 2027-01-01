@@ -4502,6 +4502,9 @@ export function CooperativeDashboardPage() {
             defaultMunicipality={String(coop?.municipality || '')}
             defaultWard={String(coop?.ward_number || '')}
             coopSlug={String(coop?.slug || '')}
+            coopNameNe={String(coop?.name_ne || '')}
+            coopNameEn={String(coop?.name_en || '')}
+            coopLogoUrl={String(coopStore?.logo_url || coop?.logo_url || '')}
             onNavigate={navigate}
           />
         )}

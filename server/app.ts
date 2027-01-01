@@ -13,6 +13,7 @@ import { paymentsRouter } from './routes/payments.ts';
 import { coopMemberPortalAdminRouter, memberPortalRouter } from './routes/member-portal.ts';
 import { getSupabaseAdminClient, verifySupabaseConnection } from './supabase-admin.ts';
 import { resolveStoreSlugRedirect } from './services/store-slugs.ts';
+import { enrichWithCooperativeInfo, listAllSocialContributions } from './services/social-contributions.ts';
 
 export function createExpressApp() {
   const app = express();
@@ -555,6 +556,77 @@ export function createExpressApp() {
           bodyText = 'यो उत्पादन हाल उपलब्ध छैन वा हटाइएको छ।';
           extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
         }
+      } else if (type === 'social_impact') {
+        const allItems = await listAllSocialContributions(sb);
+        const found = allItems.find((i) => i.id === slug && i.status === 'published');
+        if (found) {
+          const [enriched] = await enrichWithCooperativeInfo(sb, [found]);
+          const orgName = enriched.cooperative_name_ne || enriched.cooperative_name_en || 'सहकारी संस्था';
+          canonicalUrl = `${canonicalBase}/social-impact/${encodeURIComponent(enriched.id)}`;
+          ogType = 'article';
+          title = `${enriched.title} — ${orgName} | सहकारी बजार नेपाल`;
+          const statsBits: string[] = [];
+          if (enriched.beneficiaries_count && enriched.beneficiaries_count > 0) {
+            statsBits.push(`लाभान्वित: ${enriched.beneficiaries_count}`);
+          }
+          if (enriched.estimated_amount_npr && enriched.estimated_amount_npr > 0) {
+            statsBits.push(`स्व-घोषित योगदान: रू. ${Math.round(enriched.estimated_amount_npr).toLocaleString('en-IN')}`);
+          }
+          const metaPrefix = [orgName, `${enriched.municipality}, ${enriched.district}`, enriched.activity_date, ...statsBits]
+            .filter(Boolean)
+            .join(' · ');
+          description = `${metaPrefix} — ${enriched.description}`.slice(0, 260);
+          heading = enriched.title;
+          bodyText = `${metaPrefix} (संस्थाद्वारा स्व-घोषित सामाजिक योगदान)। ${enriched.description}`;
+          if (enriched.photos && enriched.photos[0]) {
+            imageUrl = resolveOgImageUrl(enriched.photos[0], canonicalBase);
+          } else if (enriched.cooperative_logo_url) {
+            imageUrl = resolveOgImageUrl(enriched.cooperative_logo_url, canonicalBase);
+          }
+          jsonLdBlocks.push(
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Article',
+              headline: enriched.title,
+              description,
+              datePublished: enriched.declared_at || enriched.created_at,
+              dateModified: enriched.updated_at,
+              image: [imageUrl],
+              author: {
+                '@type': 'Organization',
+                name: orgName,
+                url: enriched.cooperative_slug
+                  ? `${canonicalBase}/store/${encodeURIComponent(enriched.cooperative_slug)}`
+                  : canonicalBase,
+              },
+              publisher: {
+                '@type': 'Organization',
+                name: 'सहकारी बजार नेपाल — Sahakari Bazar Nepal',
+                url: canonicalBase,
+              },
+              mainEntityOfPage: canonicalUrl,
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${canonicalBase}/` },
+                { '@type': 'ListItem', position: 2, name: 'Social Impact', item: `${canonicalBase}/social-impact` },
+                { '@type': 'ListItem', position: 3, name: enriched.title, item: canonicalUrl },
+              ],
+            }
+          );
+          extraMetaLines.push(
+            '<meta property="article:section" content="Social Impact" />',
+            `<meta property="article:published_time" content="${escapeHtml(enriched.declared_at || enriched.created_at)}" />`
+          );
+        } else {
+          httpStatus = 404;
+          title = 'सामाजिक योगदान अभिलेख फेला परेन — सहकारी बजार नेपाल';
+          heading = 'अभिलेख फेला परेन';
+          bodyText = 'यो सामाजिक योगदान विवरण हाल उपलब्ध छैन वा हटाइएको छ।';
+          extraMetaLines.push('<meta name="robots" content="noindex, follow" />');
+        }
       }
     }
 
@@ -594,6 +666,7 @@ export function createExpressApp() {
         <a href="${canonicalBase}/">सहकारी बजार नेपाल</a> |
         <a href="${canonicalBase}/marketplace">बजार</a> |
         <a href="${canonicalBase}/cooperatives">सहकारी तथा उत्पादक निर्देशिका</a> |
+        <a href="${canonicalBase}/social-impact">सामाजिक योगदान</a> |
         <a href="${canonicalBase}/business">थोक (B2B)</a> |
         <a href="${canonicalBase}/register-cooperative">पसल दर्ता</a> |
         <a href="${canonicalBase}/about">हाम्रो बारेमा</a> |
@@ -752,6 +825,18 @@ export function createExpressApp() {
             lastmod: toLastMod(p.updated_at),
           });
         }
+      }
+
+      try {
+        const socialItems = await listAllSocialContributions(sb);
+        for (const item of socialItems.filter((i) => i.status === 'published').slice(0, 500)) {
+          entries.push({
+            path: `/social-impact/${encodeURIComponent(item.id)}`,
+            lastmod: toLastMod(item.updated_at || item.activity_date),
+          });
+        }
+      } catch {
+        // Non-blocking for sitemap generation
       }
     }
 

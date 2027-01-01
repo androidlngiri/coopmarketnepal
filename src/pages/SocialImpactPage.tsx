@@ -9,6 +9,7 @@ import {
   MapPin,
   RotateCcw,
   Search,
+  Sparkles,
   Store,
   Users,
   X,
@@ -25,6 +26,7 @@ import { apiFetch, safeExternalUrl } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { Input, Select } from '../components/ui/input';
 import { SocialShareWidget } from '../components/SocialShareWidget';
+import { SocialImpactPosterModal } from '../components/coop/SocialImpactPosterModal';
 
 interface ApiResponse {
   items: PublicSocialContribution[];
@@ -52,7 +54,7 @@ function formatNpr(amount: number, lang: 'ne' | 'en'): string {
   return lang === 'ne' ? `रू. ${toNepaliDigits(formatted)}` : `NPR ${formatted}`;
 }
 
-export function SocialImpactPage() {
+export function SocialImpactPage({ initialItemId }: { initialItemId?: string }) {
   const { lang, navigate } = useApp();
   const [items, setItems] = useState<PublicSocialContribution[]>([]);
   const [summary, setSummary] = useState<SocialImpactSummary>(EMPTY_SUMMARY);
@@ -60,6 +62,7 @@ export function SocialImpactPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState<PublicSocialContribution | null>(null);
+  const [posterItem, setPosterItem] = useState<PublicSocialContribution | null>(null);
 
   const [q, setQ] = useState('');
   const [province, setProvince] = useState('');
@@ -99,6 +102,21 @@ export function SocialImpactPage() {
     }, 150);
     return () => clearTimeout(timer);
   }, [loadData]);
+
+  useEffect(() => {
+    if (!initialItemId) return;
+    let active = true;
+    apiFetch<{ item: PublicSocialContribution }>(
+      `/api/public/social-impact/${encodeURIComponent(initialItemId)}`
+    ).then((res) => {
+      if (!active || !res.ok || !res.data?.item) return;
+      setSelectedItem(res.data.item);
+      document.title = `${res.data.item.title} — ${res.data.item.cooperative_name_ne || res.data.item.cooperative_name_en} | सहकारी बजार नेपाल`;
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialItemId]);
 
   const hasFilters = Boolean(q.trim() || province || district || category || year);
 
@@ -546,23 +564,34 @@ export function SocialImpactPage() {
                   {selectedItem.description}
                 </p>
 
-                {safeRef && (
-                  <a
-                    href={safeRef}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1D4E89] hover:underline"
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setPosterItem(selectedItem)}
+                    className="bg-[#0F6B46] text-white hover:bg-[#0B5235]"
                   >
-                    <ExternalLink className="w-4 h-4" />
-                    {lang === 'ne' ? 'सन्दर्भ / सूचना हेर्नुहोस्' : 'View Reference Link'}
-                  </a>
-                )}
+                    <Sparkles className="w-4 h-4" />
+                    {lang === 'ne' ? 'फेसबुक पोस्टर र क्याप्सन (PNG)' : 'Branded FB Poster & Caption'}
+                  </Button>
+                  {safeRef && (
+                    <a
+                      href={safeRef}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1D4E89] hover:underline"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      {lang === 'ne' ? 'सन्दर्भ / सूचना हेर्नुहोस्' : 'View Reference Link'}
+                    </a>
+                  )}
+                </div>
 
                 <SocialShareWidget
                   id="social-impact-share"
                   lang={lang}
                   kind="store"
-                  url={`${window.location.origin}/social-impact`}
+                  url={`${window.location.origin}/social-impact/${encodeURIComponent(selectedItem.id)}`}
                   title={`${selectedItem.title} — ${orgName}`}
                   description={selectedItem.description.slice(0, 140)}
                   imageUrl={selectedItem.photos?.[0] || selectedItem.cooperative_logo_url}
@@ -573,6 +602,15 @@ export function SocialImpactPage() {
           </div>
         );
       })()}
+
+      {posterItem && (
+        <SocialImpactPosterModal
+          open={Boolean(posterItem)}
+          onClose={() => setPosterItem(null)}
+          lang={lang}
+          item={posterItem}
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   Plus,
   Printer,
   ShieldAlert,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -20,6 +21,7 @@ import { toast } from 'sonner';
 import {
   getSocialCategoryDef,
   SOCIAL_CONTRIBUTION_CATEGORIES,
+  type PublicSocialContribution,
   type SocialContributionCategory,
   type SocialContributionRecord,
   type SocialImpactSummary,
@@ -29,6 +31,7 @@ import { apiFetch } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input, Select } from '../ui/input';
 import { NepaliInput, NepaliTextarea } from '../ui/nepali-input';
+import { SocialImpactPosterModal } from './SocialImpactPosterModal';
 
 interface Props {
   lang: 'ne' | 'en';
@@ -37,6 +40,9 @@ interface Props {
   defaultMunicipality?: string;
   defaultWard?: string;
   coopSlug?: string;
+  coopNameNe?: string;
+  coopNameEn?: string;
+  coopLogoUrl?: string;
   onNavigate?: (path: string) => void;
 }
 
@@ -121,6 +127,9 @@ export function SocialContributionsPanel({
   defaultMunicipality = '',
   defaultWard = '',
   coopSlug = '',
+  coopNameNe = '',
+  coopNameEn = '',
+  coopLogoUrl = '',
   onNavigate,
 }: Props) {
   const [items, setItems] = useState<SocialContributionRecord[]>([]);
@@ -130,7 +139,20 @@ export function SocialContributionsPanel({
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [posterItem, setPosterItem] = useState<PublicSocialContribution | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const toPublicItem = useCallback(
+    (rec: SocialContributionRecord): PublicSocialContribution => ({
+      ...rec,
+      cooperative_name_ne: coopNameNe || coopNameEn || 'सहकारी संस्था',
+      cooperative_name_en: coopNameEn || coopNameNe || 'Cooperative',
+      cooperative_slug: coopSlug || '',
+      cooperative_logo_url: coopLogoUrl || null,
+      cooperative_type: null,
+    }),
+    [coopLogoUrl, coopNameEn, coopNameNe, coopSlug]
+  );
 
   const buildEmptyForm = useCallback(
     (): FormState => ({
@@ -298,6 +320,9 @@ export function SocialContributionsPanel({
       setEditingId(null);
       setForm(buildEmptyForm());
       await loadItems();
+      if (targetStatus === 'published' && res.data?.item) {
+        setPosterItem(toPublicItem(res.data.item));
+      }
     } finally {
       setSaving(false);
     }
@@ -884,6 +909,17 @@ export function SocialContributionsPanel({
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-base font-bold text-[#18181B] leading-snug">{item.title}</h4>
                     <div className="flex items-center gap-1 shrink-0 print:hidden">
+                      {item.status === 'published' && (
+                        <button
+                          type="button"
+                          onClick={() => setPosterItem(toPublicItem(item))}
+                          className="h-8 px-2.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#0F6B46] hover:bg-[#D1FAE5] inline-flex items-center gap-1 cursor-pointer"
+                          title={lang === 'ne' ? 'फेसबुक पोस्टर / सेयर' : 'Facebook Poster & Share'}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">{lang === 'ne' ? 'पोस्टर / सेयर' : 'Poster'}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
@@ -957,6 +993,15 @@ export function SocialContributionsPanel({
             );
           })}
         </div>
+      )}
+
+      {posterItem && (
+        <SocialImpactPosterModal
+          open={Boolean(posterItem)}
+          onClose={() => setPosterItem(null)}
+          lang={lang}
+          item={posterItem}
+        />
       )}
     </div>
   );

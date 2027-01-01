@@ -150,7 +150,11 @@ function RouterView() {
     const isPrivateDynamic = pathname.startsWith('/member-join/');
     const canonicalUrl = `${window.location.origin}${pathname || '/'}`;
 
-    if (!pathname.startsWith('/product/') && !pathname.startsWith('/store/')) {
+    if (
+      !pathname.startsWith('/product/') &&
+      !pathname.startsWith('/store/') &&
+      !pathname.startsWith('/social-impact/')
+    ) {
       const pageTitle = meta ? meta.title : `पृष्ठ फेला परेन — ${brandSuffix}`;
       const pageDesc = meta ? meta.description : routeMeta['/'].description;
       document.title = pageTitle;
@@ -163,7 +167,11 @@ function RouterView() {
     }
 
     const shouldNoindex = Boolean(meta?.noindex || isPrivateDynamic);
-    if (!pathname.startsWith('/product/') && !pathname.startsWith('/store/')) {
+    if (
+      !pathname.startsWith('/product/') &&
+      !pathname.startsWith('/store/') &&
+      !pathname.startsWith('/social-impact/')
+    ) {
       if (shouldNoindex) {
         setMetaTag('name', 'robots', 'noindex, nofollow');
       } else if (meta) {
@@ -183,6 +191,12 @@ function RouterView() {
   if (pathname === '/marketplace') return <MarketplacePage />;
   if (pathname === '/cooperatives') return <CooperativesPage />;
   if (pathname === '/social-impact') return <SocialImpactPage />;
+  if (pathname.startsWith('/social-impact/')) {
+    const rawId = pathname.replace('/social-impact/', '').split('/')[0];
+    const itemId = safeDecodeSlug(rawId);
+    if (!itemId) return <SocialImpactPage />;
+    return <SocialImpactPage initialItemId={itemId} />;
+  }
   if (pathname.startsWith('/store/')) {
     const rawSlug = pathname.replace('/store/', '').split('/')[0];
     const slug = safeDecodeSlug(rawSlug);

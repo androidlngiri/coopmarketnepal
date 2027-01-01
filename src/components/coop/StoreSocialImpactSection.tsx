@@ -76,9 +76,11 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
           {items.slice(0, 6).map((item) => {
             const cat = getSocialCategoryDef(item.category);
             return (
-              <div
+              <button
                 key={item.id}
-                className="rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#FAFAFA] flex flex-col"
+                type="button"
+                onClick={() => onNavigate(`/social-impact/${encodeURIComponent(item.id)}`)}
+                className="text-left rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#FAFAFA] hover:border-[#0F6B46]/50 transition-colors flex flex-col cursor-pointer"
               >
                 {item.photos && item.photos[0] && (
                   <img
@@ -116,7 +118,7 @@ export function StoreSocialImpactSection({ slug, lang, onNavigate }: Props) {
                     )}
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
