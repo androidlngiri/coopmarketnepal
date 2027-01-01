@@ -7,6 +7,14 @@ export function NotFoundPage() {
   const { lang, navigate } = useApp();
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-route-404', '1');
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => {
+          void r.update();
+        });
+      }).catch(() => {});
+    }
     let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     const existed = Boolean(robotsMeta);
     const prevContent = robotsMeta?.content || '';
@@ -17,6 +25,7 @@ export function NotFoundPage() {
     }
     robotsMeta.content = 'noindex, follow';
     return () => {
+      document.documentElement.removeAttribute('data-route-404');
       if (!robotsMeta) return;
       if (existed) robotsMeta.content = prevContent;
       else robotsMeta.remove();

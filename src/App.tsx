@@ -57,6 +57,7 @@ function RouterView() {
   const { currentPath } = useApp();
   const rawPathname = currentPath.split('?')[0] || '/';
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') || '/' : '/';
+  const lowerPathname = pathname.toLowerCase();
 
   useEffect(() => {
     const brandSuffix = 'सहकारी बजार नेपाल — Sahakari Bazar Nepal';
@@ -151,10 +152,10 @@ function RouterView() {
     const canonicalUrl = `${window.location.origin}${pathname || '/'}`;
 
     if (
-      !pathname.startsWith('/product/') &&
-      !pathname.startsWith('/store/') &&
-      !pathname.startsWith('/social-impact/') &&
-      !pathname.startsWith('/si/')
+      !lowerPathname.startsWith('/product/') &&
+      !lowerPathname.startsWith('/store/') &&
+      !lowerPathname.startsWith('/social-impact/') &&
+      !lowerPathname.startsWith('/si/')
     ) {
       const pageTitle = meta ? meta.title : `पृष्ठ फेला परेन — ${brandSuffix}`;
       const pageDesc = meta ? meta.description : routeMeta['/'].description;
@@ -169,10 +170,10 @@ function RouterView() {
 
     const shouldNoindex = Boolean(meta?.noindex || isPrivateDynamic);
     if (
-      !pathname.startsWith('/product/') &&
-      !pathname.startsWith('/store/') &&
-      !pathname.startsWith('/social-impact/') &&
-      !pathname.startsWith('/si/')
+      !lowerPathname.startsWith('/product/') &&
+      !lowerPathname.startsWith('/store/') &&
+      !lowerPathname.startsWith('/social-impact/') &&
+      !lowerPathname.startsWith('/si/')
     ) {
       if (shouldNoindex) {
         setMetaTag('name', 'robots', 'noindex, nofollow');
@@ -192,16 +193,16 @@ function RouterView() {
   if (pathname === '/' || pathname === '') return <HomePage />;
   if (pathname === '/marketplace') return <MarketplacePage />;
   if (pathname === '/cooperatives') return <CooperativesPage />;
-  if (pathname === '/social-impact') return <SocialImpactPage />;
-  if (pathname.startsWith('/social-impact/')) {
-    const rawId = pathname.replace('/social-impact/', '').split('/')[0];
-    const itemId = safeDecodeSlug(rawId);
+  if (lowerPathname === '/social-impact') return <SocialImpactPage />;
+  if (lowerPathname.startsWith('/social-impact/')) {
+    const rawId = pathname.slice('/social-impact/'.length).split('/')[0];
+    const itemId = safeDecodeSlug(rawId).replace(/[^\w-]/g, '');
     if (!itemId) return <SocialImpactPage />;
     return <SocialImpactPage initialItemId={itemId} />;
   }
-  if (pathname.startsWith('/si/')) {
-    const rawCode = pathname.replace('/si/', '').split('/')[0];
-    const code = safeDecodeSlug(rawCode);
+  if (lowerPathname.startsWith('/si/')) {
+    const rawCode = pathname.slice('/si/'.length).split('/')[0];
+    const code = safeDecodeSlug(rawCode).replace(/[^\w-]/g, '');
     if (!code) return <SocialImpactPage />;
     return <SocialImpactPage initialItemId={code} />;
   }

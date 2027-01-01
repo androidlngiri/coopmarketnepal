@@ -78,11 +78,20 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webp}'],
           globIgnores: ['**/node_modules/**/*', 'sw.js', 'workbox-*.js'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/si(\/|$)/i,
+            /^\/social-impact(\/|$)/i,
+            /^\/store(\/|$)/i,
+            /^\/product(\/|$)/i,
+          ],
           runtimeCaching: [
             {
               urlPattern: /\/images\/.*/i,
