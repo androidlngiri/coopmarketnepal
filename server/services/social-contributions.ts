@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   isValidSocialCategory,
+  parseSocialNumber,
   resolveDisplaySocialCategory,
   type PublicSocialContribution,
   type SocialContributionCategory,
@@ -76,17 +77,11 @@ function cleanText(raw: unknown, maxLen: number): string {
 }
 
 function cleanOptionalInt(raw: unknown, max: number): number | null {
-  if (raw === null || raw === undefined || raw === '') return null;
-  const n = Math.floor(Number(raw));
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.min(n, max);
+  return parseSocialNumber(raw, { integer: true, max });
 }
 
 function cleanOptionalAmount(raw: unknown, max: number): number | null {
-  if (raw === null || raw === undefined || raw === '') return null;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.min(Math.round(n * 100) / 100, max);
+  return parseSocialNumber(raw, { max });
 }
 
 function cleanPhotos(raw: unknown): string[] {

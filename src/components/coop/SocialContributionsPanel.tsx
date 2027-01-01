@@ -21,7 +21,9 @@ import { toast } from 'sonner';
 import {
   buildSocialContributionTemplate,
   getSocialCategoryDef,
+  parseSocialNumber,
   resolveDisplaySocialCategory,
+  sanitizeSocialNumberInput,
   SOCIAL_CONTRIBUTION_CATEGORIES,
   type PublicSocialContribution,
   type SocialContributionCategory,
@@ -233,9 +235,24 @@ export function SocialContributionsPanel({
       municipality: item.municipality,
       wardNumber: item.ward_number || '',
       description: item.description,
-      beneficiariesCount: item.beneficiaries_count != null ? String(item.beneficiaries_count) : '',
-      estimatedAmountNpr: item.estimated_amount_npr != null ? String(item.estimated_amount_npr) : '',
-      volunteerCount: item.volunteer_count != null ? String(item.volunteer_count) : '',
+      beneficiariesCount:
+        item.beneficiaries_count != null
+          ? lang === 'ne'
+            ? toNepaliDigits(item.beneficiaries_count)
+            : String(item.beneficiaries_count)
+          : '',
+      estimatedAmountNpr:
+        item.estimated_amount_npr != null
+          ? lang === 'ne'
+            ? toNepaliDigits(item.estimated_amount_npr)
+            : String(item.estimated_amount_npr)
+          : '',
+      volunteerCount:
+        item.volunteer_count != null
+          ? lang === 'ne'
+            ? toNepaliDigits(item.volunteer_count)
+            : String(item.volunteer_count)
+          : '',
       referenceUrl: item.reference_url || '',
       photos: [...(item.photos || [])],
       photosBase64: [],
@@ -295,8 +312,8 @@ export function SocialContributionsPanel({
       category: form.category,
       district: form.district,
       municipality: form.municipality,
-      beneficiariesCount: form.beneficiariesCount ? Number(form.beneficiariesCount) : null,
-      volunteerCount: form.volunteerCount ? Number(form.volunteerCount) : null,
+      beneficiariesCount: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
+      volunteerCount: parseSocialNumber(form.volunteerCount, { integer: true, max: 1_000_000 }),
       lang,
     });
     setForm((prev) => ({ ...prev, description: text }));
@@ -324,8 +341,8 @@ export function SocialContributionsPanel({
             district: form.district,
             municipality: form.municipality,
             activity_date: form.activityDate,
-            beneficiaries_count: form.beneficiariesCount === '' ? null : Number(form.beneficiariesCount),
-            volunteer_count: form.volunteerCount === '' ? null : Number(form.volunteerCount),
+            beneficiaries_count: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
+            volunteer_count: parseSocialNumber(form.volunteerCount, { integer: true, max: 1_000_000 }),
             lang,
           }),
         }
@@ -402,9 +419,9 @@ export function SocialContributionsPanel({
         municipality: form.municipality,
         ward_number: form.wardNumber || null,
         description: form.description,
-        beneficiaries_count: form.beneficiariesCount === '' ? null : Number(form.beneficiariesCount),
-        estimated_amount_npr: form.estimatedAmountNpr === '' ? null : Number(form.estimatedAmountNpr),
-        volunteer_count: form.volunteerCount === '' ? null : Number(form.volunteerCount),
+        beneficiaries_count: parseSocialNumber(form.beneficiariesCount, { integer: true, max: 10_000_000 }),
+        estimated_amount_npr: parseSocialNumber(form.estimatedAmountNpr, { max: 10_000_000_000 }),
+        volunteer_count: parseSocialNumber(form.volunteerCount, { integer: true, max: 1_000_000 }),
         reference_url: form.referenceUrl || null,
         photos: form.photos,
         photosBase64: form.photosBase64,
@@ -790,10 +807,15 @@ export function SocialContributionsPanel({
                 {lang === 'ne' ? 'लाभान्वित संख्या (ऐच्छिक)' : 'Beneficiaries (Optional)'}
               </label>
               <Input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="numeric"
                 value={form.beneficiariesCount}
-                onChange={(e) => setForm((prev) => ({ ...prev, beneficiariesCount: e.target.value }))}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    beneficiariesCount: sanitizeSocialNumberInput(e.target.value, false),
+                  }))
+                }
                 placeholder={lang === 'ne' ? 'उदा: १२०' : 'e.g. 120'}
                 className="bg-white h-10 tabular-nums"
               />
@@ -804,11 +826,16 @@ export function SocialContributionsPanel({
                 {lang === 'ne' ? 'अनुमानित योगदान रू. (ऐच्छिक)' : 'Estimated Cost NPR (Optional)'}
               </label>
               <Input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="decimal"
                 value={form.estimatedAmountNpr}
-                onChange={(e) => setForm((prev) => ({ ...prev, estimatedAmountNpr: e.target.value }))}
-                placeholder={lang === 'ne' ? 'उदा: 50000' : 'e.g. 50000'}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    estimatedAmountNpr: sanitizeSocialNumberInput(e.target.value, true),
+                  }))
+                }
+                placeholder={lang === 'ne' ? 'उदा: ५०,०००' : 'e.g. 50000'}
                 className="bg-white h-10 tabular-nums"
               />
             </div>
@@ -818,10 +845,15 @@ export function SocialContributionsPanel({
                 {lang === 'ne' ? 'स्वयंसेवक संख्या (ऐच्छिक)' : 'Volunteers (Optional)'}
               </label>
               <Input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="numeric"
                 value={form.volunteerCount}
-                onChange={(e) => setForm((prev) => ({ ...prev, volunteerCount: e.target.value }))}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    volunteerCount: sanitizeSocialNumberInput(e.target.value, false),
+                  }))
+                }
                 placeholder={lang === 'ne' ? 'उदा: २५' : 'e.g. 25'}
                 className="bg-white h-10 tabular-nums"
               />

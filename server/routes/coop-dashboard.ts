@@ -3861,21 +3861,15 @@ coopDashboardRouter.post('/social-contributions/ai-draft', requireCooperativeAcc
     const district = String(b.district || '').trim().slice(0, 80);
     const municipality = String(b.municipality || '').trim().slice(0, 120);
     const activityDate = String(b.activity_date || '').trim().slice(0, 20);
-    const beneficiariesCount =
-      b.beneficiaries_count !== undefined && b.beneficiaries_count !== null && b.beneficiaries_count !== ''
-        ? Math.max(0, Math.floor(Number(b.beneficiaries_count)))
-        : null;
-    const volunteerCount =
-      b.volunteer_count !== undefined && b.volunteer_count !== null && b.volunteer_count !== ''
-        ? Math.max(0, Math.floor(Number(b.volunteer_count)))
-        : null;
+    const { resolveDisplaySocialCategory, buildSocialContributionTemplate, parseSocialNumber } = await import('../../shared/social-impact.ts');
+    const beneficiariesCount = parseSocialNumber(b.beneficiaries_count, { integer: true, max: 10_000_000 });
+    const volunteerCount = parseSocialNumber(b.volunteer_count, { integer: true, max: 1_000_000 });
     const lang: 'ne' | 'en' = b.lang === 'en' ? 'en' : 'ne';
 
     if (title.length < 3) {
       return res.status(400).json({ error: 'पहिले कार्यक्रमको नाम (कम्तीमा ३ अक्षर) लेख्नुहोस्।' });
     }
 
-    const { resolveDisplaySocialCategory, buildSocialContributionTemplate } = await import('../../shared/social-impact.ts');
     const resolvedCat = resolveDisplaySocialCategory(category, title);
     const forceRegenerate = Boolean(b.forceRegenerate);
     const cacheKey = `${lang}|${resolvedCat.value}|${title.toLowerCase()}|${district}|${municipality}|${beneficiariesCount ?? ''}|${volunteerCount ?? ''}`;

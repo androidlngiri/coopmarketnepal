@@ -156,6 +156,60 @@ export function resolveDisplaySocialCategory(
   return getSocialCategoryDef(category);
 }
 
+const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+/**
+ * Converts Devanagari digits (०-९) into standard ASCII digits (0-9).
+ */
+export function normalizeDigitsToAscii(raw: unknown): string {
+  return String(raw ?? '').replace(/[०-९]/g, (ch) => {
+    const idx = DEVANAGARI_DIGITS.indexOf(ch);
+    return idx >= 0 ? String(idx) : ch;
+  });
+}
+
+function toDevanagariDigitsLocal(raw: number | string): string {
+  return String(raw).replace(/\d/g, (d) => DEVANAGARI_DIGITS[Number(d)] ?? d);
+}
+
+/**
+ * Filters a text input value while preserving both Devanagari (०-९) and ASCII (0-9) digits,
+ * optional commas, and (when allowDecimal=true) a single decimal point.
+ */
+export function sanitizeSocialNumberInput(raw: string, allowDecimal = false): string {
+  const cleaned = allowDecimal
+    ? raw.replace(/[^0-9०-९.,]/g, '').replace(/^\.+/, '')
+    : raw.replace(/[^0-9०-९,]/g, '');
+  if (!allowDecimal) return cleaned;
+  const firstDot = cleaned.indexOf('.');
+  if (firstDot === -1) return cleaned;
+  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+}
+
+/**
+ * Safely parses numbers written in Nepali (०-९) or English (0-9) digits, ignoring commas/spaces.
+ */
+export function parseSocialNumber(
+  raw: unknown,
+  options: { integer?: boolean; max?: number } = {}
+): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return null;
+    const val = options.integer ? Math.floor(raw) : Math.round(raw * 100) / 100;
+    return options.max !== undefined ? Math.min(val, options.max) : val;
+  }
+  const normalized = normalizeDigitsToAscii(raw)
+    .replace(/,/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  const val = options.integer ? Math.floor(parsed) : Math.round(parsed * 100) / 100;
+  return options.max !== undefined ? Math.min(val, options.max) : val;
+}
+
 /**
  * Instant zero-token Nepali/English description template builder based on title + category + metadata.
  */
@@ -189,8 +243,8 @@ export function buildSocialContributionTemplate(input: {
   const locNe = loc ? `${loc}मा ` : '';
   const heading = title ? `“${title}”` : getSocialCategoryDef(resolvedCat).ne;
   const statsParts: string[] = [];
-  if (ben) statsParts.push(`करिब ${ben} जनाले प्रत्यक्ष लाभ लिए`);
-  if (vol) statsParts.push(`${vol} जना स्वयंसेवकको सक्रिय सहभागिता रह्यो`);
+  if (ben) statsParts.push(`करिब ${toDevanagariDigitsLocal(ben)} जनाले प्रत्यक्ष लाभ लिए`);
+  if (vol) statsParts.push(`${toDevanagariDigitsLocal(vol)} जना स्वयंसेवकको सक्रिय सहभागिता रह्यो`);
   const statsText = statsParts.length > 0 ? ` कार्यक्रममा ${statsParts.join(' र ')}।` : '';
 
   const bodyByCat: Record<string, string> = {
